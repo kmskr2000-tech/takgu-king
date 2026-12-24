@@ -997,7 +997,14 @@ body:has(.screen.home), body:has(.screen.stats), body:has(.screen.equip), body:h
 .bk-text { width: 100%; box-sizing: border-box; padding: 10px; border: 2px solid var(--panel-edge); border-radius: var(--r-md); background: #fff; color: var(--ink); font: 13px/1.4 ui-monospace, monospace; word-break: break-all; resize: none; user-select: text; -webkit-user-select: text; }
 .screen.home .actions .btn.tile[data-badge] { position: relative; overflow: visible; }
 .screen.home .actions .btn.tile[data-badge]::after { content: attr(data-badge); position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: 11px; border: 2px solid #fff; background: #D4371F; color: #fff; font-size: 12px; font-weight: 900; }
-img.title-bg-img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+img.title-bg-img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
 img.story-art { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 8px 0 10px; border: 2px solid var(--panel-edge); border-radius: var(--r-md); }
 .privacy-link { align-self: center; justify-self: center; padding: 10px 16px; font-size: 14px; font-weight: 700; color: var(--tx2); }
 .trial-end a.btn { display: grid; place-items: center; text-decoration: none; }
+/* 낮은 화면(브라우저 주소창이 있는 폰): 타이틀 메뉴를 줄여 아래 인물 그림이 가려지지 않게 */
+@media (max-height: 800px) {
+  .title .icon, .title .sub { display: none; }
+  .title .title-card { gap: 7px; padding: 10px 12px; }
+  .title .title-card .btn { min-height: 44px; padding-block: 4px; }
+  .title .title-card .btn.primary { min-height: 50px; }
+}

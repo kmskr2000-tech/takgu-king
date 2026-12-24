@@ -1,11 +1,11 @@
 // 선수 도감 · 도전과 업적 · 연승 도전 · 저장 백업 화면. 데이터는 game/collection.js, game/backup.js
-import { h } from './dom.js?v=1798101398';
-import { FOES, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798101398';
-import { LEAGUE_NAMES } from '../game/season.js?v=1798101398';
-import { RIVAL_STORY, PROTAGONIST } from '../game/story.js?v=1798101398';
-import { LEAGUES } from '../core/index.js?v=1798101398';
-import { portrait, namePalette } from './screens.js?v=1798101398';
-import { PALETTES } from './sprites.js?v=1798101398';
+import { h } from './dom.js?v=1798155318';
+import { FOES, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798155318';
+import { LEAGUE_NAMES } from '../game/season.js?v=1798155318';
+import { RIVAL_STORY, PROTAGONIST } from '../game/story.js?v=1798155318';
+import { LEAGUES } from '../core/index.js?v=1798155318';
+import { portrait, namePalette } from './screens.js?v=1798155318';
+import { PALETTES } from './sprites.js?v=1798155318';
 
 const btn = (text, onclick, cls = '') => h('button', { class: `btn ${cls}`.trim(), type: 'button', onclick }, text);
 const back = (onBack) => btn('돌아가기', onBack, 'back-top');

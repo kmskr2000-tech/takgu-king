@@ -1,21 +1,21 @@
-import { h } from './dom.js?v=1798101398';
-import { portraitUrl, storyUrl, titleUrl } from './art.js?v=1798101398';
-import { placeSpotlight } from './spotlight.js?v=1798101398';
-import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1798101398';
-import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1798101398';
-import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1798101398';
-import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1798101398';
-import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1798101398';
-import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1798101398';
+import { h } from './dom.js?v=1798155318';
+import { portraitUrl, storyUrl, titleUrl } from './art.js?v=1798155318';
+import { placeSpotlight } from './spotlight.js?v=1798155318';
+import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1798155318';
+import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1798155318';
+import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1798155318';
+import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1798155318';
+import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1798155318';
+import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1798155318';
 import {
   LEAGUE_NAMES, rivalFor, standings, nextMatch, GRIPS, RACKETS, effectiveStats, unlockCondition,
-} from '../game/season.js?v=1798101398';
-import { statCurve, statEfficiency } from '../game/statcurve.js?v=1798101398';
-import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1798101398';
-import { TRAIN_WIN_POINTS } from '../game/training.js?v=1798101398';
-import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1798101398';
-import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798101398';
-import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1798101398';
+} from '../game/season.js?v=1798155318';
+import { statCurve, statEfficiency } from '../game/statcurve.js?v=1798155318';
+import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1798155318';
+import { TRAIN_WIN_POINTS } from '../game/training.js?v=1798155318';
+import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1798155318';
+import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798155318';
+import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1798155318';
 
 const STAT_INFO = {
   power: { label: '파워', desc: '스매시 위력↑, 상대 리턴 난이도↑' },
