@@ -35,6 +35,7 @@
   const { createApp } = await import(`./ui/app.js${q}`);
   os.progress(70);
   app = createApp(document.getElementById('app'), { onboarding: true });
+  globalThis.tabguKing = { back: () => app.handleBack(), pause: () => { app.saveNow(); app.platformPause(); }, resume: () => app.platformResume() }; // 안드로이드 앱(WebView)이 뒤로 가기·화면 전환을 전달하는 통로
   os.progress(100);
   // 오프라인 실행: 배포본에서만 서비스 워커 등록 (QA 화면은 위에서 이미 빠져나갔다)
   if (V) { try { navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch { /* 지원하지 않는 환경 */ } }

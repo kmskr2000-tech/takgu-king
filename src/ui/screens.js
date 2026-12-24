@@ -1,21 +1,21 @@
-import { h } from './dom.js?v=1798081947';
-import { portraitUrl } from './art.js?v=1798081947';
-import { placeSpotlight } from './spotlight.js?v=1798081947';
-import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1798081947';
-import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1798081947';
-import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1798081947';
-import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1798081947';
-import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1798081947';
-import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1798081947';
+import { h } from './dom.js?v=1798099043';
+import { portraitUrl, storyUrl, titleUrl } from './art.js?v=1798099043';
+import { placeSpotlight } from './spotlight.js?v=1798099043';
+import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1798099043';
+import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1798099043';
+import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1798099043';
+import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1798099043';
+import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1798099043';
+import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1798099043';
 import {
   LEAGUE_NAMES, rivalFor, standings, nextMatch, GRIPS, RACKETS, effectiveStats, unlockCondition,
-} from '../game/season.js?v=1798081947';
-import { statCurve, statEfficiency } from '../game/statcurve.js?v=1798081947';
-import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1798081947';
-import { TRAIN_WIN_POINTS } from '../game/training.js?v=1798081947';
-import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1798081947';
-import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798081947';
-import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1798081947';
+} from '../game/season.js?v=1798099043';
+import { statCurve, statEfficiency } from '../game/statcurve.js?v=1798099043';
+import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1798099043';
+import { TRAIN_WIN_POINTS } from '../game/training.js?v=1798099043';
+import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1798099043';
+import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798099043';
+import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1798099043';
 
 const STAT_INFO = {
   power: { label: '파워', desc: '스매시 위력↑, 상대 리턴 난이도↑' },
@@ -40,7 +40,12 @@ function pixelLogo() {
 }
 
 /** 타이틀 배경: 화면 전체를 덮는 도트 경기장 (장식이라 스크린리더에서 숨김) */
+/** 스토리 그림 한 장 (리그별 또는 'ending'). 그림이 아직 없으면 자리도 만들지 않는다 */
+const storyArt = (id) => { const url = storyUrl(id); return url && h('img', { class: 'story-art', src: url, alt: '', draggable: 'false' }); };
+
 function titleBackground() {
+  const url = titleUrl();
+  if (url) return h('div', { class: 'title-bg', 'aria-hidden': 'true' }, h('img', { class: 'title-bg-img', src: url, alt: '', draggable: 'false' }));
   const cv = h('canvas', { class: 'title-bg-canvas', width: TB_W, height: TB_H });
   cv.width = TB_W; cv.height = TB_H;
   const c = cv.getContext?.('2d');
@@ -142,7 +147,8 @@ export function settingsScreen({ defs, values, onToggle, onReset, onBack, onBack
     h('h2', {}, '설정'),
     defs.map(row),
     onBackup && btn('저장 백업·불러오기', onBackup),
-    btn('저장 데이터 삭제', onReset, 'danger'));
+    btn('저장 데이터 삭제', onReset, 'danger'),
+    h('a', { class: 'privacy-link', href: 'privacy.html' }, '개인정보처리방침'));
 }
 
 /** 룰 설명(그림): 도트 다이어그램 카드 6장. 반환 { el, draw(t) } — 앱이 프레임마다 draw(t) 로 그림을 움직인다 */
@@ -254,7 +260,7 @@ export function seasonIntroScreen({ intro, onStart, story = null }) {
   const items = intro.goals.map((g, i) => h('li', { class: 'goal', style: `--i:${i}` },
     h('span', { class: 'goal-icon', 'aria-hidden': 'true' }, g.icon), h('div', {}, h('b', {}, g.label), h('span', {}, g.text))));
   const rival = intro.rival && h('p', { class: 'goal-rival', style: `--i:${intro.goals.length}` }, `라이벌 ${intro.rival.name}${intro.rival.nickname ? ` (${intro.rival.nickname})` : ''} — ${intro.rival.line}`);
-  const storyEl = story && h('div', { class: 'si-story', style: '--i:0' }, h('small', {}, `${story.leagueTitle} · ${story.label}`), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t)));
+  const storyEl = story && h('div', { class: 'si-story', style: '--i:0' }, storyArt(story.league), h('small', {}, `${story.leagueTitle} · ${story.label}`), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t)));
   const startBtn = h('button', { class: 'btn primary goal-start', type: 'button', style: `--i:${intro.goals.length + 1}`, onclick: (ev) => { ev?.stopPropagation?.(); onStart(); } }, '시즌 시작!');
   const el = h('section', { class: 'screen season-intro', onpointerdown: () => { el.className = 'screen season-intro skip'; } },
     h('div', { class: 'si-title' }, h('small', {}, intro.subtitle), h('h2', {}, intro.title)),
@@ -313,7 +319,7 @@ export function seasonResultScreen({ summary, onNext, story = null, onTrain = nu
     summary.goals && h('ul', { class: 'season-goals-result', 'aria-label': '시즌 목표 결과' }, ...summary.goals.map((g) => h('li', { class: g.met ? 'met' : 'unmet' }, `${g.met ? '✔' : '✘'} ${g.label}`))),
     summary.review && reviewPanel(summary.review, { season: summary.season }),
     summary.promoted && h('p', { class: 'win' }, `${LEAGUE_NAMES[summary.nextLeague]}로 승격!`),
-    story && h('div', { class: 'story-beat' }, h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t))),
+    story && h('div', { class: 'story-beat' }, storyArt(story.league), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t))),
     !summary.champion && h('p', { class: 'quote' }, `“${CATCHPHRASE}” — ${PROTAGONIST.name}. 같은 리그에서 다음 시즌!`),
     summary.legacy && state && onBuy && legacyPanel({ legacy: summary.legacy, state, onBuy }),
     !summary.champion && h('p', { class: 'retry-note' }, `목표에 닿지 못했어요 — ${LEAGUE_NAMES[summary.league]} ${(summary.retryCount ?? 1) + 1}번째 도전. 훈련 모드로 감각을 다듬고 다시 가요!`),
@@ -343,6 +349,7 @@ export function trainingScreen({ state, status, onStart, onBack, onDir = null })
 export function endingScreen({ onNext, story = null, onCycle = null }) {
   return h('section', { class: 'screen ending' },
     h('h1', { class: 'logo' }, '탁구왕 등극!'),
+    storyArt('ending'),
     h('p', { class: 'sub' }, '지고, 다시 일어서고, 끝내 정상에 올랐다.'),
     story && h('div', { class: 'story-beat' }, ...story.text.split('\n').map((t) => h('p', {}, t))),
     h('p', { class: 'quote' }, '“지면 다시.” 그 한마디가 탁구왕을 만들었다.'),
@@ -662,6 +669,7 @@ export function rivalCardScreen({ rival, lines, first, onStart, record = '' }) {
 export function storyBeatScreen({ beat, onNext }) {
   return h('section', { class: 'screen story-beat-screen' },
     h('small', { class: 'sb-tag' }, `${beat.leagueTitle} · ${beat.label}`),
+    storyArt(beat.league),
     h('h2', {}, beat.title),
     ...beat.text.split('\n').map((t) => h('p', { class: 'sb-text' }, t)),
     beat.quote && h('p', { class: 'quote' }, `“${beat.quote}” — ${PROTAGONIST.name}`),

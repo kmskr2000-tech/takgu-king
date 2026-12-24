@@ -6,4 +6,5 @@
 - 화면 점검: `index.html#qa-<화면>` (`home`, `match`, `dex`, `goals`, `survival`, `backup` 등, 저장 데이터를 건드리지 않음)
 - 테스트: `node --test tests/*.test.mjs`
 - 배포 전: `node tools/release.mjs` (캐시 버전 올리기 + 오프라인용 `sw.js` 생성), 점검만 하려면 `--check`
-- 그림 추가: `docs/gemini-art-prompts.md`
+- 그림: 명세와 넣는 법은 `docs/image-spec.md`
+- 스토어 자료: `docs/store/` (소개 글, 스크린샷 만드는 법)

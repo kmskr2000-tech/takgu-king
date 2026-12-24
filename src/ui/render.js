@@ -2,9 +2,10 @@
 // 물리·판정은 코트 좌표(x 0..100, y 0..200, 네트 y=100, 내 쪽이 y 큼)를 그대로 쓰고, 여기서는 화면 투영만 바꾼다.
 import {
   SPRITES, PALETTES, SPRITE_W, SPRITE_H, BALL, BALL_PALETTE, drawSprite, palettesFor,
-} from './sprites.js?v=1798081947';
-import { createEffects } from './effects.js?v=1798081947';
-import { createRng } from '../core/rng.js?v=1798081947';
+} from './sprites.js?v=1798099043';
+import { arenaUrl } from './art.js?v=1798099043';
+import { createEffects } from './effects.js?v=1798099043';
+import { createRng } from '../core/rng.js?v=1798099043';
 
 export const VIEW_W = 160;
 export const VIEW_H = 320;
@@ -74,7 +75,7 @@ export function swingFrame(sinceHit) {
 /** 깊이에 따른 정수 도트 배율 (선수/공 스프라이트) */
 export const spriteScale = (k, mult = 2) => Math.max(1, Math.round(k * mult));
 
-import { tailRects, stripeRects, bounceRects, spinKind, BOUNCE_FX_S } from './ballfx.js?v=1798081947';
+import { tailRects, stripeRects, bounceRects, spinKind, BOUNCE_FX_S } from './ballfx.js?v=1798099043';
 
 export function createRenderer(canvas, { rng, options, league } = {}) {
   const A = ARENAS[league] ?? ARENAS.amateur;
@@ -171,6 +172,12 @@ export function createRenderer(canvas, { rng, options, league } = {}) {
       g.imageSmoothingEnabled = false;
       layer = off;
       paintStatic(g);
+      const url = arenaUrl(league);
+      if (url) { // 그린 경기장: 다 받으면 벽(하늘·관중석) 부분만 덮는다. 바닥과 탁구대는 코드 그림 그대로 (공 궤적·원근과 맞물려 있다)
+        const img = new Image();
+        img.onload = () => g.drawImage(img, 0, 0, VIEW_W, WALL_Y);
+        img.src = url;
+      }
     }
   } catch { layer = null; }
   function drawStatic() { if (layer) ctx.drawImage(layer, 0, 0); else paintStatic(ctx); }

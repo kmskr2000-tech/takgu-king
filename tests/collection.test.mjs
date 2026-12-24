@@ -71,3 +71,7 @@ test('5점 경기: 5점에 끝나고 4:4 는 듀스, 11점 기본은 그대로',
   const d = createMatch({ winScore: 5 }); for (let i = 0; i < 4; i++) { lose(d, 'opp'); lose(d, 'me'); }
   lose(d, 'opp'); assert.equal(d.winner, null); lose(d, 'opp'); assert.deepEqual(d.score, { me: 6, opp: 4 }); assert.equal(d.winner, 'me');
 });
+test('초상 자리: 선수 45명과 주인공 모두 서로 다른 파일명이 있다', async () => {
+  const { PORTRAITS } = await import(`../src/ui/art.js?v=${v}`);
+  const ids = ['도민구', ...C.FOES.map((f) => f.name)].map((n) => PORTRAITS[n]); assert.ok(ids.every(Boolean)); assert.equal(new Set(ids).size, 46);
+});
