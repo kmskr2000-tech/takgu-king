@@ -1,62 +1,63 @@
-import { h } from './dom.js?v=1798099043';
+import { h } from './dom.js?v=1798101398';
 import {
   titleScreen, rulesScreen, leagueHomeScreen, statsScreen, bracketScreen, resultScreen, matchScreen,
   equipScreen, seasonIntroScreen, seasonResultScreen, endingScreen, settingsScreen, introScreen, tutorialDoneScreen, rivalCardScreen, storyBeatScreen, storyIntroScreen,
   multiScreen, netResultScreen, trainingScreen,
-} from './screens.js?v=1798099043';
-import { eventScreen, eventResultScreen, cupScreen, draftScreen, draftPickedScreen } from './careerScreens.js?v=1798099043';
-import { rerollCost, rerollDraft, pendingDraft, pickDraft, buyBonus, addGrowth, setGrowthDir, modsFor, rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798099043';
-import { pendingEvent, resolveEvent } from '../game/events.js?v=1798099043';
-import { revengeOffer, applyRevengeResult } from '../game/season.js?v=1798099043';
-import { cupOffer, activeCup, startCup, skipCup, closeCup, cupMatch, cupParams, cupView, applyCupResult } from '../game/cup.js?v=1798099043';
-import { addMatchToTally } from '../game/review.js?v=1798099043';
-import { createLearnStore } from '../game/learn.js?v=1798099043';
-import { selectSkin, selectTitle, wonLeagues } from '../game/perks.js?v=1798099043';
-import { createNetSession } from '../net/session.js?v=1798099043';
-import { createNetClock } from '../net/clock.js?v=1798099043';
-import { FirebaseRoom, anonymousUid } from '../net/fireroom.js?v=1798099043';
-import { resolveIdentity, checkPassword, quickBefore } from '../net/nicks.js?v=1798099043';
+} from './screens.js?v=1798101398';
+import { eventScreen, eventResultScreen, cupScreen, draftScreen, draftPickedScreen } from './careerScreens.js?v=1798101398';
+import { rerollCost, rerollDraft, pendingDraft, pickDraft, buyBonus, addGrowth, setGrowthDir, modsFor, rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798101398';
+import { pendingEvent, resolveEvent } from '../game/events.js?v=1798101398';
+import { revengeOffer, applyRevengeResult } from '../game/season.js?v=1798101398';
+import { cupOffer, activeCup, startCup, skipCup, closeCup, cupMatch, cupParams, cupView, applyCupResult } from '../game/cup.js?v=1798101398';
+import { addMatchToTally } from '../game/review.js?v=1798101398';
+import { createLearnStore } from '../game/learn.js?v=1798101398';
+import { selectSkin, selectTitle, wonLeagues } from '../game/perks.js?v=1798101398';
+import { createNetSession } from '../net/session.js?v=1798101398';
+import { createNetClock } from '../net/clock.js?v=1798101398';
+import { FirebaseRoom, anonymousUid } from '../net/fireroom.js?v=1798101398';
+import { resolveIdentity, checkPassword, quickBefore } from '../net/nicks.js?v=1798101398';
 import {
   drawIntro, captionAt, createIntroController, INTRO_W, INTRO_H,
-} from './intro.js?v=1798099043';
-import { drawStoryIntro, captionAt as storyCaptionAt, createStoryIntro, INTRO_W as SI_W, INTRO_H as SI_H } from './storyIntro.js?v=1798099043';
-import { createSettings, SETTING_DEFS } from '../game/settings.js?v=1798099043';
-import { createTipsStore, createTipper, tipsFor } from '../game/tips.js?v=1798099043';
-import { startTour } from './spotlight.js?v=1798099043';
-import { createGuideStore, createMenuGuideStore, createFirstGuide, GUIDE_COVERS } from '../game/firstGuide.js?v=1798099043';
-import { introBeat, pendingBeat, clearBeat, markBeat, rivalPreMatch, rivalPostMatch, beatOf } from '../game/story.js?v=1798099043';
-import { SHOT_TYPES, shotKeyOfSpin, counterOf, HINT_MATCHES } from '../game/controls.js?v=1798099043';
-import { applyGameLevel, gameLevelOf, effectiveGameLevel } from '../game/gamelevel.js?v=1798099043';
-import { describePoint, incomingLabel } from '../game/pointReason.js?v=1798099043';
-import { oppProfile } from '../game/oppProfile.js?v=1798099043';
-import { createGameClock, ballSpeedOf } from '../game/ballspeed.js?v=1798099043';
-import { DIAGRAM_FOR_STEP } from './rules.js?v=1798099043';
-import { createAdManager, providerFromWindow } from '../game/ads.js?v=1798099043';
-import { createTutorial, createTutorialStore, TRAINER_PARAMS, TRAINER_PICK_PARAMS, TUTORIAL_STATS } from '../game/tutorial.js?v=1798099043';
-import { createAudio } from './audio.js?v=1798099043';
-import { createBgm } from './bgm.js?v=1798099043';
-import { createHaptics, react } from './feedback.js?v=1798099043';
-import { installPressFeedback } from './pressfx.js?v=1798099043';
-import { planLiveRound, createLiveTicker } from '../game/liveRound.js?v=1798099043';
-import { snapshotBefore, buildRecap } from '../game/recap.js?v=1798099043';
-import { createMatchTally, createRecordsStore } from '../game/records.js?v=1798099043';
-import { createTrainingStore, trainingParams, trainingReward, TRAIN_OPPONENT } from '../game/training.js?v=1798099043';
-import { createRenderer } from './render.js?v=1798099043';
-import { createMatchController } from '../game/matchController.js?v=1798099043';
+} from './intro.js?v=1798101398';
+import { drawStoryIntro, captionAt as storyCaptionAt, createStoryIntro, INTRO_W as SI_W, INTRO_H as SI_H } from './storyIntro.js?v=1798101398';
+import { createSettings, SETTING_DEFS } from '../game/settings.js?v=1798101398';
+import { createTipsStore, createTipper, tipsFor } from '../game/tips.js?v=1798101398';
+import { startTour } from './spotlight.js?v=1798101398';
+import { createGuideStore, createMenuGuideStore, createFirstGuide, GUIDE_COVERS } from '../game/firstGuide.js?v=1798101398';
+import { introBeat, pendingBeat, clearBeat, markBeat, rivalPreMatch, rivalPostMatch, beatOf } from '../game/story.js?v=1798101398';
+import { SHOT_TYPES, shotKeyOfSpin, counterOf, HINT_MATCHES } from '../game/controls.js?v=1798101398';
+import { applyGameLevel, gameLevelOf, effectiveGameLevel } from '../game/gamelevel.js?v=1798101398';
+import { describePoint, incomingLabel } from '../game/pointReason.js?v=1798101398';
+import { oppProfile } from '../game/oppProfile.js?v=1798101398';
+import { createGameClock, ballSpeedOf } from '../game/ballspeed.js?v=1798101398';
+import { DIAGRAM_FOR_STEP } from './rules.js?v=1798101398';
+import { createAdManager, providerFromWindow } from '../game/ads.js?v=1798101398';
+import { createTutorial, createTutorialStore, TRAINER_PARAMS, TRAINER_PICK_PARAMS, TUTORIAL_STATS } from '../game/tutorial.js?v=1798101398';
+import { createAudio } from './audio.js?v=1798101398';
+import { createBgm } from './bgm.js?v=1798101398';
+import { createHaptics, react } from './feedback.js?v=1798101398';
+import { installPressFeedback } from './pressfx.js?v=1798101398';
+import { planLiveRound, createLiveTicker } from '../game/liveRound.js?v=1798101398';
+import { snapshotBefore, buildRecap } from '../game/recap.js?v=1798101398';
+import { createMatchTally, createRecordsStore } from '../game/records.js?v=1798101398';
+import { createTrainingStore, trainingParams, trainingReward, TRAIN_OPPONENT } from '../game/training.js?v=1798101398';
+import { createRenderer } from './render.js?v=1798101398';
+import { createMatchController } from '../game/matchController.js?v=1798101398';
 import {
   newGame, nextMatch, aiParamsFor, effectiveStats, equip, bracketView, ranking, migrate, startNextSeason,
   applyRegularResult, applyTournamentResult, seasonGoals, startCycle,
-} from '../game/season.js?v=1798099043';
-import { createStore } from '../game/store.js?v=1798099043';
-import { createCollection, survivalFoe, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798099043';
-import { exportBackup, importBackup } from '../game/backup.js?v=1798099043';
-import { dexScreen, goalsScreen, survivalScreen, survivalResultScreen, backupScreen } from './collectionScreens.js?v=1798099043';
-import { createRng, makeAiParams, MIN_REACTION_S } from '../core/index.js?v=1798099043';
-import { applyIosTopGap } from './iosTopGap.js?v=1798099043';
-import { loadDaily, saveDaily, dailyStatus, claimDaily, dayKey } from '../game/daily.js?v=1798099043';
-import { dailyModal, versusSplash, namePalette } from './screens.js?v=1798099043';
-import { PALETTES, palettesFor } from './sprites.js?v=1798099043';
-import { PROTAGONIST } from '../game/story.js?v=1798099043';
+} from '../game/season.js?v=1798101398';
+import { createStore } from '../game/store.js?v=1798101398';
+import { createCollection, survivalFoe, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798101398';
+import { storeUrlOf, seasonLocked, foeLocked } from '../game/trial.js?v=1798101398';
+import { exportBackup, importBackup } from '../game/backup.js?v=1798101398';
+import { dexScreen, goalsScreen, survivalScreen, survivalResultScreen, backupScreen, trialEndScreen } from './collectionScreens.js?v=1798101398';
+import { createRng, makeAiParams, MIN_REACTION_S } from '../core/index.js?v=1798101398';
+import { applyIosTopGap } from './iosTopGap.js?v=1798101398';
+import { loadDaily, saveDaily, dailyStatus, claimDaily, dayKey } from '../game/daily.js?v=1798101398';
+import { dailyModal, versusSplash, namePalette } from './screens.js?v=1798101398';
+import { PALETTES, palettesFor } from './sprites.js?v=1798101398';
+import { PROTAGONIST } from '../game/story.js?v=1798101398';
 
 
 /** 앱 부트스트랩. root: 마운트 요소, deps: 테스트 주입용 { store, raf, nowFn } */
@@ -115,6 +116,8 @@ export function createApp(root, deps = {}) {
   const storyOn = () => deps.story !== false; // 스토리 컷(라이벌 대사·시즌 비트). 테스트는 끌 수 있다
   const recordsStore = deps.recordsStore ?? createRecordsStore(store.storage ?? globalThis.localStorage); // 개인 기록: 시즌 저장과 별도 키 (새로 시작해도 유지, 저장 데이터 삭제로 지워짐)
   const collection = deps.collection ?? createCollection(store.storage ?? globalThis.localStorage); // 도감·업적·주간 도전·연승 기록: 새로 시작해도 유지
+  const storeUrl = storeUrlOf(deps.edition ?? globalThis.__EDITION); // 있으면 웹 체험판 (아마추어 리그까지)
+  const locked = () => !!storeUrl && seasonLocked(state);
   let survivalSeed = null; const newSeed = () => deps.seed ?? (Date.now() & 0xffffffff) >>> 0;
   const trainingStore = deps.trainingStore ?? createTrainingStore(store.storage ?? globalThis.localStorage); // 훈련 하루 한도 (저장 삭제·새로 시작으로 리셋되지 않는다)
   const menuGuideStore = deps.menuGuideStore ?? createMenuGuideStore(store.storage ?? globalThis.localStorage);
@@ -216,7 +219,7 @@ export function createApp(root, deps = {}) {
         hasSave: !!state,
         onContinue: () => api.showHome(),
         onNew: () => {
-          if (state && !confirmFn('저장된 시즌이 사라집니다. 새로 시작할까요?')) return;
+          if (state && !confirmFn(locked() ? '앱으로 옮길 수 있는 저장이 사라집니다. 저장 코드를 먼저 복사해 두세요. 그래도 새로 시작할까요?' : '저장된 시즌이 사라집니다. 새로 시작할까요?')) return;
           state = newGame(); persist(); resetGuides(); api.showStoryIntro(() => api.showSeasonIntro());
         },
         onTutorial: () => api.startMatch({ tutorial: true, from: 'title' }),
@@ -256,12 +259,20 @@ export function createApp(root, deps = {}) {
     /** 새 시즌 시작 연출(목표 안내). 새로 시작·다음 시즌에서만 보이고, 이어하기는 바로 홈 */
     showSeasonIntro() {
       loop = null;
+      if (locked()) { api.showTrialEnd(); return; }
       const story = storyOn() ? introBeat(state) : null; // 이 리그에서 처음일 때만 도입 컷
       mount(seasonIntroScreen({ intro: seasonGoals(state), onStart: () => api.showHome(), story }).el);
       if (story) { markBeat(state, story.id); persist(); }
     },
+    /** 체험판 범위를 넘으면 경기 대신 앱 안내 (저장은 건드리지 않는다) */
+    showTrialEnd({ survival = false } = {}) {
+      loop = null; bgm.play('title');
+      const back = () => (survival ? api.showHome() : api.showTitle());
+      mount(trialEndScreen({ storeUrl, survival, onBackup: () => api.showBackup(() => api.showTrialEnd({ survival })), onBack: back }), back);
+    },
     showHome() {
       loop = null; bgm.play('title');
+      if (locked()) { api.showTrialEnd(); return; }
       const beat = storyOn() && state ? pendingBeat(state) : null; // 주차가 되면 스토리 컷(연패·중반·관계·결승)을 한 장씩 보여 주고 홈으로
       if (beat) { mount(storyBeatScreen({ beat, onNext: () => { markBeat(state, beat.id); persist(); api.showHome(); } })); return; }
       if (pendingDraft(state)?.source === 'retry') { api.showDraft(() => api.showHome()); return; } // 재도전 시즌: 1주차 경기 전 드래프트 선지급 (고를 때까지 홈 앞에서 연다)
@@ -384,13 +395,13 @@ export function createApp(root, deps = {}) {
         onBack: () => api.showHome(),
       }), () => api.showHome());
     },
-    showBackup() {
+    showBackup(back = () => api.showSettings()) {
       const sp = store.storage ?? globalThis.localStorage;
       mount(backupScreen({
         code: exportBackup(sp),
         onImport: (code) => { if (!confirmFn('지금 진행 상황이 백업 내용으로 바뀝니다. 불러올까요?')) return true; const ok = importBackup(code, sp); if (ok) (deps.reload ?? (() => globalThis.location.reload()))(); return ok; },
-        onBack: () => api.showSettings(),
-      }), () => api.showSettings());
+        onBack: back,
+      }), back);
     },
     showBracket() {
       const br = bracketView(state);
@@ -485,6 +496,7 @@ export function createApp(root, deps = {}) {
       const revM = opts.revenge && !opts.tutorial && !train && !cupM && !!state ? revengeOffer(state) : null; // 라이벌 설욕전(재도전 시즌 한정): 정규 일정과 별개의 한 판
       const surv = opts.survival && !opts.tutorial && !train && !!state ? collection.survival() : null; // 연승 도전: 시즌 상태는 건드리지 않는다
       const nm = surv ? { opp: survivalFoe(surv.n, surv.seed), stage: 'survival' } : tut ? { opp: { name: '코치', style: 'balanced', rival: false }, stage: 'tutorial' } : train ? { opp: TRAIN_OPPONENT, stage: 'training' } : cupM ? { opp: cupM.opp, stage: 'cup' } : revM ? { opp: revM.opp, stage: 'revenge' } : nextMatch(state);
+      if (surv && storeUrl && foeLocked(nm.opp)) { api.showTrialEnd({ survival: true }); return; }
       if (!nm) { api.showHome(); return; }
       const { opp, stage } = nm;
       const startedAt = nowFn(); // 포기 판정은 실시간 기준

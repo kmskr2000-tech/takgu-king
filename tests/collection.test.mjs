@@ -75,3 +75,10 @@ test('초상 자리: 선수 45명과 주인공 모두 서로 다른 파일명이
   const { PORTRAITS } = await import(`../src/ui/art.js?v=${v}`);
   const ids = ['도민구', ...C.FOES.map((f) => f.name)].map((n) => PORTRAITS[n]); assert.ok(ids.every(Boolean)); assert.equal(new Set(ids).size, 46);
 });
+test('체험판: 스토어 주소가 있어야 켜지고, 아마추어 1회차만 열린다', async () => {
+  const T = await import(`../src/game/trial.js?v=${v}`);
+  for (const e of [undefined, {}, { storeUrl: '' }, { storeUrl: 'javascript:alert(1)' }]) assert.equal(T.storeUrlOf(e), null);
+  assert.equal(T.storeUrlOf({ storeUrl: 'https://play.google.com/x' }), 'https://play.google.com/x');
+  assert.deepEqual([null, { league: 'amateur', cycle: 1 }, { league: 'third', cycle: 1 }, { league: 'amateur', cycle: 2 }].map(T.seasonLocked), [false, false, true, true]);
+  assert.deepEqual([0, 1, 2, 3, 15].map((n) => T.foeLocked(C.survivalFoe(n, 1))), [false, false, false, true, true]);
+});

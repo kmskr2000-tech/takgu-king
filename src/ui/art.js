@@ -1,6 +1,6 @@
 // 제미나이가 그린 그림의 자리. 파일이 있으면 그림을, 없으면 코드로 그린 도트를 쓴다.
 // 그림을 넣는 법: docs/image-spec.md 의 파일명대로 tools/import_art.py 로 넣고 tools/release.mjs 를 돌리면 artFiles.js 목록이 갱신돼 바로 보인다.
-import { ART_FILES } from './artFiles.js?v=1798099043';
+import { ART_FILES } from './artFiles.js?v=1798101398';
 
 const ids = (names, list) => names.map((n, i) => [n, list[i]]);
 /** 선수 이름 → 초상 파일 id (45명 + 주인공) */

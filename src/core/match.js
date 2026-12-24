@@ -1,5 +1,5 @@
-import { SIDES, STATES, WIN_SCORE, DEUCE_AT, GRADES } from './constants.js?v=1798099043';
-import { flightOf } from './shot.js?v=1798099043';
+import { SIDES, STATES, WIN_SCORE, DEUCE_AT, GRADES } from './constants.js?v=1798101398';
+import { flightOf } from './shot.js?v=1798101398';
 
 export const otherSide = (s) => (s === SIDES.ME ? SIDES.OPP : SIDES.ME);
 

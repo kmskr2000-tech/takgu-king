@@ -1,11 +1,11 @@
 // 선수 도감 · 도전과 업적 · 연승 도전 · 저장 백업 화면. 데이터는 game/collection.js, game/backup.js
-import { h } from './dom.js?v=1798099043';
-import { FOES, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798099043';
-import { LEAGUE_NAMES } from '../game/season.js?v=1798099043';
-import { RIVAL_STORY, PROTAGONIST } from '../game/story.js?v=1798099043';
-import { LEAGUES } from '../core/index.js?v=1798099043';
-import { portrait, namePalette } from './screens.js?v=1798099043';
-import { PALETTES } from './sprites.js?v=1798099043';
+import { h } from './dom.js?v=1798101398';
+import { FOES, SURVIVAL_WIN_SCORE } from '../game/collection.js?v=1798101398';
+import { LEAGUE_NAMES } from '../game/season.js?v=1798101398';
+import { RIVAL_STORY, PROTAGONIST } from '../game/story.js?v=1798101398';
+import { LEAGUES } from '../core/index.js?v=1798101398';
+import { portrait, namePalette } from './screens.js?v=1798101398';
+import { PALETTES } from './sprites.js?v=1798101398';
 
 const btn = (text, onclick, cls = '') => h('button', { class: `btn ${cls}`.trim(), type: 'button', onclick }, text);
 const back = (onBack) => btn('돌아가기', onBack, 'back-top');
@@ -64,6 +64,17 @@ export function survivalResultScreen({ won, score, foe, result, onNext, onHome }
       result.isBest && h('p', { class: 'gain' }, '최고 기록 갱신!')),
     h('p', { class: 'quote' }, won ? `${foe.name} 상대로 승리!` : `${foe.name} 앞에서 멈췄다. ${result.streak}연승으로 마감. “다시.” — ${PROTAGONIST.name}`),
     btn(won ? '다음 상대' : '처음부터 다시', onNext, 'primary'), btn('홈으로', onHome));
+}
+
+/** 체험판 끝: 앱 안내. 저장은 그대로 있고 코드로 옮길 수 있다 */
+export function trialEndScreen({ storeUrl, survival = false, onBackup, onBack }) {
+  return h('section', { class: 'screen survival trial-end' },
+    h('h2', {}, '체험판은 여기까지'),
+    h('div', { class: 'sv-card' }, portrait(null, 'opp', '차하늘'), h('small', {}, survival ? '4번째 상대부터' : '다음 무대 3부 리그'), h('b', {}, '“아저씨 몇 살이에요?”')),
+    h('p', { class: 'sv-rule' }, '남은 네 리그와 라이벌, 이야기는 앱에서 이어져요. 지금까지의 저장은 지워지지 않아요.'),
+    h('a', { class: 'btn primary', href: storeUrl, target: '_blank', rel: 'noopener' }, '앱에서 이어 하기'),
+    btn('저장 코드 복사해서 옮기기', onBackup),
+    btn(survival ? '홈으로' : '타이틀로', onBack));
 }
 
 export function backupScreen({ code, onImport, onBack, copy = (t) => globalThis.navigator?.clipboard?.writeText(t) }) {
