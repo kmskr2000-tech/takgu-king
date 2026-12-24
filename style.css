@@ -715,7 +715,7 @@ body:has(.season-intro), body:has(.rival-card), body:has(.story-beat-screen), bo
 :root { --cream:#FFF7E8; --sky1:#BFE3FF; --sky2:#E9F5FF; --gold-hi:#FFE38A; --gold-lo:#F2B01E; --gold-edge:#8A5A00; --panel-edge:#2B3A4D; --r-lg:18px; --r-md:14px; }
 
 /* 메뉴 화면 배경: 하늘 → 크림 그라데이션 + 아주 옅은 체크 무늬 (경기·타이틀·인트로·컷신은 자기 배경 유지) */
-body:has(.screen.home), body:has(.screen.stats), body:has(.screen.equip), body:has(.screen.bracket), body:has(.screen.training), body:has(.screen.settings), body:has(.screen.cup), body:has(.screen.rules), body:has(.screen.draft), body:has(.screen.draft-picked), body:has(.screen.result), body:has(.screen.season-result), body:has(.screen.event), body:has(.screen.event-result), body:has(.screen.tutorial-done) {
+body:has(.screen.home), body:has(.screen.stats), body:has(.screen.equip), body:has(.screen.bracket), body:has(.screen.training), body:has(.screen.settings), body:has(.screen.cup), body:has(.screen.rules), body:has(.screen.draft), body:has(.screen.draft-picked), body:has(.screen.dex), body:has(.screen.goals-screen), body:has(.screen.survival), body:has(.screen.backup), body:has(.screen.result), body:has(.screen.season-result), body:has(.screen.event), body:has(.screen.event-result), body:has(.screen.tutorial-done) {
   background-color: var(--cream);
   background-image: linear-gradient(180deg, var(--sky1) 0, var(--sky2) 160px, rgba(255,247,232,0) 340px),
     repeating-linear-gradient(45deg, rgba(138,90,0,.035) 0 12px, transparent 12px 24px);
@@ -743,18 +743,18 @@ body:has(.screen.home), body:has(.screen.stats), body:has(.screen.equip), body:h
 .back-top::before { content: "‹ "; font-size: 1.25em; line-height: 0; position: relative; top: 1px; }
 
 /* ---- 리본 제목: 메뉴 화면의 h2 ---- */
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2 {
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2 {
   align-self: center; position: relative; margin: 2px 0 4px; padding: 8px 30px 10px; min-width: 62%; text-align: center;
   color: #fff !important; font-size: 21px !important; font-weight: 900 !important; letter-spacing: -.3px;
   background: linear-gradient(#5AA8F0, #2F7FD6); border: 2px solid #163E6E; border-radius: 12px;
   box-shadow: 0 4px 0 #163E6E, inset 0 2px 0 rgba(255,255,255,.45);
   text-shadow: 0 2px 0 #163E6E, 1px 0 0 #163E6E, -1px 0 0 #163E6E;
 }
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2::before,
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2::after { content: ''; position: absolute; top: 10px; width: 18px; height: 30px; z-index: -1; background: #2468B8; border: 2px solid #163E6E; }
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2::before { left: -12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2::after { right: -12px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
-.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft) > h2 { isolation: isolate; }
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2::before,
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2::after { content: ''; position: absolute; top: 10px; width: 18px; height: 30px; z-index: -1; background: #2468B8; border: 2px solid #163E6E; }
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2::before { left: -12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2::after { right: -12px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
+.screen:is(.stats, .equip, .bracket, .training, .settings, .cup, .rules, .draft, .dex, .goals-screen, .survival, .backup) > h2 { isolation: isolate; }
 .screen.equip h3, .screen.bracket h3, .screen.cup h3, .screen.stats h3, .perks h3, .growth h3, .legacy h3 { color: var(--gold) !important; font-size: 13px !important; font-weight: 900 !important; letter-spacing: .4px; }
 
 /* ---- 카드 패널: 흰 면 + 진한 테두리 + 받침 그림자 ---- */
@@ -958,3 +958,42 @@ body:has(.screen.home), body:has(.screen.stats), body:has(.screen.equip), body:h
 /* 홈은 첫 가이드 투어가 마운트 직후 위치를 재므로 위치 이동 없이 투명도만 (하이라이트가 10px 어긋나지 않게) */
 .screen.home { animation-name: screenfade; }
 @media (prefers-reduced-motion: reduce) { .screen, .screen:not(.match):not(.title):not(.intro) { animation: none !important; } }
+
+/* ===== 그린 초상(제미나이) · 선수 도감 · 도전과 업적 · 연승 도전 · 저장 백업 (2026-12-24) ===== */
+.avatar.drawn { place-items: center; }
+.avatar.drawn img.portrait { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; -webkit-user-drag: none; }
+.nc-vs .avatar.opp.drawn, .vs-side.opp .avatar.drawn { transform: none; } /* 그린 초상은 정면이라 뒤집지 않는다 */
+.avatar.big { width: 128px; height: 128px; border-width: 4px; margin: 10px auto 4px; box-shadow: 0 5px 0 rgba(90,58,28,.35); }
+.bubble-row { display: flex; align-items: flex-end; gap: 8px; }
+.bubble-row.me { flex-direction: row-reverse; }
+.screen.dex h3, .screen.goals-screen h3, .screen.backup h3 { margin: 10px 0 0; color: var(--gold); font-size: 15px; font-weight: 900; }
+.cbar { display: block; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: #E9E3D6; }
+.cbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(#5CCB7E, #2F9E55); }
+.dex-total { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 8px; }
+.dex-total b { font-size: 22px; font-weight: 900; } .dex-total .cbar { grid-column: 1 / -1; }
+.dex-league { display: grid; gap: 8px; }
+.dex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dex-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; text-align: center; background: #fff; border: 2px solid var(--panel-edge); border-radius: var(--r-md); }
+.dex-card .avatar { width: 58px; height: 58px; }
+.dex-card b { font-size: 14px; font-weight: 900; } .dex-card small { font-size: 12px; font-weight: 700; color: var(--tx2); }
+.dex-card.beaten { background: #FFF6D6; border-color: var(--gold-edge); }
+.dex-card.unknown { background: #ECE6DA; border-style: dashed; } .dex-card.unknown .avatar { place-items: center; font-weight: 900; font-size: 22px; color: var(--tx2); background: #D6D0C4; }
+.dex-card.rival { grid-column: 1 / -1; padding: 12px; } .dex-card.rival .avatar { width: 92px; height: 92px; }
+.dex-card p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--tx2); }
+.goal-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 2px solid var(--panel-edge); border-radius: var(--r-md); }
+.goal-row.done { background: #FFF6D6; border-color: var(--gold-edge); } .goal-row.claimed { background: #F3EFE6; border-color: #B9B0A0; }
+.g-ico { flex: none; width: 32px; text-align: center; font-size: 24px; }
+.g-main { flex: 1; min-width: 0; display: grid; gap: 3px; } .g-main b { font-size: 15px; font-weight: 900; } .g-main small { font-size: 12px; color: var(--tx2); } .g-main .g-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+.screen.goals-screen .btn.g-claim { flex: none; width: auto; min-width: 62px; min-height: 44px; padding: 4px 8px; font-size: 15px; }
+.g-got { flex: none; min-width: 62px; text-align: center; font-weight: 800; font-size: 13px; color: var(--tx2); }
+.g-note { margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--tx2); min-height: 1.4em; }
+.sv-score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sv-score > div { display: grid; justify-items: center; padding: 10px; background: #fff; border: 2px solid var(--panel-edge); border-radius: var(--r-md); } .sv-score small { font-weight: 800; color: var(--tx2); } .sv-score b { font-size: 26px; font-weight: 900; }
+.sv-card { display: grid; justify-items: center; gap: 6px; padding: 20px 12px; background: linear-gradient(#FFE1DA, #fff 60%); border: 2px solid #6E1E10; border-radius: var(--r-lg); box-shadow: 0 5px 0 #6E1E10; }
+.sv-card .avatar { width: 120px; height: 120px; border-width: 4px; } .sv-card b { font-size: 22px; font-weight: 900; } .sv-card small { font-weight: 800; color: var(--tx2); } .sv-card em { font-style: normal; font-weight: 900; color: #C2321F; }
+.sv-rule { margin: 0; text-align: center; font-weight: 700; color: var(--tx2); }
+.survival-result .quote { text-align: center; font-weight: 700; line-height: 1.5; }
+.screen.backup p { margin: 0; font-size: 14px; line-height: 1.5; }
+.bk-text { width: 100%; box-sizing: border-box; padding: 10px; border: 2px solid var(--panel-edge); border-radius: var(--r-md); background: #fff; color: var(--ink); font: 13px/1.4 ui-monospace, monospace; word-break: break-all; resize: none; user-select: text; -webkit-user-select: text; }
+.screen.home .actions .btn.tile[data-badge] { position: relative; overflow: visible; }
+.screen.home .actions .btn.tile[data-badge]::after { content: attr(data-badge); position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; display: grid; place-items: center; border-radius: 11px; border: 2px solid #fff; background: #D4371F; color: #fff; font-size: 12px; font-weight: 900; }

@@ -1,14 +1,15 @@
 // QA 직접 링크(#qa-match / #qa-tutorial / #qa-home / #qa-season-intro / #qa-result): 레이아웃 점검용으로 "정지 화면"을 만든다.
 // 안전: 실제 저장소(localStorage)를 절대 읽거나 쓰지 않는다 — 메모리 저장소 + 고정 시드 + 수동 시계. 인트로·소리 없음.
-import { createApp } from './app.js?v=1792845966';
-import { createStore } from '../game/store.js?v=1792845966';
-import { newGame, applyRegularResult, applyTournamentResult } from '../game/season.js?v=1792845966';
-import { createRng } from '../core/index.js?v=1792845966';
-import { pendingEvent } from '../game/events.js?v=1792845966';
-import { cupOffer, startCup } from '../game/cup.js?v=1792845966';
-import { addMatchToTally } from '../game/review.js?v=1792845966';
-import { describePoint } from '../game/pointReason.js?v=1792845966';
-import { rivalCardScreen, storyBeatScreen } from './screens.js?v=1792845966';
+import { createApp } from './app.js?v=1798081663';
+import { createStore } from '../game/store.js?v=1798081663';
+import { newGame, applyRegularResult, applyTournamentResult } from '../game/season.js?v=1798081663';
+import { createRng } from '../core/index.js?v=1798081663';
+import { pendingEvent } from '../game/events.js?v=1798081663';
+import { cupOffer, startCup } from '../game/cup.js?v=1798081663';
+import { addMatchToTally } from '../game/review.js?v=1798081663';
+import { describePoint } from '../game/pointReason.js?v=1798081663';
+import { COLLECTION_KEY, FOES, weekKey } from '../game/collection.js?v=1798081663';
+import { rivalCardScreen, storyBeatScreen } from './screens.js?v=1798081663';
 
 export const QA_ROUTES = Object.freeze(['match', 'tutorial', 'home', 'season-intro', 'result']);
 /** 디자인 점검용 추가 화면 (QA_ROUTES 계약은 그대로): 장비·특전, 이벤트, 컵, 시즌 결산(레이더·특전), 스탯, 대진표, 설정, 훈련 */
@@ -77,6 +78,9 @@ export function mountQa(root, route, { seed = 12345 } = {}) {
     else if (route === 'bracket') { const rng = createRng(3); while (st.phase === 'regular') applyRegularResult(st, W, rng); app.showBracket(); }
     else if (route === 'settings') app.showSettings();
     else if (route === 'training') app.showTraining();
+  } else if (route === 'dex' || route === 'goals' || route === 'survival' || route === 'backup') { // 수집·도전 화면(QA_EXTRA_ROUTES 계약 밖)
+    storage.setItem(COLLECTION_KEY, JSON.stringify({ foes: Object.fromEntries(FOES.filter((f, i) => i % 3 !== 1 || f.rival).map((f, i) => [f.id, { w: i % 4, l: i % 3 }])), bestStreak: 6, shutouts: 1, survival: { n: 2, seed: 5 }, weekly: { key: weekKey(), prog: { wins: 8, perfect: 41, counters: 60, specials: 2, rally: 9, bigwin: 1, survival: 2 }, claimed: {} } }));
+    ({ dex: app.showDex, goals: app.showGoals, survival: app.showSurvival, backup: app.showBackup })[route]();
   } else return null;
   return { app, step };
 }
