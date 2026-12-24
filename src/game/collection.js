@@ -1,7 +1,7 @@
 // 오래 붙잡아 두는 요소: 선수 도감 · 업적 · 주간 도전 · 연승 도전 기록.
 // 시즌 저장과 별도 키 — '새로 시작'해도 남고, '저장 데이터 삭제'로만 지워진다. DOM 무관 순수 로직.
-import { LEAGUES, createRng } from '../core/index.js?v=1798155318';
-import { PLAYER_NAMES, RIVALS } from './season.js?v=1798155318';
+import { LEAGUES, createRng } from '../core/index.js?v=1798155758';
+import { PLAYER_NAMES, RIVALS } from './season.js?v=1798155758';
 
 export const COLLECTION_KEY = 'tabgu-king-collection-v1';
 export const FOES = Object.freeze(LEAGUES.flatMap((league) => [

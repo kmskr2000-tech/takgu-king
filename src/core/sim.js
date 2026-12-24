@@ -1,6 +1,6 @@
-import { SIDES, STATES } from './constants.js?v=1798155318';
-import { createMatch, otherSide } from './match.js?v=1798155318';
-import { aiServe, aiRespond, aiRating } from './ai.js?v=1798155318';
+import { SIDES, STATES } from './constants.js?v=1798155758';
+import { createMatch, otherSide } from './match.js?v=1798155758';
+import { aiServe, aiRespond, aiRating } from './ai.js?v=1798155758';
 
 const MAX_SHOTS = 200; // 무한 랠리 방지
 

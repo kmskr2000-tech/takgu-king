@@ -1,5 +1,5 @@
 // 웹 체험판 규칙: 스토어 주소가 있을 때만 아마추어 리그까지로 제한한다. 저장은 지우거나 바꾸지 않는다. DOM 무관 순수 로직.
-import { LEAGUES } from '../core/index.js?v=1798155318';
+import { LEAGUES } from '../core/index.js?v=1798155758';
 
 export const TRIAL_LEAGUE = LEAGUES[0];
 /** https 주소만 인정한다 (빈 값·오타면 전체판) */
