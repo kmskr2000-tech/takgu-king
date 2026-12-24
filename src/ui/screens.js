@@ -1,20 +1,21 @@
-import { h } from './dom.js?v=1792845966';
-import { placeSpotlight } from './spotlight.js?v=1792845966';
-import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1792845966';
-import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1792845966';
-import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1792845966';
-import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1792845966';
-import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1792845966';
-import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1792845966';
+import { h } from './dom.js?v=1798155318';
+import { portraitUrl, storyUrl, titleUrl } from './art.js?v=1798155318';
+import { placeSpotlight } from './spotlight.js?v=1798155318';
+import { ICON_PADDLE, ICON_PALETTE, BALL, BALL_PALETTE, drawSprite, SPRITES, PALETTES, palettesFor } from './sprites.js?v=1798155318';
+import { drawLogo, LOGO_W, LOGO_H, LOGO_TEXT } from './logo.js?v=1798155318';
+import { drawTitleBackground, TB_W, TB_H } from './titlebg.js?v=1798155318';
+import { SHOT_TYPES, SHOT_ORDER } from '../game/controls.js?v=1798155318';
+import { drawRuleDiagram, ruleCards, DIAGRAM_W, DIAGRAM_H } from './rules.js?v=1798155318';
+import { PROTAGONIST, CATCHPHRASE } from '../game/story.js?v=1798155318';
 import {
   LEAGUE_NAMES, rivalFor, standings, nextMatch, GRIPS, RACKETS, effectiveStats, unlockCondition,
-} from '../game/season.js?v=1792845966';
-import { statCurve, statEfficiency } from '../game/statcurve.js?v=1792845966';
-import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1792845966';
-import { TRAIN_WIN_POINTS } from '../game/training.js?v=1792845966';
-import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1792845966';
-import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1792845966';
-import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1792845966';
+} from '../game/season.js?v=1798155318';
+import { statCurve, statEfficiency } from '../game/statcurve.js?v=1798155318';
+import { MIN_TAPS_FOR_RATE, RECORD_LABELS } from '../game/records.js?v=1798155318';
+import { TRAIN_WIN_POINTS } from '../game/training.js?v=1798155318';
+import { reviewPanel, buildStrip, legacyPanel, growthPanel } from './careerScreens.js?v=1798155318';
+import { rivalRecordText, ensureRogue } from '../game/roguelike.js?v=1798155318';
+import { CHAMPION_PERKS, DEFAULT_SKIN, wonLeagues, titleName } from '../game/perks.js?v=1798155318';
 
 const STAT_INFO = {
   power: { label: '파워', desc: '스매시 위력↑, 상대 리턴 난이도↑' },
@@ -39,7 +40,12 @@ function pixelLogo() {
 }
 
 /** 타이틀 배경: 화면 전체를 덮는 도트 경기장 (장식이라 스크린리더에서 숨김) */
+/** 스토리 그림 한 장 (리그별 또는 'ending'). 그림이 아직 없으면 자리도 만들지 않는다 */
+const storyArt = (id) => { const url = storyUrl(id); return url && h('img', { class: 'story-art', src: url, alt: '', draggable: 'false' }); };
+
 function titleBackground() {
+  const url = titleUrl();
+  if (url) return h('div', { class: 'title-bg', 'aria-hidden': 'true' }, h('img', { class: 'title-bg-img', src: url, alt: '', draggable: 'false' }));
   const cv = h('canvas', { class: 'title-bg-canvas', width: TB_W, height: TB_H });
   cv.width = TB_W; cv.height = TB_H;
   const c = cv.getContext?.('2d');
@@ -124,7 +130,7 @@ export function titleScreen({ hasSave, onContinue, onNew, onTutorial = null, onM
       h('div', { class: 'title-row' }, btn('설정', onSettings), btn('룰 설명', onRules))));
 }
 
-export function settingsScreen({ defs, values, onToggle, onReset, onBack }) {
+export function settingsScreen({ defs, values, onToggle, onReset, onBack, onBackup = null }) {
   const row = (d) => {
     if (d.type === 'enum') { // 값이 여러 개인 항목: 누를 때마다 다음 값으로
       const cur = d.options.find((o) => o.value === values[d.key]) ?? d.options[0];
@@ -140,7 +146,9 @@ export function settingsScreen({ defs, values, onToggle, onReset, onBack }) {
     backTop(onBack),
     h('h2', {}, '설정'),
     defs.map(row),
-    btn('저장 데이터 삭제', onReset, 'danger'));
+    onBackup && btn('저장 백업·불러오기', onBackup),
+    btn('저장 데이터 삭제', onReset, 'danger'),
+    h('a', { class: 'privacy-link', href: 'privacy.html' }, '개인정보처리방침'));
 }
 
 /** 룰 설명(그림): 도트 다이어그램 카드 6장. 반환 { el, draw(t) } — 앱이 프레임마다 draw(t) 로 그림을 움직인다 */
@@ -170,7 +178,10 @@ export function namePalette(name = '') {
   const [c, d] = SHIRTS[x % SHIRTS.length];
   return { ...PALETTES.opp, c, d, h: HAIRS[(x >>> 3) % HAIRS.length] };
 }
-export function portrait(palette, cls = '') {
+/** name: 그려 둔 초상(art.js)이 있으면 그림을, 없으면 팔레트로 칠한 도트 얼굴을 쓴다 */
+export function portrait(palette, cls = '', name = '') {
+  const url = portraitUrl(name);
+  if (url) return h('span', { class: `avatar drawn ${cls}`.trim(), 'aria-hidden': 'true' }, h('img', { class: 'portrait', src: url, alt: '', draggable: 'false' }));
   const cv = h('canvas', { class: `portrait ${cls}`.trim(), width: 12, height: 10, 'aria-hidden': 'true' });
   cv.width = 12; cv.height = 10;
   const c = cv.getContext?.('2d');
@@ -180,7 +191,7 @@ export function portrait(palette, cls = '') {
 const TIER_STARS = { low: 1, mid: 2, high: 3, rival: 4 };
 const stars = (n, max = 4) => h('span', { class: 'tier-stars', 'aria-label': `상대 전력 ${n}/${max}` }, ...Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
 
-export function leagueHomeScreen({ state, onPlay, onStats, onBracket, onTitle, onSeasonEnd, onTrain = null, onCup = null, cupLabel = '월간 컵', onEvent = null, eventLabel = '', onDraft = null, onEquip = null, onRevenge = null, onHelp = null }) {
+export function leagueHomeScreen({ state, onPlay, onStats, onBracket, onTitle, onSeasonEnd, onTrain = null, onCup = null, cupLabel = '월간 컵', onEvent = null, eventLabel = '', onDraft = null, onEquip = null, onRevenge = null, onHelp = null, onDex = null, onGoals = null, goalsBadge = 0, onSurvival = null }) {
   const table = standings(state);
   const nm = nextMatch(state);
   const rival = nm?.opp?.rival ? rivalFor(state) : null;
@@ -196,7 +207,7 @@ export function leagueHomeScreen({ state, onPlay, onStats, onBracket, onTitle, o
   const statMax = Math.max(10, ...Object.keys(STAT_INFO).map((k) => state.stats[k]));
   return h('section', { class: 'screen home lobby' },
     h('div', { class: 'lobby-top' },
-      portrait(palettesFor(state.skin), 'me'),
+      portrait(palettesFor(state.skin), 'me', PROTAGONIST.name),
       h('div', { class: 'lt-id' },
         h('b', { class: 'lt-name' }, PROTAGONIST.name),
         titleName(state) ? h('p', { class: 'title-badge' }, `「${titleName(state)}」`) : h('small', { class: 'lt-sub' }, `${meRow ? `${meRow.rank}위 · ${meRow.wins}승 ${meRow.losses}패` : ''}`)),
@@ -206,9 +217,9 @@ export function leagueHomeScreen({ state, onPlay, onStats, onBracket, onTitle, o
     h('header', { class: `league-banner lg-${state.league}` }, h('h2', {}, `${LEAGUE_NAMES[state.league]} ${state.season}시즌${(state.cycle ?? 1) >= 2 ? ` · ${state.cycle}회차` : ''}`), h('span', { class: 'week' }, header)),
     h('div', { class: `next-card${rival ? ' rival' : ''}${nm ? '' : ' idle'}` },
       nm && h('div', { class: 'nc-vs', 'aria-hidden': 'true' },
-        portrait(palettesFor(state.skin), 'me'),
+        portrait(palettesFor(state.skin), 'me', PROTAGONIST.name),
         h('em', { class: 'nc-vs-mark' }, 'VS'),
-        portrait(rival ? PALETTES.rival : namePalette(nm.opp.name), 'opp')),
+        portrait(rival ? PALETTES.rival : namePalette(nm.opp.name), 'opp', nm.opp.name)),
       nm && h('div', { class: 'nc-meta' }, h('span', { class: 'nc-label' }, rival ? 'RIVAL MATCH' : state.phase === 'tournament' ? 'TOURNAMENT' : 'NEXT MATCH'), stars(TIER_STARS[nm.opp.tier] ?? 2)),
       h('div', { class: 'next', 'data-tour': 'next' }, nextLine),
       state.phase === 'seasonEnd' && btn('시즌 결과 보기', onSeasonEnd, 'primary'),
@@ -234,6 +245,9 @@ export function leagueHomeScreen({ state, onPlay, onStats, onBracket, onTitle, o
       onTrain && tile('훈련 모드', onTrain, '🎯', 'train'),
       onCup && tile(cupLabel, onCup, '🏆'),
       tile('토너먼트 대진표', onBracket, '📋', 'bracket'),
+      onSurvival && tile('연승 도전', onSurvival, '🔥'),
+      onGoals && (() => { const b = tile('도전과 업적', onGoals, '🎖️'); if (goalsBadge > 0) { b.setAttribute('data-badge', goalsBadge); b.setAttribute('aria-label', `도전과 업적, 받을 보상 ${goalsBadge}개`); } return b; })(),
+      onDex && tile('선수 도감', onDex, '📖'),
       onHelp && tile('❓ 가이드 투어', onHelp, null),
       tile('타이틀로 이동', onTitle, '🏠')));
 }
@@ -246,7 +260,7 @@ export function seasonIntroScreen({ intro, onStart, story = null }) {
   const items = intro.goals.map((g, i) => h('li', { class: 'goal', style: `--i:${i}` },
     h('span', { class: 'goal-icon', 'aria-hidden': 'true' }, g.icon), h('div', {}, h('b', {}, g.label), h('span', {}, g.text))));
   const rival = intro.rival && h('p', { class: 'goal-rival', style: `--i:${intro.goals.length}` }, `라이벌 ${intro.rival.name}${intro.rival.nickname ? ` (${intro.rival.nickname})` : ''} — ${intro.rival.line}`);
-  const storyEl = story && h('div', { class: 'si-story', style: '--i:0' }, h('small', {}, `${story.leagueTitle} · ${story.label}`), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t)));
+  const storyEl = story && h('div', { class: 'si-story', style: '--i:0' }, storyArt(story.league), h('small', {}, `${story.leagueTitle} · ${story.label}`), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t)));
   const startBtn = h('button', { class: 'btn primary goal-start', type: 'button', style: `--i:${intro.goals.length + 1}`, onclick: (ev) => { ev?.stopPropagation?.(); onStart(); } }, '시즌 시작!');
   const el = h('section', { class: 'screen season-intro', onpointerdown: () => { el.className = 'screen season-intro skip'; } },
     h('div', { class: 'si-title' }, h('small', {}, intro.subtitle), h('h2', {}, intro.title)),
@@ -305,7 +319,7 @@ export function seasonResultScreen({ summary, onNext, story = null, onTrain = nu
     summary.goals && h('ul', { class: 'season-goals-result', 'aria-label': '시즌 목표 결과' }, ...summary.goals.map((g) => h('li', { class: g.met ? 'met' : 'unmet' }, `${g.met ? '✔' : '✘'} ${g.label}`))),
     summary.review && reviewPanel(summary.review, { season: summary.season }),
     summary.promoted && h('p', { class: 'win' }, `${LEAGUE_NAMES[summary.nextLeague]}로 승격!`),
-    story && h('div', { class: 'story-beat' }, h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t))),
+    story && h('div', { class: 'story-beat' }, storyArt(story.league), h('b', {}, story.title), ...story.text.split('\n').map((t) => h('p', {}, t))),
     !summary.champion && h('p', { class: 'quote' }, `“${CATCHPHRASE}” — ${PROTAGONIST.name}. 같은 리그에서 다음 시즌!`),
     summary.legacy && state && onBuy && legacyPanel({ legacy: summary.legacy, state, onBuy }),
     !summary.champion && h('p', { class: 'retry-note' }, `목표에 닿지 못했어요 — ${LEAGUE_NAMES[summary.league]} ${(summary.retryCount ?? 1) + 1}번째 도전. 훈련 모드로 감각을 다듬고 다시 가요!`),
@@ -335,6 +349,7 @@ export function trainingScreen({ state, status, onStart, onBack, onDir = null })
 export function endingScreen({ onNext, story = null, onCycle = null }) {
   return h('section', { class: 'screen ending' },
     h('h1', { class: 'logo' }, '탁구왕 등극!'),
+    storyArt('ending'),
     h('p', { class: 'sub' }, '지고, 다시 일어서고, 끝내 정상에 올랐다.'),
     story && h('div', { class: 'story-beat' }, ...story.text.split('\n').map((t) => h('p', {}, t))),
     h('p', { class: 'quote' }, '“지면 다시.” 그 한마디가 탁구왕을 만들었다.'),
@@ -629,13 +644,18 @@ export function tutorialDoneScreen({ onPlay, onAgain, onTitle, hasSave, mode }) 
 
 /** 말풍선 목록: [{who, text}] — 주인공은 오른쪽(노랑), 그 밖의 인물은 왼쪽 */
 function storyBubbles(lines) {
-  return h('div', { class: 'bubbles' }, lines.map((l, i) => h('div', { class: `bubble${l.who === PROTAGONIST.name ? ' me' : ''}`, style: `--i:${i}` }, h('b', {}, l.who), h('p', {}, `“${l.text}”`))));
+  return h('div', { class: 'bubbles' }, lines.map((l, i) => {
+    const me = l.who === PROTAGONIST.name;
+    return h('div', { class: `bubble-row${me ? ' me' : ''}` }, portraitUrl(l.who) && portrait(null, me ? 'me' : 'opp', l.who),
+      h('div', { class: `bubble${me ? ' me' : ''}`, style: `--i:${i}` }, h('b', {}, l.who), h('p', {}, `“${l.text}”`)));
+  }));
 }
 
 /** 라이벌전 직전 컷: 라이벌 소개(이름·별명·나이·한 줄 설명) + 대사. 시작 버튼으로 경기 화면으로 */
 export function rivalCardScreen({ rival, lines, first, onStart, record = '' }) {
   return h('section', { class: 'screen rival-card' },
     h('small', { class: 'rc-tag' }, first ? '라이벌 첫 등장' : '라이벌전'),
+    portrait(PALETTES.rival, 'opp big', rival.name),
     h('h2', {}, rival.name),
     h('p', { class: 'rc-nick' }, `“${rival.nickname}” · ${rival.age}세`),
     h('p', { class: 'rc-role' }, rival.role),
@@ -649,6 +669,7 @@ export function rivalCardScreen({ rival, lines, first, onStart, record = '' }) {
 export function storyBeatScreen({ beat, onNext }) {
   return h('section', { class: 'screen story-beat-screen' },
     h('small', { class: 'sb-tag' }, `${beat.leagueTitle} · ${beat.label}`),
+    storyArt(beat.league),
     h('h2', {}, beat.title),
     ...beat.text.split('\n').map((t) => h('p', { class: 'sb-text' }, t)),
     beat.quote && h('p', { class: 'quote' }, `“${beat.quote}” — ${PROTAGONIST.name}`),
@@ -802,9 +823,9 @@ export function dailyModal({ status, onClaim, onClose }) {
 /** 경기 직전 VS 스플래시: 양쪽 초상이 미끄러져 들어오고 가운데 VS 가 찍힌 뒤 사라진다 (탭하면 즉시 닫힘). 장식 — 스크린리더에는 한 줄 요약만 */
 export function versusSplash({ meName, oppName, oppSub = '', label = 'MATCH', rival = false, mePalette, oppPalette, onDone }) {
   const el = h('div', { class: `vs-splash${rival ? ' rival' : ''}`, role: 'status', 'aria-label': `${meName} 대 ${oppName}` },
-    h('div', { class: 'vs-side me' }, portrait(mePalette, 'me'), h('b', {}, meName)),
+    h('div', { class: 'vs-side me' }, portrait(mePalette, 'me', meName), h('b', {}, meName)),
     h('div', { class: 'vs-mid', 'aria-hidden': 'true' }, h('small', {}, label), h('em', {}, 'VS')),
-    h('div', { class: 'vs-side opp' }, portrait(oppPalette, 'opp'), h('b', {}, oppName), oppSub && h('small', {}, oppSub)));
+    h('div', { class: 'vs-side opp' }, portrait(oppPalette, 'opp', oppName), h('b', {}, oppName), oppSub && h('small', {}, oppSub)));
   let done = false;
   const finish = () => { if (done) return; done = true; el.remove(); onDone?.(); };
   el.addEventListener('pointerdown', finish);

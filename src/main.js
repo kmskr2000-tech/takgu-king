@@ -35,7 +35,10 @@
   const { createApp } = await import(`./ui/app.js${q}`);
   os.progress(70);
   app = createApp(document.getElementById('app'), { onboarding: true });
+  globalThis.tabguKing = { back: () => app.handleBack(), pause: () => { app.saveNow(); app.platformPause(); }, resume: () => app.platformResume() }; // 안드로이드 앱(WebView)이 뒤로 가기·화면 전환을 전달하는 통로
   os.progress(100);
+  // 오프라인 실행: 배포본에서만 서비스 워커 등록 (QA 화면은 위에서 이미 빠져나갔다)
+  if (V) { try { navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch { /* 지원하지 않는 환경 */ } }
   await os.start(); // 이 뒤부터 원스토어 로딩 화면이 걷히고 게임이 보인다
   // 직접 링크: #rules(룰 설명) / #settings(설정) — 상태가 필요 없는 화면만. 인트로는 건너뛴다
   if (hash === '#rules') app.showRules();

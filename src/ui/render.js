@@ -2,9 +2,10 @@
 // 물리·판정은 코트 좌표(x 0..100, y 0..200, 네트 y=100, 내 쪽이 y 큼)를 그대로 쓰고, 여기서는 화면 투영만 바꾼다.
 import {
   SPRITES, PALETTES, SPRITE_W, SPRITE_H, BALL, BALL_PALETTE, drawSprite, palettesFor,
-} from './sprites.js?v=1792845966';
-import { createEffects } from './effects.js?v=1792845966';
-import { createRng } from '../core/rng.js?v=1792845966';
+} from './sprites.js?v=1798155318';
+import { arenaUrl } from './art.js?v=1798155318';
+import { createEffects } from './effects.js?v=1798155318';
+import { createRng } from '../core/rng.js?v=1798155318';
 
 export const VIEW_W = 160;
 export const VIEW_H = 320;
@@ -53,6 +54,14 @@ const ARROW_UL = ['#####..', '####...', '###....', '#.##...', '#..##..', '....##
 const ARROW_UR = ARROW_UL.map((r) => [...r].reverse().join(''));
 const WALL_Y = 112; // 뒷벽(관중석)과 바닥의 경계 (화면 y)
 const SKY = ['#4F9FEA', '#62AEF0', '#77BCF4', '#8FCBF7', '#A9D8F9', '#C4E5FB']; // 낮 하늘
+// 리그별 경기장: 하늘·관중석·바닥 색과 전광 장식. 공과 탁구대의 대비가 달라지지 않게 탁구대는 모든 리그가 같다
+const ARENAS = {
+  amateur: { sky: SKY, clouds: true, beam: '255,233,168', lamp: '#F6D36B', wall: C.wall, plank: ['#9C6A38', '#7A4E26'], rail: '#5A3A1C', floor: C.floor, floorLine: C.floorLine, band: '#2B5FB5' },
+  third: { sky: ['#F0A070', '#F3B07C', '#F6C08C', '#F8CF9E', '#FADCB2', '#FCE8C8'], clouds: true, beam: '255,240,200', lamp: '#FFE08A', wall: '#6E7F58', plank: ['#8A9C6E', '#5E6E4A'], rail: '#3F4C30', floor: '#DDE3BE', floorLine: '#C3CB9C', band: '#3F8A4A' },
+  second: { sky: ['#8E86CE', '#9D95D8', '#ADA5E0', '#BDB6E8', '#CEC8F0', '#DEDAF6'], clouds: false, beam: '240,230,255', lamp: '#F3E9FF', wall: '#5B4E86', plank: ['#7568A4', '#4B3F72'], rail: '#352B56', floor: '#DCD3EA', floorLine: '#C0B4D6', band: '#6A45B8', banners: ['#8A5CE0', '#F2B01E'] },
+  first: { sky: ['#5FB6B4', '#73C3BF', '#89D0CA', '#A0DBD5', '#B8E6E0', '#D0F0EB'], clouds: false, beam: '255,255,255', lamp: '#FFFFFF', wall: '#8A3A2E', plank: ['#A54C3C', '#6E2A20'], rail: '#4A1812', floor: '#F0D8C4', floorLine: '#DBBBA0', band: '#C2321F', banners: ['#E0452A', '#FFFFFF'] },
+  world: { sky: ['#6C8FE0', '#86A4E8', '#A3BAEF', '#C2D0F5', '#E2E3F4', '#FBEFCF'], clouds: false, beam: '255,226,130', lamp: '#FFD24A', wall: '#2C3A6A', plank: ['#3B4C86', '#223056'], rail: '#D9A21B', floor: '#F3E6BE', floorLine: '#DDC98E', band: '#D9A21B', banners: ['#FFC93C', '#2F7FD6', '#E0452A', '#2F9E55'] },
+};
 const SHIRTS = ['#d94f4f', '#e8b83a', '#4a9de0', '#6fcf6f', '#c06be0', '#f0f0f0', '#ff8a3d'];
 
 // 프레임 규칙: 타격 직후 0.12초 = 타격 프레임(2), 이어서 0.12초 = 준비 프레임(1), 이후 대기(0)
@@ -66,9 +75,10 @@ export function swingFrame(sinceHit) {
 /** 깊이에 따른 정수 도트 배율 (선수/공 스프라이트) */
 export const spriteScale = (k, mult = 2) => Math.max(1, Math.round(k * mult));
 
-import { tailRects, stripeRects, bounceRects, spinKind, BOUNCE_FX_S } from './ballfx.js?v=1792845966';
+import { tailRects, stripeRects, bounceRects, spinKind, BOUNCE_FX_S } from './ballfx.js?v=1798155318';
 
-export function createRenderer(canvas, { rng, options } = {}) {
+export function createRenderer(canvas, { rng, options, league } = {}) {
+  const A = ARENAS[league] ?? ARENAS.amateur;
   // 설정(이펙트/흔들림/가이드)은 프레임마다 읽는다 → 토글 즉시 반영
   const opt = () => ({ effects: true, shake: true, guide: true, ...(options?.() ?? {}) });
   canvas.width = VIEW_W;
@@ -88,19 +98,24 @@ export function createRenderer(canvas, { rng, options } = {}) {
   function paintStatic(g) {
     const r = createRng(11);
     // 벽/하늘
-    const bandH = Math.ceil(WALL_Y / SKY.length);
-    SKY.forEach((c, i) => R(g, 0, i * bandH, VIEW_W, bandH, c));
-    for (let i = 0; i < 5; i++) { // 도트 구름
+    const bandH = Math.ceil(WALL_Y / A.sky.length);
+    A.sky.forEach((c, i) => R(g, 0, i * bandH, VIEW_W, bandH, c));
+    for (let i = 0; i < 5; i++) { // 도트 구름 (실내 경기장은 난수만 소비해 관중 배치를 같게 유지)
       const cx = Math.floor(r.next() * (VIEW_W - 24)) + 2; const cy = 4 + Math.floor(r.next() * 38); const w = 12 + Math.floor(r.next() * 10);
+      if (!A.clouds) continue;
       R(g, cx, cy + 3, w, 3, '#ffffff'); R(g, cx + 3, cy, w - 7, 3, '#ffffff'); R(g, cx + 1, cy + 6, w - 3, 1, '#dcebf7');
     }
     for (const cx of [26, 80, 134]) { // 햇살 줄기
-      R(g, cx - 3, 0, 6, 3, '#F6D36B'); R(g, cx - 1, 3, 2, 1, '#ffe9a8');
-      for (let y = 4; y < WALL_Y; y++) { const half = 2 + Math.floor(y * 0.34); R(g, cx - half, y, half * 2, 1, y % 2 ? 'rgba(255,233,168,0.10)' : 'rgba(255,233,168,0.05)'); }
+      R(g, cx - 3, 0, 6, 3, A.lamp); R(g, cx - 1, 3, 2, 1, '#ffe9a8');
+      for (let y = 4; y < WALL_Y; y++) { const half = 2 + Math.floor(y * 0.34); R(g, cx - half, y, half * 2, 1, `rgba(${A.beam},${y % 2 ? '0.10' : '0.05'})`); }
+    }
+    if (A.banners) for (let x = 2, i = 0; x < VIEW_W; x += 12, i++) { // 천장에 걸린 삼각 깃발
+      for (let j = 0; j < 4; j++) R(g, x + j, 50 + j * 2, 8 - j * 2, 2, A.banners[i % A.banners.length]);
+      R(g, x - 2, 49, 12, 1, A.rail);
     }
     // 관중 (뒤 → 앞: 점점 크고 밝게)
-    R(g, 0, 62, VIEW_W, WALL_Y - 62, C.wall);
-    for (let y = 62; y < WALL_Y; y += 4) R(g, 0, y, VIEW_W, 1, y % 8 ? '#9C6A38' : '#7A4E26'); // 나무 널빤지
+    R(g, 0, 62, VIEW_W, WALL_Y - 62, A.wall);
+    for (let y = 62; y < WALL_Y; y += 4) R(g, 0, y, VIEW_W, 1, y % 8 ? A.plank[0] : A.plank[1]); // 나무 널빤지
     [{ y: 66, step: 8, head: 3, body: 4, a: 0.55 }, { y: 80, step: 10, head: 4, body: 5, a: 0.75 }, { y: 95, step: 13, head: 5, body: 6, a: 1 }].forEach((row, ri) => {
       for (let x = (ri * 3) % row.step - 2; x < VIEW_W + row.step; x += row.step) {
         const px = x + Math.floor(r.signed() * 1.5);
@@ -109,15 +124,15 @@ export function createRenderer(canvas, { rng, options } = {}) {
         R(g, px, row.y, row.head, row.head, '#e0a97a'); R(g, px, row.y, row.head, Math.max(1, row.head >> 1), '#3a2a1a');
         R(g, px - 1, row.y + row.head, row.body + 2, row.body, `rgba(90,58,28,${((1 - row.a) * 0.4).toFixed(2)})`); // 먼 줄은 살짝 흐리게
       }
-      R(g, 0, row.y + row.head + row.body, VIEW_W, 2, '#5A3A1C');
+      R(g, 0, row.y + row.head + row.body, VIEW_W, 2, A.rail);
     });
     // 바닥 + 원근선
-    R(g, 0, WALL_Y, VIEW_W, VIEW_H - WALL_Y, C.floor);
-    R(g, 0, WALL_Y, VIEW_W, 3, '#2B5FB5'); // 관중석 아래 파란 띠
+    R(g, 0, WALL_Y, VIEW_W, VIEW_H - WALL_Y, A.floor);
+    R(g, 0, WALL_Y, VIEW_W, 3, A.band); // 관중석 아래 띠
     for (let i = -9; i <= 9; i++) {
       const xb = CAM.CX + i * 34;
       for (let row = WALL_Y + 2; row < VIEW_H; row += 2) {
-        R(g, Math.round(CAM.CX + ((xb - CAM.CX) * (row - CAM.HOR)) / (VIEW_H - CAM.HOR)), row, 1, 1, C.floorLine);
+        R(g, Math.round(CAM.CX + ((xb - CAM.CX) * (row - CAM.HOR)) / (VIEW_H - CAM.HOR)), row, 1, 1, A.floorLine);
       }
     }
     // 탁구대 (사다리꼴: 화면 행마다 폭 계산)
@@ -157,6 +172,12 @@ export function createRenderer(canvas, { rng, options } = {}) {
       g.imageSmoothingEnabled = false;
       layer = off;
       paintStatic(g);
+      const url = arenaUrl(league);
+      if (url) { // 그린 경기장: 다 받으면 벽(하늘·관중석) 부분만 덮는다. 바닥과 탁구대는 코드 그림 그대로 (공 궤적·원근과 맞물려 있다)
+        const img = new Image();
+        img.onload = () => g.drawImage(img, 0, 0, VIEW_W, WALL_Y);
+        img.src = url;
+      }
     }
   } catch { layer = null; }
   function drawStatic() { if (layer) ctx.drawImage(layer, 0, 0); else paintStatic(ctx); }

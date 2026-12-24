@@ -1,13 +1,13 @@
-import { DEFAULT_DIFFICULTY, difficultyOf, assistTargetX } from './difficulty.js?v=1792845966';
-import { simpleAim, shotTypeOf, shotKeyOfSpin, matchupOf, MATCHUP_FX, SHOT_ORDER, RHYTHM_SHIFT } from './controls.js?v=1792845966';
-import { courseOf, COURSE_X, COMMIT_WINDOW } from '../core/index.js?v=1792845966';
-import { DISGUISE_S, SPECIAL_AT } from './controls.js?v=1792845966';
-import { packShot, mirrorShot } from '../net/protocol.js?v=1792845966';
-import { normalizeMods, leniencyMul, focusAdd, shotAdjust, scoreCtx } from './roguelike.js?v=1792845966';
+import { DEFAULT_DIFFICULTY, difficultyOf, assistTargetX } from './difficulty.js?v=1798155318';
+import { simpleAim, shotTypeOf, shotKeyOfSpin, matchupOf, MATCHUP_FX, SHOT_ORDER, RHYTHM_SHIFT } from './controls.js?v=1798155318';
+import { courseOf, COURSE_X, COMMIT_WINDOW } from '../core/index.js?v=1798155318';
+import { DISGUISE_S, SPECIAL_AT } from './controls.js?v=1798155318';
+import { packShot, mirrorShot } from '../net/protocol.js?v=1798155318';
+import { normalizeMods, leniencyMul, focusAdd, shotAdjust, scoreCtx } from './roguelike.js?v=1798155318';
 import {
   SIDES, STATES, GRADES, MIN_REACTION_S, createMatch, createShot, createSpecialShot, flightOf, buildTiming, judgeTap, judgeNoTap,
   classifyGesture, gestureToAim, aiServe, aiRespond, aiStats, otherSide, courseZone, predictZone, PERFECT_RATIO, flowReadMult,
-} from '../core/index.js?v=1792845966';
+} from '../core/index.js?v=1798155318';
 
 /** 난수 배율 래퍼: createShot 의 실수 난수(signed)만 k 배. k=1 이면 기존과 비트 동일 */
 export const scaledRng = (rng, k) => (k === 1 ? rng : { next: rng.next, signed: () => rng.signed() * k });
@@ -26,16 +26,19 @@ export function createMatchController({
   stats, oppParams, rng, firstServer = SIDES.ME, courtWidth = 300, onEvent = () => {}, difficulty = DEFAULT_DIFFICULTY,
   controlMode = 'advanced', // 'simple': 샷 버튼을 누르는 순간이 스윙(c.swing) · 코트 탭은 코스만 / 'advanced': 탭 + 쓸기(확정 창 COMMIT_WINDOW)
   useMatchup = true, // 상성(가위바위보) 적용. 튜토리얼은 끈다
+  winScore = undefined, // 몇 점 경기인가 (없으면 11점)
   mods = null, // 로그라이크 효과(roguelike.js modsFor): 계승 보너스·시즌 특성. null 이면 기존과 비트 동일. 멀티플레이는 항상 null
   remote = null, // 멀티플레이: { send(msg), clock(createNetClock), delay(초, 실시간) } — 상대가 AI 가 아니라 네트워크 너머의 사람
 }) {
   const diff = difficultyOf(difficulty);
   const M = normalizeMods(remote ? null : mods);
   // 로그라이크 보정은 지금 점수·랠리 상황으로 그때그때 계산한다 (stats 는 집중만 동적으로 더한다)
-  const rctx = () => ({ score: m.score, rallyShots: m.rally?.shots ?? 0 });
+  const base = 11 - (winScore ?? 11); // 짧은 경기도 특성의 '듀스·위기·후반' 이 같은 시점(끝나기 n점 전)에 켜지게 11점 기준으로 환산
+  const traitScore = () => (base ? { me: m.score.me + base, opp: m.score.opp + base } : m.score);
+  const rctx = () => ({ score: traitScore(), rallyShots: m.rally?.shots ?? 0 });
   const S = () => { const add = M.traits.length ? focusAdd(M, rctx()) : 0; return add ? { ...stats, focus: stats.focus + add } : stats; };
-  const lenMul = () => leniencyMul(M, m.score);
-  const adjust = (type, matchup, grade = null) => shotAdjust(M, { type, matchup, grade, incomingSpeed: c.flight && c.flight.kind === 'in' ? Math.abs(c.flight.vyPost) : null, ballIndex: (m.rally?.shots ?? 0) + 1, score: m.score });
+  const lenMul = () => leniencyMul(M, traitScore());
+  const adjust = (type, matchup, grade = null) => shotAdjust(M, { type, matchup, grade, incomingSpeed: c.flight && c.flight.kind === 'in' ? Math.abs(c.flight.vyPost) : null, ballIndex: (m.rally?.shots ?? 0) + 1, score: traitScore() });
   // 간단 조작: 고른 샷 종류가 내 타이밍 존 폭을 바꾼다 (탑스핀 좁음 / 일반 보통 / 커트 넓음). 고급 조작은 쓸기로 정해지므로 1
   // 상성: 상대가 친 공 종류(스핀) 대비, 내가 "누른" 샷 종류 → 존 폭·오차 배율 (간단 조작만).
   // 샷 종류는 스윙하는 순간(버튼)에 정해지므로 화면의 타이밍 존은 중립 폭(일반 기준)으로만 보이고, 실제 판정 폭은 누른 종류로 그 순간 계산한다
@@ -59,7 +62,7 @@ export function createMatchController({
     const j = judgeTap(t, timing);
     return j.grade === GRADES.MISS && t < timing.start && timing.start - t <= EARLY_GRACE_S && (!c.flight || t >= c.flight.tLand) ? { grade: GRADES.BAD, offset: (t - timing.center) / timing.halfTime, early: true } : j;
   };
-  const m = createMatch({ firstServer });
+  const m = createMatch({ firstServer, winScore });
   const GAP_DIST = 45; const GAP_PERFECT = 0.7; // 코트 폭(0..100) 중 내 위치에서 45 이상 떨어진 곳 = 반대편 빈틈. PERFECT 범위 ×0.7
   const c = {
     match: m, courseHist: [], myX: 50, gap: false, phase: null, flight: null, t0: 0, timing: null,
@@ -142,7 +145,7 @@ export function createMatchController({
       const zone = courseZone(res.flight.land?.x ?? 50); const predicted = predictZone(c.courseHist);
       const pattern = predicted ? (predicted === zone ? 'hit' : 'broken') : null;
       c.courseHist.push(zone); if (c.courseHist.length > 8) c.courseHist.shift();
-      const plan = aiRespond(oppParams, rng, SIDES.OPP, res.flight, foeX, key, { streak: c.streak, oppX: c.oppX, special: !!res.flight.special, pattern, extraSigma: (opt.serve ? M.serveSigma : 1) * (c.lastMyShot !== 'cut' ? M.strikeSigma : 1) * (c.lastMyShot === 'topspin' ? M.topSigma : 1) * M.setSigma * flowReadMult(oppParams, c.flowRun) * (m.rally && m.rally.shots <= M.firstShots ? M.firstSigma : 1) * (scoreCtx(m.score).crisis ? M.crisisSigma : 1) }); // 서브 마술사: 내 서브 뒤 첫 리턴만 어려워짐 / 도박사: 강타를 받는 AI 가 흔들림
+      const plan = aiRespond(oppParams, rng, SIDES.OPP, res.flight, foeX, key, { streak: c.streak, oppX: c.oppX, special: !!res.flight.special, pattern, extraSigma: (opt.serve ? M.serveSigma : 1) * (c.lastMyShot !== 'cut' ? M.strikeSigma : 1) * (c.lastMyShot === 'topspin' ? M.topSigma : 1) * M.setSigma * flowReadMult(oppParams, c.flowRun) * (m.rally && m.rally.shots <= M.firstShots ? M.firstSigma : 1) * (scoreCtx(traitScore()).crisis ? M.crisisSigma : 1) }); // 서브 마술사: 내 서브 뒤 첫 리턴만 어려워짐 / 도박사: 강타를 받는 AI 가 흔들림
       c.aiPlan = plan;
       c.aiAt = now + (plan.judgement.grade === GRADES.MISS ? plan.timing.end : plan.t);
     }

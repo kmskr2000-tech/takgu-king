@@ -1,5 +1,5 @@
-import { SIDES, STATES, WIN_SCORE, DEUCE_AT, GRADES } from './constants.js?v=1792845966';
-import { flightOf } from './shot.js?v=1792845966';
+import { SIDES, STATES, WIN_SCORE, DEUCE_AT, GRADES } from './constants.js?v=1798155318';
+import { flightOf } from './shot.js?v=1798155318';
 
 export const otherSide = (s) => (s === SIDES.ME ? SIDES.OPP : SIDES.ME);
 
@@ -7,15 +7,15 @@ export const otherSide = (s) => (s === SIDES.ME ? SIDES.OPP : SIDES.ME);
  * 서브권: 2점마다 교대, 10:10(듀스) 이후는 매 점수 교대.
  * total = 지금까지 난 총 점수.
  */
-export function serverFor(firstServer, total, deuce = false) {
+export function serverFor(firstServer, total, deuce = false, deuceAt = DEUCE_AT) {
   if (!deuce) return Math.floor(total / 2) % 2 === 0 ? firstServer : otherSide(firstServer);
-  return (total - 2 * DEUCE_AT) % 2 === 0 ? firstServer : otherSide(firstServer);
+  return (total - 2 * deuceAt) % 2 === 0 ? firstServer : otherSide(firstServer);
 }
 
 /** 11점제 + 듀스(2점 차) 승자 판정. 없으면 null. */
-export function gameWinner(me, opp) {
-  if (me >= WIN_SCORE && me - opp >= 2) return SIDES.ME;
-  if (opp >= WIN_SCORE && opp - me >= 2) return SIDES.OPP;
+export function gameWinner(me, opp, winScore = WIN_SCORE) {
+  if (me >= winScore && me - opp >= 2) return SIDES.ME;
+  if (opp >= winScore && opp - me >= 2) return SIDES.OPP;
   return null;
 }
 
@@ -23,7 +23,8 @@ export function gameWinner(me, opp) {
  * 경기 상태 기계: SERVE → RALLY ⇄ (POINT) → GAME_END. DOM/시간 무관.
  * 입력은 이미 만들어진 샷(createShot)과 판정(judgeTap) — 판정/AI는 호출 쪽 책임.
  */
-export function createMatch({ firstServer = SIDES.ME } = {}) {
+export function createMatch({ firstServer = SIDES.ME, winScore = WIN_SCORE } = {}) { // winScore: 연승 도전은 짧은 5점 경기
+  const deuceAt = winScore - 1;
   const m = {
     state: STATES.SERVE,
     score: { me: 0, opp: 0 },
@@ -36,7 +37,7 @@ export function createMatch({ firstServer = SIDES.ME } = {}) {
   };
 
   const total = () => m.score.me + m.score.opp;
-  const inDeuce = () => m.score.me >= DEUCE_AT && m.score.opp >= DEUCE_AT;
+  const inDeuce = () => m.score.me >= deuceAt && m.score.opp >= deuceAt;
 
   function award(side, reason) {
     m.score[side] += 1;
@@ -44,7 +45,7 @@ export function createMatch({ firstServer = SIDES.ME } = {}) {
     m.lastPoint = { winner: side, reason, rallyShots: shots };
     m.history.push({ ...m.lastPoint, score: { ...m.score } });
     m.rally = null;
-    const w = gameWinner(m.score.me, m.score.opp);
+    const w = gameWinner(m.score.me, m.score.opp, winScore);
     if (w) {
       m.winner = w;
       m.state = STATES.GAME_END;
@@ -88,7 +89,7 @@ export function createMatch({ firstServer = SIDES.ME } = {}) {
   /** POINT → 다음 서브(SERVE). */
   m.nextPoint = () => {
     need(STATES.POINT, 'nextPoint');
-    m.server = serverFor(m.firstServer, total(), inDeuce());
+    m.server = serverFor(m.firstServer, total(), inDeuce(), deuceAt);
     m.state = STATES.SERVE;
     return m.server;
   };
