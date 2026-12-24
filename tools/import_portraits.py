@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from PIL import Image
 
-SIZE = 128   # 저장 최대 크기(정사각). 원본 칸이 더 작으면 원본 크기 그대로 둔다
+SIZE = 256   # 저장 최대 크기(정사각). 원본 칸이 더 작으면 원본 크기 그대로 둔다
 COLORS = 64  # 도트 느낌을 유지하고 용량을 줄이는 팔레트 수
 
 sheet, cols, rows, ids = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4].split(',')

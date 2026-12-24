@@ -1,7 +1,7 @@
 import {
   NET_Y, HIT_Z, SPEED_MIN, SPEED_MAX, SPIN_SPEED_TOP, SPIN_SPEED_BACK, GRADES,
-} from './constants.js?v=1798081663';
-import { gravityFor, simulateFlight } from './physics.js?v=1798081663';
+} from './constants.js?v=1798081947';
+import { gravityFor, simulateFlight } from './physics.js?v=1798081947';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
