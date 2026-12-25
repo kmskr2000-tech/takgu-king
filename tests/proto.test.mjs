@@ -130,3 +130,7 @@ test('흐름이 생기기 전 저장: 장면이 쏟아지지 않고 기록은 �
   const again = FLOW.load(JSON.parse(JSON.stringify(s))); assert.deepEqual(again, s); assert.equal(FLOW.load(null).tut, false); assert.equal(FLOW.load({ ...raw, ctl: 3 }).tut, false);
 });
 test('인트로는 30초 이하, 대사 한 줄은 16자 이하', () => { assert.ok(FLOW.INTRO.reduce((a, c) => a + c.len, 0) <= 30); for (const c of [...FLOW.INTRO, ...FLOW.SCENES]) for (const l of c.say) assert.ok(l.length <= 16, l); });
+test('기술 노트: 잘 받아내서 차고, 진 점수로는 차지 않는다', () => {
+  const sig = { sunja: ['cut', 0], haneul: ['drive', 0], docheol: ['jab', 1], yuna: ['read', 1] };
+  for (const [rival, [tag, g]] of Object.entries(sig)) { let n = 0; for (let seed = 1; seed <= 30; seed++) playBot({ rival, seed, sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28, onEvents: (es) => es.forEach((e) => { if (e.type === 'hit' && e.tag === tag && e.grade <= g) n++; }) }); assert.ok(n / 30 >= 1, `${rival} ${n / 30}`); }
+});

@@ -1,9 +1,9 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { RIVALS } from './sim.js?v=14';
-import { foeOf, TEAMS } from './league.js?v=14';
+import { RIVALS } from './sim.js?v=15';
+import { foeOf, TEAMS } from './league.js?v=15';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
-export const NEED = 5; // 같은 기술에 이만큼 당하면 베낄 수 있다
+export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다
 export const TECH_NAME = { cut: '커트', drive: '드라이브', jab: '찌르기', read: '읽기' };
 
 export const fresh = () => ({ tut: false, marks: 0, note: {}, tech: [], wins: {}, losses: {}, best: 0, hung: [], night: null, nlog: null, racket: 'minku', king: 0, balls: [], wear: {}, league: null, flags: 0, ctl: 4, seen: [], used: [], moved: 0, opt: { snd: true, vib: true } });
@@ -41,7 +41,7 @@ export const SCENES = [
   { id: 'king', who: 'sunja', must: true, when: (s) => s.hung.includes('sunja'), say: ['이긴 사람이', '남는 거야.'] },
   { id: 'league', who: 'haneul', must: true, when: leagueOpen, say: ['분해서 못 가요.', '팀 할래요.'] },
   { id: 'ending', who: null, must: true, when: (s) => !!s.league && (s.league.done > 0 || s.league.no > 1), say: [] },
-  { id: 'note', who: 'sunja', when: (s) => s.wins.sunja && Object.values(s.note).some((n) => n > 0), say: ['당한 건 적어 둬.'] },
+  { id: 'note', who: 'sunja', when: (s) => s.wins.sunja && Object.values(s.note).some((n) => n > 0), say: ['잘 받은 건 적어 둬.'] },
   { id: 'shelf', who: 'sunja', when: (s) => s.balls.length > 0, say: ['공은 저기 올려 둬.'] },
   { id: 'dues', who: 'sunja', when: (s) => !!s.gym && !!s.wins.sunja, say: ['구경꾼이 생겼네.', '회비는 받아야지.'] },
   { id: 'moved', who: 'sunja', when: (s) => s.moved === 1, say: ['자리 좀 바꿨다.'] },
