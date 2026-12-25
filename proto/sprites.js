@@ -11,7 +11,7 @@ export const PAL = {
 // 재질 = [어두움, 중간, 밝음]
 const MAT = {
   skin: ['S', 's', 'h'], hood: ['g', 'G', 'l'], pants: ['n', 'N', 'g'], shoe: ['G', 'w', 'c'], red: ['R', 'r', 'O'], rubber: ['R', 'r', 'r'],
-  purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
+  pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
 };
 
 export class Grid {
@@ -110,15 +110,75 @@ const HEADS = {
     '...sssssRRssS....',
     '....SssssSSS.....',
   ],
+  // 마도철: 관자놀이가 센 짧은 머리, 콧수염
+  docheol: [
+    '.....nnnnnnn.....',
+    '...nnNNgNNNNnn...',
+    '..nNNgNNNNNNNNn..',
+    '..nNNNNNNNNNNNn..',
+    '..nNnnNNnnNNnNn..',
+    '..GnhhsnsshnsnG..',
+    '..GhhhssssssssG..',
+    '..GnnnnssnnnnsG..',
+    '.sGswkksswkkssGS.',
+    '.SssssssssssssSS.',
+    '..sssshSSssssS...',
+    '..ssgnnnnnngsS...',
+    '..SsssRRRRsssS...',
+    '...SgSssssSgS....',
+    '.....SSSSSS......',
+  ],
+  // 서유나: 단발, 머리핀, 네모 안경
+  yuna: [
+    '.....bbbbbbb.....',
+    '...bbBBBBBBBbb...',
+    '..bBBoBBBBBBBBb..',
+    '.bBBoBBBBBBBBBBb.',
+    '.bBBBBBBBBBqqBBb.',
+    '.bBBBBBBBBBBBBBb.',
+    '.bBBsBBsBBsBBsBb.',
+    '.bBsssssssssssBb.',
+    '.bBkkkksskkkksBb.',
+    '.bBkwukkkkwuksBb.',
+    '.bBkkkksskkkksBb.',
+    '.bBsqssSsssqsSBb.',
+    '.bBbsssRRsssSbBb.',
+    '..bb.SssssSS.bb..',
+    '.....SSSSSS......',
+  ],
+  // 제노: 은빛 머리, 옅은 눈
+  xeno: [
+    '......llll.......',
+    '...llwwwwwwll....',
+    '..lwwcwwwwwwwl...',
+    '.lwwcwwwwwwwwwl..',
+    '.lwcwwwlwwwwwwl..',
+    '.lwwwwlwwwlwwwwl.',
+    '.lwwlhwlhsslwwwl.',
+    '.lwlhhslsssslwl..',
+    '.llshkkksskkkSl..',
+    '..lssvUsssvUsSl..',
+    '..lsssssssssSS...',
+    '...shssSsssssS...',
+    '...sssssRRssS....',
+    '....sssssssS.....',
+    '.....SSSSSS......',
+  ],
 };
 const FACES = { // 표정 덮어쓰기 [x, y, 글자들]
   sunja: { hurt: [[4, 9, 'kPp'], [10, 9, 'kPp'], [6, 13, 'kRRk'], [7, 14, 'RR']], happy: [[6, 13, 'RwwR'], [7, 14, 'RR']], down: [[3, 9, 'pkkp'], [9, 9, 'pkkp'], [6, 13, 'SkkS']] },
   haneul: { hurt: [[4, 10, 'kwk'], [9, 10, 'kwk'], [7, 13, 'kkk'], [7, 14, 'Rk']], happy: [[6, 12, 'kkkk'], [6, 13, 'Rwww'], [7, 14, 'RR']], down: [[4, 10, 'kkk'], [9, 10, 'kkk'], [7, 13, 'SkkS']] },
+  docheol: { hurt: [[4, 8, 'kwk'], [9, 8, 'kwk'], [6, 12, 'kkkk']], happy: [[4, 8, 'kkk'], [9, 8, 'kkk'], [6, 12, 'wwww']], down: [[4, 8, 'skk'], [9, 8, 'skk'], [6, 12, 'SkkS']] },
+  yuna: { hurt: [[4, 9, 'ww'], [10, 9, 'ww'], [7, 12, 'kk'], [7, 13, 'kk']], happy: [[4, 9, 'kk'], [10, 9, 'kk'], [6, 12, 'RwwR']], down: [[4, 9, 'sk'], [10, 9, 'sk'], [6, 12, 'SkkS']] },
+  xeno: { hurt: [[4, 9, 'kvk'], [9, 9, 'kvk'], [7, 12, 'kkk']], happy: [[7, 12, 'RRRs']], down: [[4, 9, 'skk'], [9, 9, 'skk'], [6, 12, 'RwwR']] },
 };
 const LOOK = {
   minku: { top: 'hood', sleeve: 'hood', legs: 'pants', shoe: 'shoe', back: true, scale: 1.06 },
   sunja: { top: 'purple', sleeve: 'purple', legs: 'black', shoe: 'white', wide: 1.1, scale: 0.92 },
   haneul: { top: 'blue', sleeve: 'white', legs: 'blue', shoe: 'white', wide: 0.86, scale: 0.96, skinLeg: true, tail: true },
+  docheol: { top: 'red', sleeve: 'red', legs: 'pants', shoe: 'white', wide: 1.12, scale: 1 },
+  yuna: { top: 'pink', sleeve: 'pink', legs: 'black', shoe: 'white', wide: 0.84, scale: 0.95, skinLeg: true },
+  xeno: { top: 'white', sleeve: 'white', legs: 'white', shoe: 'black', wide: 0.96, scale: 1.04 },
 };
 
 // ── 자세 ─────────────────────────────────────────────
@@ -220,6 +280,9 @@ export function figure(who, pose, face = null) {
   if (who === 'minku') { limb(g, [at([c[0] - 4, c[1] - 5], 3.1), at([c[0] + 4, c[1] - 5], 3.1)], 'hood'); for (let i = -3; i <= 3; i++) g.set(dx + i, dy + 4 + (Math.abs(i) === 3 ? 0 : 0), 'g'); }
   if (who === 'sunja') { for (let i = -5; i < 13; i++) g.set(dx, dy + i, i % 3 ? 'P' : 'y'); g.set(dx - 4, dy + 1, 'q'); g.set(dx - 5, dy + 2, 'q'); g.set(dx - 4, dy + 2, 'y'); g.set(dx - 3, dy + 2, 'q'); g.set(dx - 4, dy + 3, 'q'); }
   if (who === 'haneul') { for (let i = -5; i <= 5; i++) { g.set(dx + i, dy + 2, 'w'); g.set(dx + i, dy + 3, 'v'); } g.set(dx - 1, dy - 6, 's'); g.set(dx, dy - 6, 's'); g.set(dx + 1, dy - 6, 's'); g.set(dx, dy - 5, 's'); }
+  if (who === 'docheol') { for (let i = -7; i < 13; i++) g.set(dx, dy + i, i % 2 ? 'w' : 'l'); for (const e of [-5, 5]) for (let i = -3; i < 11; i++) g.set(dx + e, dy + i, 'w'); g.set(dx - 1, dy + 1, 'y'); g.set(dx - 1, dy + 2, 'O'); g.set(dx - 2, dy + 2, 'y'); }
+  if (who === 'yuna') { /* 라이벌은 뒤집혀 그려지므로 숫자 2를 거꾸로 찍는다 */ ['www', 'w..', 'www', '..w', 'www'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'w') g.set(dx - 1 + i, dy + j - 1, 'w'); })); for (let i = -4; i <= 4; i++) g.set(dx + i, dy + 7, 'P'); }
+  if (who === 'xeno') { for (let i = -6; i < 12; i++) { g.set(dx, dy + i, 'y'); if (i > -4) { g.set(dx - 5, dy + i, 'o'); g.set(dx + 5, dy + i, 'o'); } } for (let i = -5; i <= 5; i++) g.set(dx + i, dy + 11, 'k'); g.set(dx, dy + 11, 'y'); g.set(dx + 3, dy, 'y'); g.set(dx + 2, dy + 1, 'y'); g.set(dx + 3, dy + 1, 'O'); g.set(dx + 4, dy + 1, 'y'); g.set(dx + 3, dy + 2, 'y'); }
   if (!near) { arm(shR, pose.re, pose.rh, 1); arm(shL, pose.le, pose.lh, -1); }
   const H = HEADS[who], hx = Math.round(cx + pose.head[0] * z - H[0].length / 2), hy = Math.round(FOOT + pose.head[1] * z - 8);
   const rows = H.map((r) => [...r]);

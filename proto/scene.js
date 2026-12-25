@@ -1,6 +1,6 @@
 // 새마을 탁구장: 원근 투영과 배경(한 번만 굽는다)
-import { canvasOf, rect, text, shade, col } from './gfx.js?v=5';
-import { rngOf } from './sim.js?v=5';
+import { canvasOf, rect, text, shade, col } from './gfx.js?v=6';
+import { rngOf } from './sim.js?v=6';
 
 export const K = 0.535, HORIZON = -80, SPAN = 310, NEAR = 66;
 /** 탁자 좌표(x 0..100, y 0 앞 .. 1 뒤, z 위로 px) → 화면. ox, oy 는 장면 원점 */
@@ -14,14 +14,27 @@ function quad(q, ox, oy, x0, y0, x1, y1, c) {
   }
 }
 
-export function bakeHall(W, H, ox, oy, { wall = false, table = true } = {}) {
+// 경기장: 벽 바탕·얼룩 둘, 판자·판자 밝은 선·판자 어두운 선·골, 탁자, 탁자 빛 둘
+const THEME = {
+  hall: { wall: ['m', '#2a7f61', '#379673'], wood: ['T', 'M', 't', '#2a6a58'], floor: ['#5f3a2f', '#87533b', '#714431', 'B'], table: ['T', '#2b7a63', '#25695a', 'M'] },
+  gym: { wall: ['#8a6a52', '#7d5f49', '#977760'], wood: ['#4a3340', '#c99a6a', '#33232e', '#5b4150'], floor: ['#6a4a2c', '#b07c46', '#96683a', '#a37340'], table: ['U', '#3463b8', '#2c55a3', 'v'] },
+  arena: { wall: ['#2a2547', '#241f3e', '#322c55'], wood: ['#3c1f46', 'q', '#26122e', '#512c5e'], floor: ['#3b1d2b', '#6e3147', '#5c293c', '#652d41'], table: ['#23304f', '#34487a', '#2c3d66', 'q'] },
+  world: { wall: ['#11131f', '#0d0f1a', '#171a2a'], wood: ['#1b1f33', 'y', 'k', '#262c47'], floor: ['#141626', '#2b2f4c', '#20243c', '#262a45'], table: ['#14161f', '#31364d', '#23273a', 'y'] },
+};
+/** 관중석: 어두운 머리와 어깨를 줄마다 어긋나게 */
+function crowd(q, W, y0, rows, r, cols) {
+  for (let j = 0; j < rows; j++) { rect(q, 0, y0 + j * 11 + 8, W, 3, 'k'); for (let x = -6 + (j % 2) * 5; x < W; x += 10) { const c = cols[Math.floor(r() * cols.length)], d = Math.floor(r() * 2), y = y0 + j * 11 + d; rect(q, x + 2, y, 5, 5, 'k'); rect(q, x + 3, y + 1, 3, 3, '#5a4650'); rect(q, x + 3, y, 3, 1, '#241c2c'); rect(q, x, y + 5, 9, 5, c); } }
+}
+
+export function bakeHall(W, H, ox, oy, { wall = false, table = true, theme = 'hall' } = {}) {
+  const Z = THEME[theme];
   const c = canvasOf(W, H), q = c.getContext('2d', { willReadFrequently: true }), r = rngOf(77);
   const floor = oy + 104, top = 0;
   // 벽: 위는 바랜 민트, 아래는 짙은 판자
-  rect(q, 0, top, W, floor, 'm');
-  for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * (floor - 34), w = 3 + r() * 14; rect(q, x, y, w, 1 + (r() < 0.3 ? 1 : 0), r() < 0.75 ? '#2a7f61' : '#379673'); }
-  rect(q, 0, floor - 34, W, 34, 'T'); rect(q, 0, floor - 35, W, 1, 'M'); rect(q, 0, floor - 33, W, 1, 't');
-  for (let x = (ox % 14) - 14; x < W; x += 14) { rect(q, x, floor - 32, 1, 28, 't'); rect(q, x + 1, floor - 32, 1, 28, '#2a6a58'); }
+  rect(q, 0, top, W, floor, Z.wall[0]);
+  for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * (floor - 34), w = 3 + r() * 14; rect(q, x, y, w, 1 + (r() < 0.3 ? 1 : 0), r() < 0.75 ? Z.wall[1] : Z.wall[2]); }
+  rect(q, 0, floor - 34, W, 34, Z.wood[0]); rect(q, 0, floor - 35, W, 1, Z.wood[1]); rect(q, 0, floor - 33, W, 1, Z.wood[2]);
+  for (let x = (ox % 14) - 14; x < W; x += 14) { rect(q, x, floor - 32, 1, 28, Z.wood[2]); rect(q, x + 1, floor - 32, 1, 28, Z.wood[3]); }
   rect(q, 0, floor - 4, W, 4, 'b'); rect(q, 0, floor - 4, W, 1, 'B');
   // 마루: 소실점으로 모이는 널
   for (let y = floor; y < H; y++) {
@@ -30,11 +43,27 @@ export function bakeHall(W, H, ox, oy, { wall = false, table = true } = {}) {
       const u = (x - ox) / f + 600, n = Math.floor(u / 15), e = u - n * 15;
       const row = Math.floor((1 / f) * 9 + (n * 37 % 11) / 11 * 3), seam = Math.floor((SPAN / (y + 1 - oy - HORIZON)) * 9 + (n * 37 % 11) / 11 * 3) !== row;
       const v = (n * 7 + row * 13) % 5;
-      q.fillStyle = col(e < 1 / f || seam ? '#5f3a2f' : v === 0 ? '#87533b' : v === 1 ? '#714431' : 'B'); q.fillRect(x, y, 1, 1);
+      q.fillStyle = col(e < 1 / f || seam ? Z.floor[0] : v === 0 ? Z.floor[1] : v === 1 ? Z.floor[2] : Z.floor[3]); q.fillRect(x, y, 1, 1);
     }
   }
   const at = (x, y) => [Math.round(ox + x), Math.round(oy + y)];
-  if (!wall) {
+  const banner = (s, y, w, [dark, mid, hi], c) => { const x = Math.round(ox - w / 2); rect(q, x - 1, y - 1, w + 2, 19, 'k'); rect(q, x, y, w, 17, dark); rect(q, x, y, w, 14, mid); rect(q, x, y, w, 1, hi); text(q, s, ox, y + 2, { font: 'b', align: 0.5, color: c }); };
+  if (theme === 'gym') {
+    if (oy >= 12) banner('구민 체육관', oy + 34, 92, ['U', 'u', 'v'], 'c');
+    // 커다란 메트로놈과 커피
+    let [x, y] = at(-86, 34); for (let j = 0; j < 34; j++) { const w = 6 + Math.floor(j / 4); rect(q, x + 14 - w - 1, y + j, w * 2 + 3, 1, 'k'); rect(q, x + 14 - w, y + j, w * 2 + 1, 1, j > 26 ? 'b' : 'B'); if (j > 3 && j < 26) rect(q, x + 14 - w + 3, y + j, w * 2 - 5, 1, 'c'); }
+    for (let j = 0; j < 24; j++) rect(q, x + 14 + Math.round((24 - j) * 0.35), y + 3 + j, 1, 1, 'k'); rect(q, x + 18, y + 10, 5, 4, 'k'); rect(q, x + 19, y + 11, 3, 2, 'y');
+    [x, y] = at(56, 66); rect(q, x - 1, y, 34, 3, 'k'); rect(q, x, y, 32, 2, 'o'); for (const e of [4, 16]) { rect(q, x + e, y - 8, 8, 8, 'k'); rect(q, x + e + 1, y - 7, 6, 6, 'w'); rect(q, x + e + 1, y - 7, 6, 2, 'b'); rect(q, x + e + 8, y - 6, 2, 3, 'w'); rect(q, x + e + 3, y - 12, 1, 3, 'l'); }
+    // 농구 골대
+    [x, y] = at(58, 30); rect(q, x - 1, y - 1, 28, 20, 'k'); rect(q, x, y, 26, 18, 'w'); rect(q, x + 8, y + 6, 10, 8, 'r'); rect(q, x + 9, y + 7, 8, 6, 'w'); rect(q, x + 7, y + 16, 12, 2, 'O');
+  } else if (theme === 'arena') {
+    crowd(q, W, oy + 50, 2, r, ['#4a2c78', '#24478f', '#7b3a5e', '#3f4a6b']);
+    for (const e of [-70, 70]) { const [x, y] = at(e, 24); rect(q, x - 13, y - 1, 26, 22, 'k'); rect(q, x - 12, y, 24, 20, 'n'); for (let i = 0; i < 5; i++) rect(q, x - 10 + i * 4, y + 17 - [6, 11, 8, 14, 4][i], 3, [6, 11, 8, 14, 4][i], i === 3 ? 'q' : 'v'); }
+  } else if (theme === 'world') {
+    crowd(q, W, oy + 50, 2, r, ['#1f2338', '#262b45', '#1a1d30']);
+    if (oy >= 12) banner('세계 결승', oy + 31, 80, ['b', 'k', 'y'], 'y');
+    for (const e of [-40, 0, 40]) for (let y = 0; y < oy + 104; y++) { const w = 2 + (y / (oy + 104)) * 12; for (let x = -w; x < w; x++) if (((Math.round(ox + e + x) + y * 2) & 3) === 0) rect(q, ox + e + x, y, 1, 1, '#3a4060'); }
+  } else if (!wall) {
     // 간판 천
     let [x, y] = at(-46, 34);
     if (oy >= 12) { rect(q, x - 1, y - 1, 94, 19, 'k'); rect(q, x, y, 92, 17, 'R'); rect(q, x, y, 92, 14, 'r'); rect(q, x, y, 92, 1, 'O');
@@ -63,10 +92,10 @@ export function bakeHall(W, H, ox, oy, { wall = false, table = true } = {}) {
   for (let sy = 205; sy < 262; sy++) { const w = 74 - Math.abs(sy - 236) * 0.35; for (let x = -w; x < w; x++) if ((sy + Math.round(x + ox)) % 2 === 0 || Math.abs(sy - 238) < 14) rect(q, ox + x, oy + sy, 1, 1, '#4a2f2a'); }
   legs(0.04, 44); 
   const n = project(0, 0)[1], fy = project(0, 1)[1];
-  quad(q, ox, oy, -2.6, 0, 102.6, 1.03, 'k'); quad(q, ox, oy, -1, 0, 101, 1.012, 'c'); quad(q, ox, oy, 1.2, 0.012, 98.8, 1, 'T');
+  quad(q, ox, oy, -2.6, 0, 102.6, 1.03, 'k'); quad(q, ox, oy, -1, 0, 101, 1.012, 'c'); quad(q, ox, oy, 1.2, 0.012, 98.8, 1, Z.table[0]);
   // 탁자 위 빛
-  for (let sy = Math.ceil(fy) + 1; sy < n - 2; sy++) { const f = (sy - HORIZON) / SPAN, w = NEAR * f; for (let x = -w + 4; x < w - 4; x++) { const k = 1 - Math.hypot(x / w, (sy - 172) / 62); const px = Math.round(ox + x), b = ((px & 1) * 2 + ((px ^ sy) & 1)) / 4; if (k * 1.8 > b + 0.2) rect(q, px, oy + sy, 1, 1, k > 0.62 && (px + sy) % 2 === 0 ? '#2b7a63' : '#25695a'); } }
-  quad(q, ox, oy, 49.4, 0.012, 50.6, 1, 'M');
+  for (let sy = Math.ceil(fy) + 1; sy < n - 2; sy++) { const f = (sy - HORIZON) / SPAN, w = NEAR * f; for (let x = -w + 4; x < w - 4; x++) { const k = 1 - Math.hypot(x / w, (sy - 172) / 62); const px = Math.round(ox + x), b = ((px & 1) * 2 + ((px ^ sy) & 1)) / 4; if (k * 1.8 > b + 0.2) rect(q, px, oy + sy, 1, 1, k > 0.62 && (px + sy) % 2 === 0 ? Z.table[1] : Z.table[2]); } }
+  quad(q, ox, oy, 49.4, 0.012, 50.6, 1, Z.table[3]);
   const hw = NEAR * 1.02; rect(q, ox - hw - 2, oy + n, hw * 2 + 4, 6, 'k'); rect(q, ox - hw, oy + n, hw * 2, 4, 't'); rect(q, ox - hw, oy + n, hw * 2, 1, 'c');
   }
   if (wall) {
