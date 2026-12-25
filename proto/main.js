@@ -1,23 +1,23 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=20';
-import { Cam } from './cam.js?v=20';
-import { HD } from './hd.js?v=20';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=20';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=20';
-import * as LG from './league.js?v=20';
-import { bakeHall, drawNet, project } from './scene.js?v=20';
-import { POSES } from './sprites.js?v=20';
-import { setSound, sfx, unlock } from './audio.js?v=20';
-import * as FLOW from './flow.js?v=20';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=20';
-import * as GYM from './gym.js?v=20';
-import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=20';
-import { LADDER, NEED } from './flow.js?v=20';
+import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=21';
+import { Cam } from './cam.js?v=21';
+import { HD } from './hd.js?v=21';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=21';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=21';
+import * as LG from './league.js?v=21';
+import { bakeHall, drawNet, project } from './scene.js?v=21';
+import { POSES } from './sprites.js?v=21';
+import { setSound, sfx, unlock } from './audio.js?v=21';
+import * as FLOW from './flow.js?v=21';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=21';
+import * as GYM from './gym.js?v=21';
+import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=21';
+import { LADDER, NEED } from './flow.js?v=21';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
 let hd = null; if (/[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
-if (hd) try { await loadArt(20); } catch (e) { console.warn('art', e.message); }
+if (hd) try { await loadArt(21); } catch (e) { console.warn('art', e.message); }
 const U = hd ? 2 : 1; let tilt = [0, 0];
 const base = () => q.setTransform(U, 0, 0, U, tilt[0] * U, tilt[1] * U);
 /** 방을 깐다. 이 뒤로 그리는 것은 인물 층에 올라간다 */
@@ -236,14 +236,14 @@ const toL = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - 
 const hitButton = (x, y) => (wipe ? undefined : [...buttons].reverse().find((b) => x >= b.x - 2 && y >= b.y - 2 && x < b.x + b.w + 2 && y < b.y + b.h + 2));
 addEventListener('pointerdown', (e) => {
   unlock(); ptr.touch = true; const [x, y] = toL(e), b = hitButton(x, y);
-  if (b) { b.down = true; ptr.btn = b; return; }
+  if (b) { if (!ptr.btn) { b.down = true; ptr.btn = b; ptr.btnId = e.pointerId; } return; }
   if (ptr.id != null) return;
   Object.assign(ptr, { id: e.pointerId, x0: x, hx0: m ? m.heroX : 50, lane: 1, fromX: null, touch: true, x, y, hist: [[performance.now(), e.clientX, e.clientY, m ? m.heroX : 50]], fresh: false });
 });
 addEventListener('pointermove', (e) => { if (e.pointerId !== ptr.id) return; const [x, y] = toL(e); ptr.x = x; ptr.y = y; ptr.hist.push([performance.now(), e.clientX, e.clientY, m ? m.heroX : 50]); if (ptr.hist.length > 24) ptr.hist.shift(); });
 const FLICK = 20, FLICK_MS = 90, GAIN = 1.25; // CSS px, ms, 손가락보다 민구가 조금 더 움직인다
 const up = (e) => {
-  if (ptr.btn) { const [x, y] = toL(e), b = ptr.btn; ptr.btn = null; if (hitButton(x, y)?.id === b.id && e.type === 'pointerup') { sfx.ui(); b.go(); } return; }
+  if (ptr.btn && e.pointerId === ptr.btnId) { const [x, y] = toL(e), b = ptr.btn; ptr.btn = null; if (hitButton(x, y)?.id === b.id && e.type === 'pointerup') { sfx.ui(); b.go(); } return; }
   if (e.pointerId !== ptr.id) return; ptr.id = null;
   // 떼기 직전 90ms 의 손놀림이 스윙이다: 좌우로 튕기면 방향, 위아래로 튕기면 기술. 비스듬하면 둘 다
   const t = performance.now(), hist = ptr.hist, late = hist.findIndex((p) => t - p[0] <= FLICK_MS), h = late < 0 ? hist.at(-1) : hist[Math.max(0, late - 1)];
@@ -260,7 +260,8 @@ addEventListener('keydown', (e) => {
   if (['Space', 'Enter'].includes(e.code) && !wipe) buttons.find((b) => b.main)?.go();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); if (screen === 'match' && !m.over && !window.__noPause) paused = true; });
+const rest = () => { keys.clear(); if (screen === 'match' && !m.over && !window.__noPause) paused = true; };
+addEventListener('blur', () => { if (!ptr.touch) rest(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); }); // 폰에서는 화면을 떠날 때만 쉰다
 
 function input() {
   const i = {};
@@ -419,7 +420,7 @@ function court() {
   if (ART.on && m.phase === 'in' && b && !(hero.t < hero.len) && b.T - b.t < 0.3) { ha = 'back'; hf = 0; }
   if (m.phase === 'myServe') { ha = m.toss > 0.4 ? (ART.on ? 'back' : 'wall') : 'ready'; hf = 0; }
   if (!gone) drawFigure(q, heroKey(), ha, hf, hx - 13, fy, { variant: ink ? 'ink' : null });
-  if (m.phase === 'myServe') { const k = Math.min(1, m.toss / 1.1), z = Math.sin(k * Math.PI) * 30, x = hx + 2, y = oy + 236 - z; if (ART.on) pingpong(q, x, y, 5); else { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 2, 5, 5, 'O'); rect(q, x - 1, y - 2, 2, 2, 'y'); } if (m.toss > 0) ring(x, oy + 206, 4 + Math.abs(m.toss - 0.55) * 40, Math.abs(m.toss - 0.55) < 0.06); }
+  if (m.phase === 'myServe') { const k = Math.min(1, m.toss / 1.1), z = Math.sin(k * Math.PI) * 30, x = hx + 2, y = oy + 236 - z; if (ART.on) pingpong(q, x, y, 4); else { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 2, 5, 5, 'O'); rect(q, x - 1, y - 2, 2, 2, 'y'); } if (m.toss > 0) ring(x, oy + 206, 4 + Math.abs(m.toss - 0.55) * 40, Math.abs(m.toss - 0.55) < 0.06); }
   // 떼는 순간 고리
   if (!ink && m.phase === 'in' && b) {
     over(oy + 226); const left = b.T - b.t, p = ballPos({ ...b, t: b.T }), x = ox + p.x, y = oy + p.y, w = SHOTS.wall.win[1];
@@ -455,7 +456,7 @@ function drawBall(p, ink) {
   const hotT = b.kind === 'finish' || (b.from === 'me' && m.streak >= 3);
   trail.forEach(([x, y, f], i) => { const s = (i + 1) / trail.length * (hotT ? 4 : 2.6) * f; if (i % (hotT ? 1 : 2) === 0) rect(q, ox + x - s / 2, oy + y - s / 2, Math.max(1, s), Math.max(1, s), ink ? 'O' : TINT[lookOf(b)] ?? (hotT ? 'y' : 'c')); });
   const x = Math.round(ox + p.x), y = Math.round(oy + p.y), [bc, hi] = (b.from === 'opp' && KIND[lookOf(b)]) || KIND.push;
-  if (ART.on && !ink) { pingpong(q, ox + p.x, oy + p.y, big > 1.6 ? 7 : big > 1.2 ? 6 : 4, col(bc)); return; }
+  if (ART.on && !ink) { pingpong(q, ox + p.x, oy + p.y, big > 1.6 ? 5 : big > 1.2 ? 4 : 3, col(bc)); return; }
   if (big > 1.6) { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 1, 5, 3, bc); rect(q, x - 1, y - 2, 3, 5, bc); rect(q, x - 1, y - 1, 2, 1, hi); } else { rect(q, x - 2, y - 1, 5, 3, 'k'); rect(q, x - 1, y - 2, 3, 5, 'k'); rect(q, x - 1, y - 1, 3, 3, bc); rect(q, x - 1, y - 1, 1, 1, hi); }
 }
 function dent(x, y, s, c = '#5b352a') { rect(q, x - s, y - s + 1, s * 2, s * 2 - 2, c); rect(q, x - s + 1, y - s, s * 2 - 2, s * 2, c); }
@@ -468,7 +469,7 @@ function hud() {
   const top = Math.max(4, Math.min(26, oy - 4));
   if (m.R.wall) {
     const s = step(), y = top + 2; if (s?.who) { if (!paused) coach(s); } else if (s) { panel(q, 6, y, W - 12, 30, { fill: 'n', hi: 'g', lo: 'k', depth: 1 }); s.say.forEach((l, i) => text(q, l, ox, y + 8 + i * 14, { align: 0.5 })); }
-    if (drill?.name === 'free' && own('basket') && !paused) btn('feed', 6, H - 32, 84, 26, `공: ${FEED[save.gym.feed].name}`, () => { save.gym.feed = (save.gym.feed + 1) % FEED.length; store(); startDrill('free'); });
+    if (drill?.name === 'free' && own('basket') && !paused) btn('feed', 4, Math.max(4, Math.min(26, oy - 4)) + 62, 84, 26, `공: ${FEED[save.gym.feed].name}`, () => { save.gym.feed = (save.gym.feed + 1) % FEED.length; store(); startDrill('free'); });
     if (drill?.name === 'free') text(q, `명중 ${drill.n}   벽 ×${m.streak}`, ox, top + 40, { align: 0.5, font: 'b', line: 'k', color: 'y' });
   } else {
     const y = top; if (ART.on) board(q, 4, y - 2, W - 8, 38, 'dark', { depth: 2 }); else panel(q, 4, y, W - 8, 34, { fill: 'N', hi: 'G', lo: 'n', depth: 2 });
@@ -487,9 +488,9 @@ function hud() {
     if (m.phase === 'myServe' && !mode.night && !mode.king && !mode.league) hint(own && m.points % 4 ? `${TECH[own].name}: ${TECH[own].how}` : ART.on ? '대고 있다 튕기며 떼기' : '대면 토스, 튕기며 떼면 서브');
   }
   if (mode.night && !m.over) { for (let i = 0; i < NIGHTS[save.night.stage].balls; i++) ballIcon(12 + i * 13, H - 15, i < save.night.balls); text(q, `${save.night.i + 1}/5`, 12 + NIGHTS[save.night.stage].balls * 13, H - 19, { font: 's', color: 'c', line: 'k' }); }
-  if (mode.hands?.length && !m.over) mode.hands.forEach((id, i) => { const x = W - 42 - i * 14, on = mode.lit?.id === id && now - mode.lit.t < 0.5; rect(q, x - 2, H - 22, 13, 13, on ? 'y' : 'k'); icon(id, x, H - 20, on ? 'k' : 'y'); });
+  if (mode.hands?.length && !m.over) mode.hands.forEach((id, i) => { const x = W - 18 - i * 14, on = mode.lit?.id === id && now - mode.lit.t < 0.5; rect(q, x - 2, H - 22, 13, 13, on ? 'y' : 'k'); icon(id, x, H - 20, on ? 'k' : 'y'); });
   if (mode.king && !m.over) { for (let i = 0; i < KING.balls; i++) ballIcon(12 + i * 13, H - 15, i < run.balls); text(q, run.n ? `${run.n}명 돌려보냄` : '왕 자리', 12 + KING.balls * 13, H - 19, { font: 's', color: 'y', line: 'k' }); }
-  if (!m.over && !drill?.done) btn('pause', W - 26, H - 26, 22, 22, '', () => { paused = true; }), rect(q, W - 19, H - 20, 3, 8, 'c'), rect(q, W - 13, H - 20, 3, 8, 'c');
+  if (!m.over && !drill?.done) pauseButton();
 }
 function icon(id, x, y, c, k = 1) { ICON[id].forEach((l, j) => { for (let i = 0; i < 9; i++) if (l[i] === '#') rect(q, x + i * k, y + j * k, k, k, c); }); }
 const SHAKES = 8; // 이만큼 흔들 때까지는 왜 흔들렸는지, 왜 안 흔들렸는지 적어 준다
@@ -498,6 +499,11 @@ function shaken(e) {
   const learning = (save.shk ?? 0) < SHAKES && !mode.hands?.includes('jab') && e.dmg; if (!e.run && !learning) return;
   if (e.run && learning) { save.shk = (save.shk ?? 0) + 1; store(); }
   why = { t: now, run: e.run, s: !learning ? null : e.run ? '멀리 뛰게 했다' : '더 먼 구석으로!' };
+}
+/** 쉬기 단추. 엄지가 노는 아래쪽에 두면 치다가 눌리므로 점수판 밑에 둔다 */
+function pauseButton() {
+  const x = m.R.wall ? 4 : W - 26, y = Math.max(4, Math.min(26, oy - 4)) + (m.R.wall ? 36 : m.R.rule === 'data' && !m.R.histN ? 80 : 60);
+  btn('pause', x, y, 22, 22, '', () => { paused = true; }); rect(q, x + 7, y + 6, 3, 8, 'c'); rect(q, x + 13, y + 6, 3, 8, 'c');
 }
 function whyBand(y) {
   const k = why ? now - why.t : 9; if (k > (why?.s ? 1.6 : 0.9) || m.over) return;
@@ -511,10 +517,10 @@ function study(e) {
   save.note[sg] = (save.note[sg] ?? 0) + 1; store(); learn = { sg, t: now };
 }
 function learnBand() {
-  if (!learn || now - learn.t > 1.5 || m.over) return false; const n = save.note[learn.sg], full = n >= NEED, s = full ? `${TECH[learn.sg].name}, 따라 칠 수 있겠다` : `${TECH[learn.sg].name} 익히는 중`, w = textW(s, 's') + 12 + (full ? 0 : NEED * 7 + 5), x = Math.round((W - 28) / 2 - w / 2);
+  if (!learn || now - learn.t > 1.5 || m.over) return false; const n = save.note[learn.sg], full = n >= NEED, s = full ? `${TECH[learn.sg].name}, 따라 칠 수 있겠다` : `${TECH[learn.sg].name} 익히는 중`, w = textW(s, 's') + 12 + (full ? 0 : NEED * 7 + 5), x = Math.round(W / 2 - w / 2);
   rect(q, x, H - 23, w, 17, 'k'); rect(q, x, H - 23, w, 1, 'M'); text(q, s, x + 6, H - 19, { font: 's', color: full ? 'M' : 'c' }); if (!full) for (let i = 0; i < NEED; i++) rect(q, x + w - 5 - (NEED - i) * 7, H - 18, 5, 7, i < n ? (i === n - 1 && now % 0.2 < 0.1 ? 'c' : 'M') : 'g'); return true;
 }
-function hint(s) { if (learnBand()) return; const w = textW(s, 's') + 12; const x = (W - 28) / 2; if (ART.on) board(q, x - w / 2, H - 22, w, 16, 'dark', { depth: 1, plain: true }); else rect(q, x - w / 2, H - 21, w, 14, 'k'); text(q, s, x, H - 18, { font: 's', align: 0.5, color: 'c' }); }
+function hint(s) { if (learnBand()) return; const w = textW(s, 's') + 12; const x = W / 2; if (ART.on) board(q, x - w / 2, H - 22, w, 16, 'dark', { depth: 1, plain: true }); else rect(q, x - w / 2, H - 21, w, 14, 'k'); text(q, s, x, H - 18, { font: 's', align: 0.5, color: 'c' }); }
 function drawPops() { for (const o of pops) { const p = { ...o }; if (hd && !o.slow) [p.x, p.y] = at2(o.x, o.y); const k = p.t / p.len, y = p.y - (p.slow ? 0 : Math.min(1, k * 3) * 8); if (p.box) { const w = textW(p.s, 'b') + 14; rect(q, p.x - w / 2, y - 4, w, 19, 'k'); rect(q, p.x - w / 2, y - 4, w, 1, 'r'); rect(q, p.x - w / 2, y + 14, w, 1, 'r'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.tag) { const w = textW(p.s, 's') + 14; board(q, p.x - w / 2, y - 3, w, 15, 'dark', { depth: 1, plain: true }); rect(q, p.x - w / 2 + 4, y + 2, 4, 4, p.color); text(q, p.s, p.x + 4, y, { font: 's', align: 0.5 }); } else if (p.bg) { const w = textW(p.s, 's') + 6; rect(q, p.x - w / 2, y - 1, w, 12, 'k'); text(q, p.s, p.x, y, { color: p.color, font: 's', align: 0.5 }); } else if (p.k > 1 && p.color === 'y') gold(p.s, p.x, y, p.k, 0.5); else text(q, p.s, p.x, y, { color: p.color, font: p.font ?? 'r', align: 0.5, line: 'k', k: p.k ?? 1 }); } }
 const dim = (a) => { q.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = (y % 2) * (a < 0.6 ? 1 : 0); x < W; x += 2) q.fillRect(x, y, 1, 1); if (a > 0.6) { q.globalAlpha = 0.45; q.fillRect(0, 0, W, H); q.globalAlpha = 1; } };
 let dimC = null; const dimmer = () => { if (hd) { front(); cam.cut(); if (hd.kind) hd.dim = 1; return; } if (!dimC || dimC.width !== W || dimC.height !== H) { dimC = canvasOf(W, H); const d = dimC.getContext('2d'); d.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) d.fillRect(x, y, 1, 1); d.globalAlpha = 0.4; d.fillRect(0, 0, W, H); } q.drawImage(dimC, 0, 0); };
