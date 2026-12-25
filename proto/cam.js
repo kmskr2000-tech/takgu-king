@@ -10,7 +10,7 @@ export class Cam {
   /** g 로 부드럽게 다가간다. w: 빠르기 */
   to(g, w, dt) {
     const G = { z: 1, x: this.W / 2, y: this.H / 2, t: 0, ...g }; dt = Math.min(dt, 0.05); this.punch *= Math.exp(-dt * 9);
-    for (const k of KEYS) { const e = this.p[k] - G[k], a = this.v[k] + w * e, f = Math.exp(-w * dt); this.p[k] = G[k] + (e + a * dt) * f; this.v[k] = (this.v[k] - w * a * dt) * f; }
+    for (const k of KEYS) { const e = this.p[k] - G[k], a = this.v[k] + w * e, f = Math.exp(-w * dt); this.p[k] = G[k] + (e + a * dt) * f; this.v[k] = (this.v[k] - w * a * dt) * f; const near = k === 'z' ? 0.003 : 0.2; if (Math.abs(this.p[k] - G[k]) < near && Math.abs(this.v[k]) < near) { this.p[k] = G[k]; this.v[k] = 0; } } // 다 왔으면 딱 맞춘다. 도트가 번지지 않게
   }
   /** 방 밖이 보이지 않게 잡은 지금 모습 */
   get view() {

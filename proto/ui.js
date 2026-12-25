@@ -10,6 +10,7 @@ function bake(id, n, draw) {
 }
 const put = (q, c, x, y, k = 1) => q.drawImage(c, Math.round((x - c.width * k / 4) * 2) / 2, Math.round((y - c.height * k / 4) * 2) / 2, c.width * k / 2, c.height * k / 2);
 const ICONS = {
+  plus: (r, o) => { o(16, 17, 10, '#8a4a14'); o(16, 16, 10, '#f0a52c'); o(15, 15, 8, '#ffd65a'); r(14, 9, 5, 15, '#fffbe6'); r(9, 14, 15, 5, '#fffbe6'); r(14, 23, 5, 1, '#c77d20'); r(9, 18, 5, 1, '#c77d20'); r(19, 18, 5, 1, '#c77d20'); },
   bat: (r, o) => { r(14, 20, 5, 10, '#a8683a'); r(14, 20, 2, 10, '#d99a5b'); r(13, 19, 7, 3, '#e8c08a'); o(16, 12, 9, '#8e2430'); o(16, 11, 8, '#e2503c'); o(14, 9, 4, '#f47a5c'); r(11, 6, 3, 2, '#ffe3c4'); },
   ladder: (r, o) => { r(3, 6, 26, 3, '#a8641f'); r(3, 6, 3, 9, '#a8641f'); r(26, 6, 3, 9, '#a8641f'); r(5, 14, 5, 3, '#a8641f'); r(22, 14, 5, 3, '#a8641f'); r(8, 4, 16, 12, '#f2b632'); r(9, 16, 14, 2, '#e09a26'); r(11, 18, 10, 2, '#c77d20'); r(8, 4, 16, 2, '#ffe08a'); r(10, 6, 3, 10, '#ffe08a'); r(20, 6, 4, 10, '#d8902a'); r(15, 20, 3, 4, '#c77d20'); r(10, 24, 13, 4, '#7a4526'); r(10, 24, 13, 1, '#b06c3a'); r(15, 9, 3, 5, '#fff3c4'); },
   note: (r) => { r(6, 4, 20, 24, '#b8405f'); r(8, 4, 18, 22, '#e8708c'); r(8, 4, 18, 1, '#ffb3c1'); r(6, 4, 3, 24, '#8a2b49'); r(9, 26, 17, 2, '#f7ead0'); for (let i = 0; i < 5; i++) r(4, 7 + i * 4, 4, 1, '#d9dbe4'); r(12, 9, 11, 7, '#fff4dc'); r(14, 11, 7, 1, '#a9785a'); r(14, 13, 5, 1, '#a9785a'); r(20, 18, 3, 6, '#c9506f'); },
@@ -51,4 +52,10 @@ export function table(q, x, y, crown) {
   q.drawImage(im, Math.round(x) - 50, y - 1, 100, 100);
 }
 /** 벽 앞에서 튀는 공 */
-export const pingpong = (q, x, y) => put(q, bake('pp', 14, (r, o) => { o(7, 7, 4, '#d1601c'); o(6, 6, 3, '#ff9a3c'); r(5, 4, 2, 2, '#ffe3b8'); }), x, y);
+export const pingpong = (q, x, y, R = 4, c = '#ff9a3c') => put(q, bake(`pp${R}${c}`, 18, (r, o) => { o(9, 9, R, mix(c, '#5a1a20', 0.42)); o(8, 8, R - 1, c); o(7, 7, Math.max(1, R - 3), mix(c, '#ffffff', 0.45)); r(7, 6, 2, 1, '#ffffff'); }), x, y);
+/** 인물 뒤의 무대: 어두운 벽, 위에서 떨어지는 빛 세 단, 마룻바닥 */
+export function backdrop(q, x, y, w, h, c) {
+  const fy = y + h - 20, cx = x + w / 2; F(q, x, y, w, h, mix(c, '#1b1220', 0.5)); for (let i = 0; i < w / 14; i++) F(q, x + i * 14, y, 0.5, h, '#1b1220', 0.35);
+  [[62, 0.28], [46, 0.3], [30, 0.34]].forEach(([r, a]) => { q.fillStyle = mix(c, '#ffe9b8', 0.35); q.globalAlpha = a; for (let j = 0; j < h; j += 2) { const k = 10 + (r - 10) * j / h; q.fillRect(Math.round(cx - k), y + j, Math.round(k * 2), 2); } q.globalAlpha = 1; });
+  F(q, x, fy, w, h, mix('#7d4a2c', '#1b1220', 0.25)); F(q, x, fy, w, 1, '#1b1220'); F(q, x, fy + 1, w, 0.5, '#d99a5b', 0.6); for (let i = -6; i <= 6; i++) for (let j = 0; j < 20; j += 0.5) F(q, Math.round((cx + i * (15 + j * 0.5)) * 2) / 2, fy + 1 + j, 0.5, 0.5, '#1b1220', 0.5);
+}
