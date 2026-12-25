@@ -23,6 +23,7 @@ const MANE = {
   sunja: (h, s, l, t) => t < 0.27 && h > 15 && h < 42 && s > 0.2 && l < 0.62 && s < 0.6, haneul: (h, s, l, t) => t < 0.45 && l < 0.24, docheol: (h, s, l, t) => t < 0.15 && l < 0.3, yuna: (h, s, l, t) => t < 0.27 && l < 0.4 && h > 5 && h < 40, xeno: (h, s, l, t) => t < 0.17 && s < 0.3 && l > 0.35,
 };
 const HAIR = { brown: '#7a4a2c', black: '#2a2d3d', grey: '#a9adb8', red: '#a8402c', gold: '#d9a441' };
+const DYE = { purple: 'p', blue: 'u', red: 'r', pink: 'q', white: 'c', gold: 'y', green: 'm', hood: 'G', orange: 'O' }; // 옷감 이름 → 가운데 색
 /** 밝기는 두고 빛깔만 바꾼다. mid: 원래 옷의 가운데 밝기 */
 const tint = (d, i, l, c, mid) => { const k = l / mid; for (let j = 0; j < 3; j++) d[i + j] = k < 1 ? c[j] * Math.max(0.28, k) : c[j] + (255 - c[j]) * Math.min(0.75, (k - 1) * 0.55); };
 const MID = { minku: 0.45, sunja: 0.38, haneul: 0.38, docheol: 0.42, yuna: 0.6, xeno: 0.84 }, HMID = { sunja: 0.45, haneul: 0.12, docheol: 0.12, yuna: 0.25, xeno: 0.68 };
@@ -34,7 +35,7 @@ export function person(key, anim, f, variant) {
   if (dip) { const cut = FOOT - (n === 7 ? 30 : 46); q.drawImage(S, sx, sy + cut, CELL, CELL - cut, 0, cut, CELL, CELL - cut); q.drawImage(S, sx, sy, CELL, cut, 0, 1, CELL, cut); } else q.drawImage(S, sx, sy, CELL, CELL, 0, 0, CELL, CELL);
   if (top || band || rubber || hair || variant) {
     const im = q.getImageData(0, 0, CELL, CELL), d = im.data; let y0 = 0; while (y0 < CELL && !d.subarray(y0 * CELL * 4, (y0 + 1) * CELL * 4).some((v) => v)) y0++;
-    const O = OUTFIT[top], C = O && rgb(O.top), M = hair && rgb(HAIR[hair] ?? HAIR.black), G = rgb('y');
+    const O = OUTFIT[top], C = O && rgb(DYE[O.top]), M = hair && rgb(HAIR[hair] ?? HAIR.black), G = rgb('y');
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue; if (variant) { const v = rgb(variant === 'ink' ? 'k' : 'c'); d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; continue; }
       const y = (i >> 2) / CELL | 0, t = (y - y0) / (FOOT - y0), [h, s, l] = hsl(d[i], d[i + 1], d[i + 2]); if (l < 0.07) continue;
