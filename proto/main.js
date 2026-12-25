@@ -1,14 +1,14 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, STOP_BEFORE } from './sim.js?v=11';
-import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=11';
-import * as LG from './league.js?v=11';
-import { bakeHall, drawNet, project } from './scene.js?v=11';
-import { POSES } from './sprites.js?v=11';
-import { setSound, sfx, unlock } from './audio.js?v=11';
-import * as FLOW from './flow.js?v=11';
-import * as GYM from './gym.js?v=11';
-import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=11';
-import { LADDER, NEED } from './flow.js?v=11';
+import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, STOP_BEFORE } from './sim.js?v=12';
+import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=12';
+import * as LG from './league.js?v=12';
+import { bakeHall, drawNet, project } from './scene.js?v=12';
+import { POSES } from './sprites.js?v=12';
+import { setSound, sfx, unlock } from './audio.js?v=12';
+import * as FLOW from './flow.js?v=12';
+import * as GYM from './gym.js?v=12';
+import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=12';
+import { LADDER, NEED } from './flow.js?v=12';
 
 const cv = document.getElementById('c'), q = cv.getContext('2d');
 let W = 180, H = 320, S = 2, ox = 90, oy = 0, brick = null, alley = null;
@@ -47,7 +47,7 @@ const isOpen = (r) => FLOW.isOpen(save, r);
 const techOf = (r) => (RIVALS[r].tech === undefined ? RIVALS[r].sig : RIVALS[r].tech); // 이 상대에게서 베낄 기술. 제노에게는 없다
 // 상대마다 다른 규칙 두 줄, 띠 색 둘
 const RULE = {
-  sunja: ['느리게 깔리는 커트를 보고 뗀다.', '구석으로 뛰게 하면 흔들린다.'], haneul: ['빠른 공이 구석으로 온다.', '커트로 띄우면 기회가 온다.'],
+  sunja: ['느리게 깔리는 커트를 보고 뗀다.', '먼 구석으로 뛰게 하면 흔들린다.'], haneul: ['빠른 공이 구석으로 온다.', '커트로 띄우면 기회가 온다.'],
   docheol: ['발 구르기: 1번 빠름, 3번 느림.', '빨간 공은 옆으로 비켜서 친다.'], yuna: ['내가 자주 보낸 쪽으로 미리 뛴다.', '노트에 불 켜진 칸을 피해 친다.'],
   xeno: ['방향도 기술도 그대로 돌아온다.', '상성을 이어 템포를 채우면 뚫린다.'],
 };
@@ -246,7 +246,7 @@ function onEvent(e) {
   } else if (e.type === 'hand') { mode.lit = { id: e.id, t: now }; if (HANDS[e.id].pop) pop(HANDS[e.id].pop, ox + project(m.oppX, 1.08)[0], oy + 40, { color: 'y', font: 'b', len: 0.9 });
   } else if (e.type === 'jab') { pop('찔렀다!', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'M', font: 'b', len: 0.8 });
   } else if (e.type === 'tempo') { if (e.gain > 0) pop(e.gain > 1 ? '템포 +2' : '템포 +1', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'y', font: 'b' }); if (e.v >= 4) opp.face = 'hurt';
-  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { opp.face = null; if (e.run) pop('흔들렸다!', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'O', font: 'b', len: 0.8 }); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
+  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { opp.face = null; shaken(e); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
   else if (e.type === 'point') {
     const lost = e.who === 'opp'; if (mode.night && !m.over) { save.night.score = [m.score.me, m.score.opp]; store(); } if (mode.league && !m.over) { save.league.tie.score = [m.score.me, m.score.opp]; store(); }
     if (!m.R.wall) {
@@ -428,8 +428,13 @@ function hud() {
   if (!m.over && !drill?.done) btn('pause', W - 26, H - 26, 22, 22, '', () => { paused = true; }), rect(q, W - 19, H - 20, 3, 8, 'c'), rect(q, W - 13, H - 20, 3, 8, 'c');
 }
 function icon(id, x, y, c, k = 1) { ICON[id].forEach((l, j) => { for (let i = 0; i < 9; i++) if (l[i] === '#') rect(q, x + i * k, y + j * k, k, k, c); }); }
+const SHAKES = 8; // 이만큼 흔들 때까지는 왜 흔들렸는지, 왜 안 흔들렸는지 적어 준다
+function shaken(e) {
+  const x = Math.max(44, Math.min(W - 44, ox + project(m.oppX, 1.08)[0])), y = oy + 56, n = save.shk ?? 0; if (e.run) pop('흔들렸다!', x, y, { color: 'O', font: 'b', len: 0.8 });
+  if (n >= SHAKES || mode.hands?.includes('jab') || !e.dmg) return; if (e.run) { save.shk = n + 1; store(); } pop(e.run ? '멀리 뛰었다' : '가까워서 버텼다', x, y - 12, { color: e.run ? 'y' : 'l', font: 's', len: 1.1, bg: true });
+}
 function hint(s) { const w = textW(s, 's') + 12; const x = (W - 28) / 2; rect(q, x - w / 2, H - 21, w, 14, 'k'); text(q, s, x, H - 18, { font: 's', align: 0.5, color: 'c' }); }
-function drawPops() { for (const p of pops) { const k = p.t / p.len, y = p.y - (p.slow ? 0 : Math.min(1, k * 3) * 8); if (p.box) { const w = textW(p.s, 'b') + 14; rect(q, p.x - w / 2, y - 4, w, 19, 'k'); rect(q, p.x - w / 2, y - 4, w, 1, 'r'); rect(q, p.x - w / 2, y + 14, w, 1, 'r'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else text(q, p.s, p.x, y, { color: p.color, font: p.font ?? 'r', align: 0.5, line: 'k', k: p.k ?? 1 }); } }
+function drawPops() { for (const p of pops) { const k = p.t / p.len, y = p.y - (p.slow ? 0 : Math.min(1, k * 3) * 8); if (p.box) { const w = textW(p.s, 'b') + 14; rect(q, p.x - w / 2, y - 4, w, 19, 'k'); rect(q, p.x - w / 2, y - 4, w, 1, 'r'); rect(q, p.x - w / 2, y + 14, w, 1, 'r'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.bg) { const w = textW(p.s, 's') + 6; rect(q, p.x - w / 2, y - 1, w, 12, 'k'); text(q, p.s, p.x, y, { color: p.color, font: 's', align: 0.5 }); } else text(q, p.s, p.x, y, { color: p.color, font: p.font ?? 'r', align: 0.5, line: 'k', k: p.k ?? 1 }); } }
 const dim = (a) => { q.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = (y % 2) * (a < 0.6 ? 1 : 0); x < W; x += 2) q.fillRect(x, y, 1, 1); if (a > 0.6) { q.globalAlpha = 0.45; q.fillRect(0, 0, W, H); q.globalAlpha = 1; } };
 let dimC = null; const dimmer = () => { if (!dimC || dimC.width !== W || dimC.height !== H) { dimC = canvasOf(W, H); const d = dimC.getContext('2d'); d.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) d.fillRect(x, y, 1, 1); d.globalAlpha = 0.4; d.fillRect(0, 0, W, H); } q.drawImage(dimC, 0, 0); };
 function noteBar(sg, x, y) { const n = save.tech.includes(sg) ? NEED : save.note[sg] ?? 0; for (let i = 0; i < NEED; i++) { rect(q, x + i * 14, y, 12, 7, 'k'); rect(q, x + i * 14 + 1, y + 1, 10, 5, i < n ? 'M' : 'g'); } }
@@ -902,12 +907,20 @@ function thumb(k) {
   if (press) for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; rect(q, x + Math.cos(a) * 11, y - 4 + Math.sin(a) * 11, 1, 1, 'y'); }
   rect(q, x - 6, y - 8, 13, 22, 'k'); rect(q, x - 5, y - 10, 11, 24, 'k'); rect(q, x - 5, y - 7, 11, 21, '#f0b48c'); rect(q, x - 4, y - 9, 9, 3, '#f0b48c'); rect(q, x - 3, y - 7, 7, 5, '#ffd9bd'); rect(q, x + 4, y - 4, 2, 18, '#c98560');
 }
+let notePage = 0;
+const KNOW = [
+  ['상성', ['보라 공(커트)에는 드라이브', 'p'], ['파란 공(드라이브)에는 커트', 'u']],
+  ['흔들기', ['상대에게서 먼 구석으로 보낸다', 'r'], ['가까우면 버틴다', 'k'], ['빗맞으면 안 흔들린다', 'k'], ['흔들리면 더 아프고', 'k'], ['그 공에는 자세를 못 되찾는다', 'k']],
+];
 function noteScreen() {
   q.drawImage(alley, 0, 0); dimmer(); const x = ox - 82, y = Math.max(16, oy), h = 226; rect(q, x - 2, y - 2, 168, h + 4, 'k'); rect(q, x, y, 164, h, 'c'); for (let i = 26; i < h; i += 14) rect(q, x, y + i, 164, 1, '#d9e3e6'); rect(q, x + 12, y, 1, h, 'q');
-  text(q, '당한 기술 노트', x + 20, y + 8, { font: 'b', color: 'R' }); let yy = y + 32;
-  for (const [t, d] of Object.entries(TECH)) { const n = save.note[t] ?? 0, own = save.tech.includes(t), seen = n > 0 || own; text(q, seen ? d.name : '???', x + 20, yy, { font: 'b', color: 'k' }); if (own) text(q, '내 기술', x + 156, yy, { align: 1, color: 'm' }); else noteBar(t, x + 86, yy + 2); wrap(own ? d.how : seen ? `${RIVALS[d.from].name}에게 당하면 채워진다` : '아직 당한 적 없다', 140, 's').forEach((l, i) => text(q, l, x + 20, yy + 14 + i * 11, { font: 's', color: 'B' })); yy += own && textW(d.how, 's') > 140 ? 40 : 30; }
-  text(q, '상성', x + 20, yy, { font: 'b', color: 'k' }); text(q, '보라 공(커트)에는 드라이브', x + 20, yy + 14, { font: 's', color: 'p' }); text(q, '파란 공(드라이브)에는 커트', x + 20, yy + 28, { font: 's', color: 'u' }); yy += 44;
-  text(q, `최고 벽 연속 ${save.best}`, x + 20, y + h - 20, { font: 's', color: 'k' }); btn('back', ox - 50, H - 42, 100, 28, '덮는다', toGym, { main: true });
+  text(q, notePage ? '알아 둘 것' : '당한 기술 노트', x + 20, y + 8, { font: 'b', color: 'R' }); let yy = y + 32;
+  if (!notePage) for (const [t, d] of Object.entries(TECH)) { const n = save.note[t] ?? 0, own = save.tech.includes(t), seen = n > 0 || own; text(q, seen ? d.name : '???', x + 20, yy, { font: 'b', color: 'k' }); if (own) text(q, '내 기술', x + 156, yy, { align: 1, color: 'm' }); else noteBar(t, x + 86, yy + 2); wrap(own ? d.how : seen ? `${RIVALS[d.from].name}에게 당하면 채워진다` : '아직 당한 적 없다', 140, 's').forEach((l, i) => text(q, l, x + 20, yy + 14 + i * 11, { font: 's', color: 'B' })); yy += own && textW(d.how, 's') > 140 ? 40 : 30; }
+  if (notePage) {
+    for (const [name, ...lines] of KNOW) { text(q, name, x + 20, yy, { font: 'b', color: 'k' }); lines.forEach(([l, c], i) => text(q, l, x + 20, yy + 14 + i * 14, { font: 's', color: c })); yy += 22 + lines.length * 14; }
+    text(q, `최고 벽 연속 ${save.best}`, x + 20, y + h - 20, { font: 's', color: 'k' });
+  }
+  btn('back', ox - 82, H - 42, 100, 28, '덮는다', () => { notePage = 0; toGym(); }, { main: true }); btn('page', ox + 24, H - 42, 58, 28, notePage ? '앞장' : '뒷장', () => { notePage = 1 - notePage; });
 }
 function intro() {
   const k = introLen(mode.rival) - introT, r = mode.rival, s = Math.min(1, k / 0.18), y = oy + 96; dimmer(); rect(q, 0, y, W, 84, 'k'); rect(q, 0, y + 2, W, 80, BAND[r][0]); for (let i = 0; i < 18; i++) rect(q, ((i * 47 + now * -260) % (W + 40) + W + 40) % (W + 40) - 40, y + 5 + (i * 13) % 74, 34, 1, BAND[r][1]);
@@ -929,4 +942,5 @@ layout(); addEventListener('resize', layout);
 let last = performance.now();
 function frame(t) { const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; update(dt); if (screen === 'match' && !m) enterGym(); draw(); if (setup) setupPanel(); drawWipe(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
+window.__pops = () => pops;
 window.__p = { get m() { return m; }, get screen() { return screen; }, get buttons() { return buttons; }, get ptr() { return ptr; }, get W() { return W; }, get H() { return H; }, get drill() { return drill; }, get scene() { return scene; }, get introC() { return introC; }, enterGym, go, get run() { return run; }, start, startDrill, save, get overT() { return overT; }, STOP_BEFORE };
