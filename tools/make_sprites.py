@@ -75,7 +75,15 @@ def people(name, cols=4, rows=2, cw=CW, ch=CH, foot=FOOT, tall=None):
         m = np.isin(lab, ks); y, x = np.nonzero(m); y0, y1 = y.min(), y.max(); t = (y > y1 - 12)
         body = y < y0 + (y1 - y0) * .62; cx = int(round(np.median(x[body]) * .5 + (x[t].min() + x[t].max()) / 2 * .5))  # 몸통과 발의 가운데
         X, Y = x - cx + cw // 2 + c % cols * cw, y - y1 + foot - 1 + c // cols * ch; ok = (X >= c % cols * cw) & (X < (c % cols + 1) * cw) & (Y >= c // cols * ch); sheet[Y[ok], X[ok]] = im[y[ok], x[ok]]; info.append((int(y1 - y0 + 1), int(x.max() - x.min() + 1), int((~ok).sum())))
+    if name == 'haneul': sheet = thin(np.asarray(sheet))
     Image.fromarray(quant(sheet, 40)).save(f'{OUT}/{name}.png', optimize=True); print(name, round(p, 2), info)
+
+def thin(s):
+    """두 겹인 검은 테두리의 바깥 한 겹을 걷어 다른 인물과 선 굵기를 맞춘다"""
+    al = s[..., 3] > 0; dark = al & (s[..., :3].max(-1) < 60); p = np.pad(al, 1); edge = al & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]); core = np.pad(dark & ~edge, 1)
+    s = s.copy(); s[edge & dark & (core[:-2, 1:-1] | core[2:, 1:-1] | core[1:-1, :-2] | core[1:-1, 2:])] = 0
+    touch = lambda m: (lambda p: p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])(np.pad(m, 1))
+    al = s[..., 3] > 0; s[al & ~touch(al)] = 0; al = s[..., 3] > 0; ink = al & (s[..., :3].max(-1) < 60); s[~al & touch(al & ~ink)] = (16, 14, 26, 255); return s
 
 def props():
     im, p = load('props'); lab, n = blobs(im[..., 3] > 0); L = []
