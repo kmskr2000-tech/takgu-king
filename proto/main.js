@@ -1,9 +1,9 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, LANES, REACH, RIVALS, SHOTS, STOP_BEFORE } from './sim.js?v=3';
-import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=3';
-import { bakeHall, drawNet, project } from './scene.js?v=3';
-import { POSES } from './sprites.js?v=3';
-import { sfx, unlock } from './audio.js?v=3';
+import { COUNTER, createMatch, DT, LANES, REACH, RIVALS, SHOTS, STOP_BEFORE } from './sim.js?v=4';
+import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=4';
+import { bakeHall, drawNet, project } from './scene.js?v=4';
+import { POSES } from './sprites.js?v=4';
+import { sfx, unlock } from './audio.js?v=4';
 
 const cv = document.getElementById('c'), q = cv.getContext('2d');
 let W = 180, H = 320, S = 2, ox = 90, oy = 0, hall = null, brick = null, alley = null;
@@ -19,7 +19,7 @@ function layout() {
 // ── 저장 ─────────────────────────────────────────────
 const KEY = 'takgu.wall.v1';
 const save = Object.assign({ tut: false, marks: 0, note: {}, tech: [], wins: {}, losses: {}, best: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-if (save.ctl !== 3) { save.tut = false; save.ctl = 3; } // 조작이 바뀌면 연습부터 다시 보여준다. 기술·승패 기록은 그대로 둔다
+if (save.ctl !== 4) { save.tut = false; save.ctl = 4; } // 조작이 바뀌면 연습부터 다시 보여준다. 기술·승패 기록은 그대로 둔다
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 저장 못 해도 진행 */ } };
 
 const SAY = {
@@ -43,8 +43,8 @@ function start(rival, opt = {}) {
 }
 const DRILLS = {
   tutorial: [
-    { need: 3, say: ['엄지를 대면 민구가 달려가요.', '고리가 모이는 순간, 떼세요!'], ok: (e) => e.type === 'hit' },
-    { need: 3, target: true, say: ['왼쪽, 오른쪽으로 밀고 떼면', '공이 그쪽으로 가요. 표적을 맞혀 봐요!'], ok: (e) => e.type === 'mark' && e.on },
+    { need: 3, say: ['엄지로 밀어 공을 따라가요.', '고리가 모이는 순간, 떼세요!'], ok: (e) => e.type === 'hit' },
+    { need: 3, target: true, say: ['뗄 때 옆으로 튕기면 그쪽으로!', '표적 쪽으로 튕겨 보세요.'], ok: (e) => e.type === 'mark' && e.on },
     { need: 2, say: ['딱 맞게 떼면 "딱!" 소리가 나요.', '연속으로 이으면 공이 세집니다.'], ok: (e) => e.type === 'hit' && e.grade === 0 },
   ],
   free: [{ need: Infinity, target: true, say: ['십 년을 친 벽. 표적을 맞혀 보자.'], ok: (e) => e.type === 'mark' && e.on }],
@@ -70,7 +70,7 @@ function drillEvent(e) {
 }
 
 // ── 입력 ─────────────────────────────────────────────
-const ptr = { id: null, ax: 0, lane: 1, touch: false, x: 0, y: 0, hist: [], release: null, fresh: true };
+const ptr = { id: null, x0: 0, hx0: 50, lane: 1, fromX: null, touch: false, x: 0, y: 0, hist: [], release: null, fresh: true };
 const keys = new Set();
 const toL = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
 const hitButton = (x, y) => [...buttons].reverse().find((b) => x >= b.x - 2 && y >= b.y - 2 && x < b.x + b.w + 2 && y < b.y + b.h + 2);
@@ -78,18 +78,18 @@ addEventListener('pointerdown', (e) => {
   unlock(); ptr.touch = true; const [x, y] = toL(e), b = hitButton(x, y);
   if (b) { b.down = true; ptr.btn = b; return; }
   if (ptr.id != null) return;
-  Object.assign(ptr, { id: e.pointerId, ax: e.clientX, lane: 1, touch: true, x, y, hist: [[performance.now(), e.clientY, 1]], fresh: false });
+  Object.assign(ptr, { id: e.pointerId, x0: x, hx0: m ? m.heroX : 50, lane: 1, fromX: null, touch: true, x, y, hist: [[performance.now(), e.clientX, e.clientY, m ? m.heroX : 50]], fresh: false });
 });
-// 처음 댄 곳에서 좌우로 얼마나 밀었는가로 방향을 고른다. 멀리 밀면 기준점이 따라와서 되돌리기도 짧다
-const SIDE = 14, TRAIL = 30;
-function steer(cx) { const d = cx - ptr.ax; if (d > TRAIL) ptr.ax = cx - TRAIL; else if (d < -TRAIL) ptr.ax = cx + TRAIL; const e = cx - ptr.ax; ptr.lane = e > SIDE ? 2 : e < -SIDE ? 0 : 1; }
-addEventListener('pointermove', (e) => { if (e.pointerId !== ptr.id) return; const [x, y] = toL(e); ptr.x = x; ptr.y = y; steer(e.clientX); ptr.hist.push([performance.now(), e.clientY, ptr.lane]); if (ptr.hist.length > 24) ptr.hist.shift(); });
+addEventListener('pointermove', (e) => { if (e.pointerId !== ptr.id) return; const [x, y] = toL(e); ptr.x = x; ptr.y = y; ptr.hist.push([performance.now(), e.clientX, e.clientY, m ? m.heroX : 50]); if (ptr.hist.length > 24) ptr.hist.shift(); });
+const FLICK = 20, FLICK_MS = 90, GAIN = 1.25; // CSS px, ms, 손가락보다 민구가 조금 더 움직인다
 const up = (e) => {
   if (ptr.btn) { const [x, y] = toL(e), b = ptr.btn; ptr.btn = null; if (hitButton(x, y)?.id === b.id && e.type === 'pointerup') { sfx.ui(); b.go(); } return; }
   if (e.pointerId !== ptr.id) return; ptr.id = null;
-  const t = performance.now(), h = ptr.hist.filter((p) => t - p[0] <= 90), dy = h.length ? e.clientY - h[0][1] : 0;
-  if (Math.abs(dy) > 24 && h.length) ptr.lane = h[0][2]; // 위아래로 튕기다 옆으로 샌 것은 방향으로 치지 않는다
-  ptr.release = dy > 24 ? 'cut' : dy < -24 ? 'drive' : 'wall';
+  // 떼기 직전 90ms 의 손놀림이 스윙이다: 좌우로 튕기면 방향, 위아래로 튕기면 기술. 비스듬하면 둘 다
+  const t = performance.now(), hist = ptr.hist, late = hist.findIndex((p) => t - p[0] <= FLICK_MS), h = late < 0 ? hist.at(-1) : hist[Math.max(0, late - 1)];
+  const dx = e.clientX - h[1], dy = e.clientY - h[2], side = Math.abs(dx) >= FLICK && Math.abs(dx) > Math.abs(dy) * 0.45, tech = Math.abs(dy) >= FLICK && Math.abs(dy) > Math.abs(dx) * 0.45;
+  ptr.lane = side ? (dx > 0 ? 2 : 0) : 1; ptr.fromX = side || tech ? h[3] : null;
+  ptr.release = tech ? (dy > 0 ? 'cut' : 'drive') : 'wall';
 };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('contextmenu', (e) => e.preventDefault());
@@ -104,8 +104,9 @@ addEventListener('blur', () => { keys.clear(); if (screen === 'match' && !m.over
 
 function input() {
   const i = {};
-  const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0), kb = ptr.id == null && !ptr.touch;
-  i.held = ptr.id != null || kb; i.lane = kb ? 1 + k : ptr.lane; // 키보드는 늘 달리고, 누르고 있는 화살표가 방향이다
+  const k = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
+  if (ptr.id != null) { i.held = true; i.target = ptr.hx0 + (ptr.x - ptr.x0) / 1.32 * GAIN; } else if (!ptr.touch) { i.held = true; if (k) i.move = k; }
+  if (ptr.release) { i.lane = ptr.touch ? ptr.lane : 1 + k; if (ptr.touch && ptr.fromX != null) i.fromX = ptr.fromX; } // 키보드는 치는 순간 누르고 있는 화살표가 방향
   if (ptr.release) { i.release = ptr.release; ptr.release = null; }
   return i;
 }
@@ -121,7 +122,7 @@ function ballPos(b) {
   if (k < bo) { const a = k / bo; y = y0 + (yb - y0) * a; z = 17 * (1 - a) + 4 * lift * a * (1 - a); } else { const a = (k - bo) / (1 - bo); y = yb + (y1 - yb) * a; z = (inc ? 15 : 17) * Math.min(1, a) + 4 * lift * 0.42 * a * (1 - Math.min(1, a)) - (a > 1 ? (a - 1) * 18 : 0); }
   const p = project(x, y, z), g = project(x, y, 0); return { x: p[0], y: p[1], f: p[2], gy: g[1], wy: y };
 }
-const CAUSE = { early: (v) => `${v}ms 일찍 뗐다`, late: (v) => `${v}ms 늦게 뗐다`, reach: () => '늦게 대서 못 닿았다', none: () => '떼지 않았다' };
+const CAUSE = { early: (v) => `${v}ms 일찍 뗐다`, late: (v) => `${v}ms 늦게 뗐다`, reach: () => '한 발 모자랐다', none: () => '떼지 않았다' };
 
 function onEvent(e) {
   const HX = ox + project(m.heroX, HIT_Y)[0], HY = oy + project(50, HIT_Y)[1];
@@ -134,7 +135,7 @@ function onEvent(e) {
     sfx.opp(); if (!m.R.wall) { play(opp, m.chance ? 'flail' : m.R.sig === e.kind || e.kind === 'kill' ? (m.R.sig === 'drive' ? 'drive' : 'cut') : 'wall', m.chance ? 1.2 : 0.34); opp.face = m.chance ? 'hurt' : null; }
     if (['cut', 'drive', 'kill'].includes(e.kind) && !m.R.wall) { const p = project(m.oppX, 1.08); pop({ cut: '커트', drive: '드라이브', kill: '강타' }[e.kind], ox + p[0], oy + 72, { color: KIND[e.kind][0], len: 0.6 }); }
     if (e.kind === 'chance') pop('찬스!', ox, oy + 150, { color: 'y', font: 'b', k: 2, len: 0.9 });
-  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { opp.face = null; if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
+  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { opp.face = null; if (e.run) pop('흔들렸다!', ox + project(m.oppX, 1.08)[0], oy + 76, { color: 'O', font: 'b', len: 0.8 }); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
   else if (e.type === 'point') {
     const lost = e.who === 'opp';
     if (!m.R.wall) {
@@ -198,10 +199,10 @@ function court() {
   // 조준: 내 공이 떨어질 곳
   const HYs = oy + project(50, HIT_Y)[1];
   if (!ink && m.phase === 'in' && b) {
-    lanePanel(m.lane, m.chance ? 'y' : 'c');
     // 바운드 자리
     if (!b.bounced) { const bx = b.x0 + (b.x1 - b.x0) * 0.66, p = project(bx, 0.24); rect(q, ox + p[0] - 4, oy + p[1], 9, 1, 'M'); rect(q, ox + p[0] - 2, oy + p[1] - 1, 5, 3, 'M'); }
   }
+  if (!ink && b?.from === 'me' && b.t < 0.45 && m.phase !== 'point') lanePanel(m.lane, b.kind === 'finish' ? 'y' : 'c'); // 보낸 쪽
   // 네트 앞뒤 순서
   const bp = showBall ? ballPos(b) : null, far = bp && bp.wy > 0.5;
   if (bp && far) drawBall(bp, ink);
@@ -210,9 +211,10 @@ function court() {
   // 민구
   const hx = ox + project(m.heroX, HIT_Y)[0], fy = Math.min(H - 22, oy + 296);
   if (!ink) {
-    // 방향 표시: 엄지가 고른 쪽 화살표가 커진다. 아직 못 닿으면 회색
-    const on = m.phase !== 'in' || !b || Math.abs(b.x1 - m.heroX) <= REACH, y = oy + 240;
-    [-1, 0, 1].forEach((e, i) => { const sel = m.lane === i && m.phase !== 'point', x = hx + e * 17, n = sel ? 6 : 3, c = sel ? (on ? 'y' : 'l') : 'g'; for (const [g, col0] of [[1, 'k'], [0, c]]) for (let j = -n - g; j <= n + g; j++) { const w = n + g - Math.abs(j); if (e) rect(q, e < 0 ? x - w + 2 : x - 2, y + j, w + 1, 1, col0); else rect(q, x - w * 0.5, y + j, w + 1, 1, col0); } });
+    // 닿는 범위: 공이 들어오면 노란색. 양 끝 화살촉은 튕기는 방향
+    const on = m.phase === 'in' && b && Math.abs(b.x1 - m.heroX) <= REACH, zw = Math.round(REACH * 1.44), y = oy + 238;
+    rect(q, hx - zw - 1, y, zw * 2 + 3, 5, 'k'); rect(q, hx - zw, y + 1, zw * 2 + 1, 3, on ? 'y' : 'G');
+    for (const e of [-1, 1]) for (let j = -4; j <= 4; j++) { const w = 5 - Math.abs(j), x = hx + e * (zw + 1); rect(q, e < 0 ? x - w : x, y + 2 + j, w + 1, 1, on ? 'y' : 'G'); }
     q.globalAlpha = 0.5; rect(q, hx - 30, fy - 2, 34, 5, 'k'); rect(q, hx - 26, fy + 3, 26, 1, 'k'); q.globalAlpha = 1;
   }
   const lose = m.over && m.winner === 'opp', win = m.over && m.winner === 'me';
@@ -274,7 +276,7 @@ function hud() {
     text(q, m.R.name, W - 11, y + 5, { font: 'b', align: 1 });
     const w = Math.min(50, W - 11 - (ox + 32)), k = Math.max(0, m.poise / m.R.poise), x = W - 11 - w; lastPoise += (k - lastPoise) * 0.12; rect(q, x - 1, y + 19, w + 2, 8, 'k'); rect(q, x, y + 20, w, 6, 'n'); rect(q, x, y + 20, w * Math.max(k, lastPoise), 6, 'c'); rect(q, x, y + 20, w * k, 6, k < 0.3 ? 'r' : k < 0.6 ? 'O' : 'M'); rect(q, x, y + 20, w * k, 1, 'c');
     const own = save.tech[m.points % Math.max(1, save.tech.length)];
-    if (m.phase === 'myServe') hint(own && m.points % 4 ? `${TECH[own].name}: ${TECH[own].how}` : '대면 토스, 밀어서 방향, 떼면 서브');
+    if (m.phase === 'myServe') hint(own && m.points % 4 ? `${TECH[own].name}: ${TECH[own].how}` : '대면 토스, 튕기며 떼면 서브');
   }
   if (!m.over && !drill?.done) btn('pause', W - 26, H - 26, 22, 22, '', () => { paused = true; }), rect(q, W - 19, H - 20, 3, 8, 'c'), rect(q, W - 13, H - 20, 3, 8, 'c');
 }

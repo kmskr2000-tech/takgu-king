@@ -12,7 +12,7 @@ export const COUNTER = { cut: 'drive', drive: 'cut', kill: 'cut' };
 export const matchOf = (shot, kind) => (shot === 'wall' || !COUNTER[kind] ? 'even' : COUNTER[kind] === shot ? 'strong' : 'weak');
 
 export const SHOTS = {
-  wall: { win: [0.045, 0.10, 0.14], dmg: [14, 7, 0], fly: [0.60, 0.72, 1.0] },
+  wall: { win: [0.05, 0.11, 0.15], dmg: [14, 7, 0], fly: [0.60, 0.72, 1.0] },
   drive: { win: [0.035, 0.08, 0.08], dmg: [22, 11, 0], fly: [0.48, 0.58, 0.58] },
   cut: { win: [0.06, 0.14, 0.20], dmg: [6, 6, 0], fly: [0.95, 0.95, 1.0] },
 };
@@ -111,10 +111,12 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     s.oppTo = land; s.phase = 'out';
   }
 
-  function swing(tech) {
+  // fromX: 튕기기 시작한 자리. 튕기는 손놀림에 민구가 딸려가 공을 놓치지 않게, 공에 더 가까운 쪽을 쓴다
+  function swing(tech, fromX) {
     const shot = tech !== 'wall' && s.techs.has(tech) ? tech : 'wall';
     const b = s.ball, off = b.t - b.T, S = SHOTS[shot];
     if (off < -STOP_BEFORE) { emit('stop'); return; }
+    if (fromX != null && Math.abs(b.x1 - fromX) < Math.abs(b.x1 - s.heroX)) s.heroX = fromX;
     const d = b.x1 - s.heroX, late = Math.abs(off);
     const mu = matchOf(shot, b.kind);
     const wk = clamp(b.T / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
@@ -145,20 +147,20 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     const dmg = (SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
     s.poise = Math.max(0, s.poise - dmg * k);
-    emit('poise', { v: s.poise, dmg: dmg * k });
+    emit('poise', { v: s.poise, dmg: dmg * k, run: dmg > 0 && dist >= 34 });
     if (s.poise <= 0) { s.chance = true; emit('chance'); } else s.poise = Math.min(R.poise, s.poise + R.regen);
     oppShot();
   }
 
-  /** input: { held(엄지를 대고 있음 = 달린다), lane(0 왼쪽·1 가운데·2 오른쪽), release: null|'wall'|'drive'|'cut' } */
+  /** input: { held, target(u) 또는 move(-1..1), lane(0 왼쪽·1 가운데·2 오른쪽, 떼는 순간의 방향), fromX, release: null|'wall'|'drive'|'cut' } */
   s.step = (input = {}) => {
     s.t += DT;
     if (s.phase !== 'point' || !s.over) {
-      // 엄지를 대고 있는 동안 민구가 공으로 달려간다. 내 공이 나가 있는 동안은 천천히 가운데로 돌아온다
-      const to = s.phase === 'in' ? (input.held ? s.ball.x1 : s.heroX) : s.phase === 'out' || s.phase === 'myServe' ? 50 : s.heroX;
-      const v = HERO_SPEED * (s.phase === 'in' ? 1 : 0.45) * DT, dx = clamp(to - s.heroX, -v, v);
+      // 자리는 플레이어가 직접 잡는다: 터치는 target(절대 위치), 키보드는 move(-1..1)
+      const to = input.move ? s.heroX + input.move * 99 : input.held && input.target != null ? clamp(input.target, -8, 108) : s.heroX;
+      const v = HERO_SPEED * (input.move ? 0.75 : 1) * DT, dx = clamp(to - s.heroX, -v, v);
       if (input.lane != null) s.lane = input.lane;
-      s.heroX += dx; s.heroV = dx / DT;
+      s.heroX = clamp(s.heroX + dx, -8, 108); s.heroV = dx / DT;
     }
     s.held = !!input.held;
     const ob = clamp(s.oppTo - s.oppX, -R.speed * DT, R.speed * DT);
@@ -182,7 +184,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     const b = s.ball; b.t += DT;
     if (!b.bounced && b.t >= b.T * 0.66) { b.bounced = true; emit('bounce', { x: b.x0 + (b.x1 - b.x0) * 0.66, from: b.from }); }
     if (s.phase === 'in') {
-      if (input.release) { swing(input.release); if (s.phase === 'out' && s.ball.dist == null) s.ball.dist = Math.abs(s.ball.x1 - s.oppX); return; }
+      if (input.release) { swing(input.release, input.fromX); if (s.phase === 'out' && s.ball.dist == null) s.ball.dist = Math.abs(s.ball.x1 - s.oppX); return; }
       if (b.t > b.T + 0.2) point('opp', { why: Math.abs(b.x1 - s.heroX) > REACH ? 'reach' : 'none', v: Math.max(0, Math.abs(b.x1 - s.heroX) - REACH) });
     } else if (s.phase === 'out') { if (b.t >= b.T) arrive(); } else if (s.phase === 'finish' && b.t >= b.T) point('me', { why: 'finish' });
   };
