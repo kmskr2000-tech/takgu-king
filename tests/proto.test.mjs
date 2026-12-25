@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { playBot, series } from '../proto/bot.js';
+import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
+
+const N = 200, MID = { sigma: 0.065, posErr: 3 };
+test('같은 시드와 입력이면 같은 경기', () => {
+  const a = playBot({ rival: 'sunja', seed: 7 }), b = playBot({ rival: 'sunja', seed: 7 });
+  assert.deepEqual([a.score, a.t, a.rallyHits], [b.score, b.t, b.rallyHits]);
+});
+test('가만히 있으면 0:7, 1분 안에 끝난다', () => { const m = playBot({ rival: 'sunja', seed: 1, idle: true }); assert.deepEqual(m.score, { me: 0, opp: 7 }); assert.ok(m.t < 60, `${m.t}`); });
+test('정확하면 이기고 서툴면 진다', () => {
+  assert.ok(series(N, { rival: 'sunja', sigma: 0, posErr: 0 }).win >= 0.95);
+  assert.ok(series(N, { rival: 'sunja', sigma: 0.09, posErr: 3, aim: false }).win <= 0.2);
+});
+test('중간 실력은 오순자와 반반, 한 판 2~4분', () => { const r = series(N, { rival: 'sunja', ...MID }); assert.ok(r.win >= 0.3 && r.win <= 0.7, `승률 ${r.win}`); assert.ok(r.time >= 100 && r.time <= 240, `${r.time}s`); assert.ok(r.reach, '받을 수 없는 공이 있다'); });
+test('차하늘은 베낀 커트가 열쇠다', () => {
+  const o = { rival: 'haneul', sigma: 0.055, posErr: 2 };
+  const no = series(N, o), cut = series(N, { ...o, useCut: true, techs: ['cut'] });
+  assert.ok(no.win <= 0.25, `커트 없이 ${no.win}`); assert.ok(cut.win >= 0.5, `커트로 ${cut.win}`); assert.ok(no.reach && cut.reach);
+});
+test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
+test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
+  for (const who of ['minku', 'sunja', 'haneul']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
+    const g = figure(who, p); let low = 0;
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = g.get(x, y); assert.ok(c in PAL, c); if (c !== '.') { low = Math.max(low, y); assert.ok(x > 0 && x < FW - 1 && y > 0 && y < FH - 1, `${who} ${name} ${i} 잘림`); } }
+    base ??= low; // 대기 첫 프레임의 발바닥이 기준
+    if (['idle', 'ready', 'wall', 'cut'].includes(name)) assert.ok(Math.abs(low - base) <= 1 && Math.abs(base - FOOT) <= 2, `${who} ${name} ${i} 발 ${low}`);
+  }); }
+});
