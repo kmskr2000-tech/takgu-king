@@ -60,7 +60,9 @@ def quant(im, n):
 def load(name):
     a = np.asarray(Image.open(f'{SRC}/{name}.png').convert('RGB')).astype(float); o, p = shrink(a); o, al = key(o)
     im = np.zeros((*al.shape, 4), np.uint8); im[..., :3] = np.clip(o, 0, 255); im[..., 3] = al * 255; im[~al] = 0
-    return (scale2x(im) if p > 4 and name != 'kids' else im), p
+    if name == 'kids':  # 앞줄에 서므로 어른과 나란히 보이게 1.25배로 키운다
+        b = scale2x(scale2x(im)); k = 4 / 1.25; f = lambda n: np.minimum(((np.arange(int(n / k)) + .5) * k).astype(int), n - 1); return b[np.ix_(f(b.shape[0]), f(b.shape[1]))], p
+    return (scale2x(im) if p > 4 else im), p
 
 def people(name, cols=4, rows=2, cw=CW, ch=CH, foot=FOOT, tall=None):
     im, p = load(name); H, W = im.shape[:2]; lab, n = blobs(im[..., 3] > 0); cells = [[] for _ in range(cols * rows)]
@@ -84,6 +86,8 @@ def props():
     keep = [(n_, b) for n_, b in zip(names, L) if n_ not in ('stove', 'case')]; W = sum(b[3] - b[1] + 2 for _, b in keep); H2 = max(b[2] - b[0] for _, b in keep); s = np.zeros((H2, W, 4), np.uint8); at = {}; x = 0
     for n_, b in keep:
         c = im[b[0]:b[2], b[1]:b[3]].copy(); c[lab[b[0]:b[2], b[1]:b[3]] != b[4]] = 0; s[:c.shape[0], x:x + c.shape[1]] = c; at['stove' if n_ == 'stove2' else n_] = [int(x), 0, int(c.shape[1]), int(c.shape[0])]; x += c.shape[1] + 2
+    a = s[..., 3] > 0; c = s[..., :3].astype(float); g = c.mean(2, keepdims=True); c = (g + (c - g) * .74) * np.array([.90, .86, .90]); dark = (g[..., 0] < 46) & a  # 소품은 색을 가라앉히고 검은 선을 풀어 인물보다 뒤에 둔다
+    c[dark] = c[dark] * .5 + np.array([58, 36, 34]) * .5; s[..., :3] = np.where(a[..., None], np.clip(c, 0, 255), 0).astype(np.uint8)
     Image.fromarray(quant(s, 96)).save(f'{OUT}/props.png', optimize=True); print(json.dumps(at))
 
 def room():
@@ -97,4 +101,4 @@ def room():
 if __name__ == '__main__':
     import os; os.makedirs(OUT, exist_ok=True)
     for w in ('minku', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno'): people(w)
-    people('kids', 6, 2, 60, 72, 66); props(); room()
+    people('kids', 6, 2, 84, 104, 96); props(); room()

@@ -29,15 +29,18 @@ export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = nu
   x = Math.round(x - textW(s, font, k) * align); y = Math.round(y);
   const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += 4 * k; continue; } const g = glyph(ch, font, c); if (!g) { px += 6 * k; continue; } q.drawImage(g.c, px + g.x * k + dx, y + g.top * k + dy, g.c.width * k, g.c.height * k); px += g.adv * k; } };
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) run(a * Math.min(k, 2), b * Math.min(k, 2), line);
+  else if (ART.on && q === HDS.ui && !DARK.includes(color)) { q.globalAlpha *= 0.55; run(0.5, 0.5, '#0b0610'); q.globalAlpha /= 0.55; } // 얇은 글자가 바탕에서 떨어져 보이게
   run(0, 0, color);
 }
 export const rect = (q, x, y, w, h, c) => { q.fillStyle = c === 'k' && q === HDS.layer ? '#1b1220' : col(c); q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 /** 입체 화면 상태. on 이면 인물을 2배 도트로 굽고, 인물 층(layer)에 그린 자리를 shade 로 알린다 */
+const DARK = ['k', 'n', 'N', 'R', 'B', 'b', 'm', 'r'];
 export const HDS = { on: false, layer: null, cast: null };
 const TONE = { k: '#0b0c16', n: '#141828', N: '#1c2338', g: '#3a4562', G: '#5d6a88', r: '#a5302f', c: '#f0e6cf', b: '#3a2622' };
 /** 각진 판: 어두운 테두리, 위는 밝은 선, 아래는 두께 */
 export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k', depth = 2 } = {}) {
   if (HDS.on && ART.on && (fill === 'n' || fill === 'N' || fill === 'g')) { board(q, Math.round(x), Math.round(y), Math.round(w), Math.round(h), 'dark', { depth: 1, plain: true }); return; }
+  if (HDS.on && ART.on && fill === 'c' && h > 30) { board(q, x - 1, y - 3, w + 2, h + 5, 'paper', { depth: 1 }); return; }
   if (HDS.on) { // 얇은 금빛 테와 은은한 색 변화
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const f = TONE[fill] ?? col(fill), dark = 'knNgGbB'.includes(fill), F = (a, b, c, d, s, al = 1) => { q.globalAlpha = al; q.fillStyle = s; q.fillRect(a, b, c, d); };
     F(x + 1, y + 1.5, w - 1, h, '#05060c', 0.38); const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, mix(f, '#ffffff', dark ? 0.09 : 0.16)); g.addColorStop(0.5, f); g.addColorStop(1, mix(f, '#0b0818', dark ? 0.35 : fill === 'c' ? 0.1 : 0.32)); F(x + 0.5, y, w - 1, h, g, fill === 'n' || fill === 'N' ? 0.9 : 1); F(x, y + 0.5, w, h - 1, g, fill === 'n' || fill === 'N' ? 0.9 : 1);

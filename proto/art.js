@@ -51,4 +51,4 @@ export function person(key, anim, f, variant) {
 export function prop(q, name, x, y, k = 1) { const [sx, w, h] = PROPS[name]; q.drawImage(ART.img.props, sx, 0, w, h, Math.round((x - w * k / 4) * 2) / 2, Math.round((y - h * k / 2) * 2) / 2, w * k / 2, h * k / 2); }
 export const propSize = (name) => [PROPS[name][1] / 2, PROPS[name][2] / 2];
 /** 관원 아이. f: 0 서기, 1 걷기 */
-export function child(q, i, f, x, y, flip) { q.save(); q.translate(Math.round(x), Math.round(y)); if (flip) q.scale(-1, 1); q.drawImage(ART.img.kids, i * 60, f * 72, 60, 72, -15, -33, 30, 36); q.restore(); }
+export function child(q, i, f, x, y, flip) { q.save(); q.translate(Math.round(x), Math.round(y)); if (flip) q.scale(-1, 1); q.drawImage(ART.img.kids, i * 84, f * 104, 84, 104, -21, -48, 42, 52); q.restore(); }
