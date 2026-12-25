@@ -1,5 +1,5 @@
 // 한 수: 밤에 한 명을 이길 때마다 셋 중 하나를 노트에 적는다. 그 밤에만 쓰고, 얻는 것과 잃는 것이 함께 있다.
-import { NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=12';
+import { NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=13';
 
 const h = (name, from, plus, minus, pop) => ({ name, from, plus, minus, pop });
 export const HANDS = {

@@ -14,19 +14,29 @@ const MAT = {
   gold: ['o', 'y', 'c'], green: ['T', 'm', 'M'], orange: ['R', 'O', 'y'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
 };
 
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mixes = new Map();
+/** 두 색 섞기 (16진 글자) */
+export function mix(a, b, k) { const key = a + b + k; let c = mixes.get(key); if (!c) { const A = rgb(PAL[a] ?? a), B = rgb(PAL[b] ?? b); c = '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); mixes.set(key, c); } return c; }
+const lum = (h) => { const [r, g, b] = rgb(PAL[h] ?? h); return r * 0.3 + g * 0.6 + b * 0.1; };
+/** 촘촘한 도트(2배)용 다섯 단 명암: 어두운 쪽은 차갑게, 밝은 쪽은 따뜻하게 */
+const RAMP = new Map(); const ramp = (M) => { const k = M.join(''); if (!RAMP.has(k)) RAMP.set(k, [mix(M[0], '#1a1238', 0.34), mix(M[0], M[1], 0.18), mix(M[1], M[0], 0.18), mix(M[1], M[2], 0.42), mix(M[2], '#ffe8c4', 0.22)]); return RAMP.get(k); };
+
 export class Grid {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill('.'); }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '.' : this.d[y * this.w + x]; }
   set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; }
+  /** 2배 도트의 테두리: 검은 선 대신 닿은 색을 어둡게 쓴다 */
+  dark(x, y, k) { let best = null, l = 999; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = this.get(x + a, y + b); if (c !== '.' && lum(c) < l) { l = lum(c); best = c; } } return best ? mix(best, '#120e22', k) : '#120e22'; }
   // 다른 그림을 얹되, 이미 그려진 부위와 맞닿는 가장자리에 어두운 선을 남긴다
   over(src, line = 'k') {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       if (src.get(x, y) !== '.' || this.get(x, y) === '.' || !line) continue;
-      if (src.get(x + 1, y) !== '.' || src.get(x - 1, y) !== '.' || src.get(x, y + 1) !== '.' || src.get(x, y - 1) !== '.') this.d[y * this.w + x] = line;
+      if (src.get(x + 1, y) !== '.' || src.get(x - 1, y) !== '.' || src.get(x, y + 1) !== '.' || src.get(x, y - 1) !== '.') this.d[y * this.w + x] = this.u ? mix(this.get(x, y), '#120e22', 0.5) : line;
     }
     for (let i = 0; i < this.d.length; i++) if (src.d[i] !== '.') this.d[i] = src.d[i];
   }
   outline(c = 'k') {
+    if (this.u) { const o = []; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (this.get(x, y) === '.' && (this.get(x + 1, y) !== '.' || this.get(x - 1, y) !== '.' || this.get(x, y + 1) !== '.' || this.get(x, y - 1) !== '.')) o.push([x, y, this.dark(x, y, 0.72)]); for (const [x, y, k] of o) this.set(x, y, k); return; }
     const s = this.d.slice(), at = (x, y) => (x < 0 || y < 0 || x >= this.w || y >= this.h ? '.' : s[y * this.w + x]);
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (at(x, y) === '.' && (at(x + 1, y) !== '.' || at(x - 1, y) !== '.' || at(x, y + 1) !== '.' || at(x, y - 1) !== '.')) this.d[y * this.w + x] = c;
   }
@@ -44,12 +54,20 @@ function limb(g, pts, mat) {
       const ex = x - x0 - dx * t, ey = y - y0 - dy * t, k = Math.hypot(ex, ey) / r;
       if (k < best) { best = k; nx = ex / r; ny = ey / r; }
     }
-    if (best <= 1) { const li = -nx * 0.62 - ny * 0.78; L.d[y * g.w + x] = li > 0.42 ? M[2] : li < -0.34 ? M[0] : M[1]; }
+    if (best <= 1) { const li = -nx * 0.62 - ny * 0.78; L.d[y * g.w + x] = g.u ? ramp(M)[li > 0.72 ? 4 : li > 0.36 ? 3 : li > -0.12 ? 2 : li > -0.52 ? 1 : 0] : li > 0.42 ? M[2] : li < -0.34 ? M[0] : M[1]; }
   }
   g.over(L);
 }
+/** 손으로 찍은 도트를 계단 없이 두 배로 (Scale2x) */
+function twice(rows) {
+  const at = (x, y) => rows[y]?.[x] ?? '.', out = [];
+  rows.forEach((r, y) => { let a = '', b = ''; [...r].forEach((e, x) => { const B = at(x, y - 1), D = at(x - 1, y), F = at(x + 1, y), H = at(x, y + 1), ok = B !== H && D !== F; a += (ok && D === B ? D : e) + (ok && B === F ? F : e); b += (ok && D === H ? D : e) + (ok && H === F ? F : e); }); out.push(a, b); }); return out;
+}
 function stamp(g, rows, x, y, line = 'k', flip = false) {
   const L = new Grid(g.w, g.h);
+  if (g.u) { // 둥근 머리에 맞춰 왼쪽 위는 밝게, 오른쪽 아래는 어둡게
+    const T = twice(rows), w = T[0].length, h = T.length; T.forEach((r, j) => [...r].forEach((c, i) => { if (c === '.') return; const li = -((i - w * 0.45) / w) * 0.9 - ((j - h * 0.42) / h) * 1.1, flat = 'kuUrR'.includes(c); L.set(x + i, y + j, flat ? PAL[c] : li > 0.42 ? mix(c, '#ffe8c4', 0.2) : li > 0.12 ? mix(c, '#ffe8c4', 0.07) : li < -0.42 ? mix(c, '#22143c', 0.34) : li < -0.12 ? mix(c, '#22143c', 0.15) : PAL[c]); })); g.over(L, line); return;
+  }
   rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') L.set(x + (flip ? r.length - 1 - i : i), y + j, c); }));
   g.over(L, line);
 }
@@ -257,10 +275,12 @@ export const POSES = {
 export const FW = 88, FH = 88, FOOT = 74;
 
 /** 한 프레임을 도트 격자로 굽는다. mirror: 상대(마주 보는 사람)는 라켓 손이 화면 왼쪽에 온다 */
-export function figure(key, pose, face = null) {
-  const [who, wearTop, band, rubber, hair] = key.split(':'), K = { ...LOOK[who], ...OUTFIT[wearTop] }, z = K.scale, cx = FW / 2, W = K.wide ?? 1;
-  const at = ([x, y], r) => [cx + x * z, FOOT + y * z, r * z];
-  const g = new Grid(FW, FH);
+export function figure(key, pose, face = null, u = 1) {
+  const [who, wearTop, band, rubber, hair] = key.split(':'), K = { ...LOOK[who], ...OUTFIT[wearTop] }, z = K.scale * u, cx = FW * u / 2, FT = FOOT * u, W = K.wide ?? 1;
+  const at = ([x, y], r) => [cx + x * z, FT + y * z, r * z];
+  const g = new Grid(FW * u, FH * u); g.u = u > 1; // 2배일 때 옷의 무늬는 2×2 로 찍는다
+  const dot = g.set.bind(g); if (g.u) g.set = (x, y, k) => { x = Math.round(x); y = Math.round(y); for (let i = 0; i < 4; i++) { const X = x + (i & 1), Y = y + (i >> 1), o = g.get(X, Y); if (o !== '.') dot(X, Y, i === 3 ? mix(k, '#22143c', 0.22) : k); } };
+  const D = (n) => n * u;
   const c = pose.chest, h = pose.hip, tilt = (c[0] - h[0]) * 0.25;
   const shR = [c[0] + pose.rs * W, c[1] - 1 + tilt], shL = [c[0] - pose.rs * W, c[1] - 1 - tilt];
   const leg = (kn, ft, side) => {
@@ -274,7 +294,7 @@ export function figure(key, pose, face = null) {
       const bx = [ha[0] + u[0] * 7.5, ha[1] + u[1] * 7.5];
       limb(g, [at(ha, 1.1), at([ha[0] + u[0] * 4, ha[1] + u[1] * 4], 1.1)], 'brown');
       limb(g, [at(bx, 5), at([bx[0] + u[0] * 1.6, bx[1] + u[1] * 1.6], 5)], rubber ? 'gold' : 'rubber');
-      const [px, py] = at(bx, 1).map(Math.round); g.set(px - 2, py - 2, rubber ? 'w' : 'q'); g.set(px - 1, py - 3, rubber ? 'w' : 'q');
+      const [px, py] = at(bx, 1).map(Math.round); g.set(px - D(2), py - D(2), rubber ? 'w' : 'q'); g.set(px - D(1), py - D(3), rubber ? 'w' : 'q');
     }
     limb(g, [at(el, 2.5), at(ha, 2.2)], K.skinLeg ? 'skin' : K.sleeve);
     limb(g, [at(sh, 3.6), at(el, 3)], K.sleeve);
@@ -287,18 +307,18 @@ export function figure(key, pose, face = null) {
   limb(g, [at([c[0], c[1] + 0.5], 7.6 * W), at([(c[0] + h[0]) / 2, (c[1] + h[1]) / 2], 7 * W), at([h[0], h[1] - 1.5], 6.6 * W)], K.top);
   // 옷 디테일
   const mid = at([c[0], c[1]], 1), dx = Math.round(mid[0]), dy = Math.round(mid[1]);
-  if (who === 'minku') { limb(g, [at([c[0] - 4, c[1] - 5], 3.1), at([c[0] + 4, c[1] - 5], 3.1)], K.top); for (let i = -3; i <= 3; i++) g.set(dx + i, dy + 4 + (Math.abs(i) === 3 ? 0 : 0), 'g'); }
-  if (who === 'sunja') { for (let i = -5; i < 13; i++) g.set(dx, dy + i, i % 3 ? 'P' : 'y'); g.set(dx - 4, dy + 1, 'q'); g.set(dx - 5, dy + 2, 'q'); g.set(dx - 4, dy + 2, 'y'); g.set(dx - 3, dy + 2, 'q'); g.set(dx - 4, dy + 3, 'q'); }
-  if (who === 'haneul') { for (let i = -5; i <= 5; i++) { g.set(dx + i, dy + 2, 'w'); g.set(dx + i, dy + 3, 'v'); } g.set(dx - 1, dy - 6, 's'); g.set(dx, dy - 6, 's'); g.set(dx + 1, dy - 6, 's'); g.set(dx, dy - 5, 's'); }
-  if (who === 'docheol') { for (let i = -7; i < 13; i++) g.set(dx, dy + i, i % 2 ? 'w' : 'l'); for (const e of [-5, 5]) for (let i = -3; i < 11; i++) g.set(dx + e, dy + i, 'w'); g.set(dx - 1, dy + 1, 'y'); g.set(dx - 1, dy + 2, 'O'); g.set(dx - 2, dy + 2, 'y'); }
-  if (who === 'yuna') { /* 라이벌은 뒤집혀 그려지므로 숫자 2를 거꾸로 찍는다 */ ['www', 'w..', 'www', '..w', 'www'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'w') g.set(dx - 1 + i, dy + j - 1, 'w'); })); for (let i = -4; i <= 4; i++) g.set(dx + i, dy + 7, 'P'); }
-  if (who === 'xeno') { for (let i = -6; i < 12; i++) { g.set(dx, dy + i, 'y'); if (i > -4) { g.set(dx - 5, dy + i, 'o'); g.set(dx + 5, dy + i, 'o'); } } for (let i = -5; i <= 5; i++) g.set(dx + i, dy + 11, 'k'); g.set(dx, dy + 11, 'y'); g.set(dx + 3, dy, 'y'); g.set(dx + 2, dy + 1, 'y'); g.set(dx + 3, dy + 1, 'O'); g.set(dx + 4, dy + 1, 'y'); g.set(dx + 3, dy + 2, 'y'); }
+  if (who === 'minku') { limb(g, [at([c[0] - 4, c[1] - 5], 3.1), at([c[0] + 4, c[1] - 5], 3.1)], K.top); for (let i = -3; i <= 3; i++) g.set(dx + D(0 + i), dy + D(0 + 4 + (Math.abs(i) === 3 ? 0 : 0)), 'g'); }
+  if (who === 'sunja') { for (let i = -5; i < 13; i++) g.set(dx, dy + D(0 + i), i % 3 ? 'P' : 'y'); g.set(dx + D(0 - 4), dy + D(0 + 1), 'q'); g.set(dx + D(0 - 5), dy + D(0 + 2), 'q'); g.set(dx + D(0 - 4), dy + D(0 + 2), 'y'); g.set(dx + D(0 - 3), dy + D(0 + 2), 'q'); g.set(dx + D(0 - 4), dy + D(0 + 3), 'q'); }
+  if (who === 'haneul') { for (let i = -5; i <= 5; i++) { g.set(dx + D(0 + i), dy + D(0 + 2), 'w'); g.set(dx + D(0 + i), dy + D(0 + 3), 'v'); } g.set(dx + D(0 - 1), dy + D(0 - 6), 's'); g.set(dx, dy + D(0 - 6), 's'); g.set(dx + D(0 + 1), dy + D(0 - 6), 's'); g.set(dx, dy + D(0 - 5), 's'); }
+  if (who === 'docheol') { for (let i = -7; i < 13; i++) g.set(dx, dy + D(0 + i), i % 2 ? 'w' : 'l'); for (const e of [-5, 5]) for (let i = -3; i < 11; i++) g.set(dx + D(0 + e), dy + D(0 + i), 'w'); g.set(dx + D(0 - 1), dy + D(0 + 1), 'y'); g.set(dx + D(0 - 1), dy + D(0 + 2), 'O'); g.set(dx + D(0 - 2), dy + D(0 + 2), 'y'); }
+  if (who === 'yuna') { /* 라이벌은 뒤집혀 그려지므로 숫자 2를 거꾸로 찍는다 */ ['www', 'w..', 'www', '..w', 'www'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'w') g.set(dx + D(0 - 1 + i), dy + D(0 + j - 1), 'w'); })); for (let i = -4; i <= 4; i++) g.set(dx + D(0 + i), dy + D(0 + 7), 'P'); }
+  if (who === 'xeno') { for (let i = -6; i < 12; i++) { g.set(dx, dy + D(0 + i), 'y'); if (i > -4) { g.set(dx + D(0 - 5), dy + D(0 + i), 'o'); g.set(dx + D(0 + 5), dy + D(0 + i), 'o'); } } for (let i = -5; i <= 5; i++) g.set(dx + D(0 + i), dy + D(0 + 11), 'k'); g.set(dx, dy + D(0 + 11), 'y'); g.set(dx + D(0 + 3), dy, 'y'); g.set(dx + D(0 + 2), dy + D(0 + 1), 'y'); g.set(dx + D(0 + 3), dy + D(0 + 1), 'O'); g.set(dx + D(0 + 4), dy + D(0 + 1), 'y'); g.set(dx + D(0 + 3), dy + D(0 + 2), 'y'); }
   if (!near) { arm(shR, pose.re, pose.rh, 1); arm(shL, pose.le, pose.lh, -1); }
-  const H = HEADS[who], hx = Math.round(cx + pose.head[0] * z - H[0].length / 2), hy = Math.round(FOOT + pose.head[1] * z - 8);
+  const H = HEADS[who], hx = Math.round(cx + pose.head[0] * z - H[0].length * u / 2), hy = Math.round(FT + pose.head[1] * z - D(8));
   const gold = { r: 'y', R: 'o', O: 'c' }, rows = H.map((r) => [...r].map((ch) => (band && gold[ch]) || (hair && HAIR[hair][HAIR_OF[who].indexOf(ch)]) || ch));
   for (const [x, y, t] of FACES[who]?.[face] ?? []) [...t].forEach((ch, i) => { rows[y][x + i] = ch; });
   stamp(g, rows.map((r) => r.join('')), hx, hy);
-  if (who === 'minku') { const s = pose.head[0] > 2 ? -1 : 1; [[0, 0], [1, 1], [2, 1], [3, 2], [1, 2], [2, 3], [2, 4]].forEach(([x, y], i) => g.set(hx + (s > 0 ? 16 : 0) + s * x, hy + 8 + y, i % 2 ? (band ? 'o' : 'R') : band ? 'y' : 'r')); }
+  if (who === 'minku') { const s = pose.head[0] > 2 ? -1 : 1; [[0, 0], [1, 1], [2, 1], [3, 2], [1, 2], [2, 3], [2, 4]].forEach(([x, y], i) => (g.u ? (x, y, k) => { for (let i = 0; i < 4; i++) dot(x + (i & 1), y + (i >> 1), k); } : dot)(hx + D((s > 0 ? 16 : 0) + s * x), hy + D(8 + y), i % 2 ? (band ? 'o' : 'R') : band ? 'y' : 'r')); }
   if (pose.ballHand) { const [bx, by] = at([pose.lh[0], pose.lh[1] - 4], 1); limb(g, [[bx, by, 1.8], [bx, by + 0.1, 1.8]], 'red'); g.set(bx, by, 'O'); }
   g.outline('k');
   return g;
