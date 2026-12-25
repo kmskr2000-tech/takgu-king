@@ -42,9 +42,27 @@ test('랠리가 늘어지지 않는다: 내 타구 평균 6번, 열에 아홉은
   const h = []; for (let i = 1; i <= N; i++) h.push(...playBot({ rival: 'sunja', ...MID, seed: i }).rallyHits);
   h.sort((a, b) => a - b); assert.ok(h.reduce((a, b) => a + b) / h.length <= 6); assert.ok(h[Math.floor(h.length * 0.9)] <= 8, `${h[Math.floor(h.length * 0.9)]}`);
 });
+const ALL = { useCut: true, useDrive: true };
+test('뒤의 세 라이벌: 배운 기술로 중간 실력이 해볼 만하고, 서툴면 지고, 정확하면 이긴다', () => {
+  for (const [rival, techs, lo, hi] of [['docheol', ['cut', 'drive'], 0.5, 0.85], ['yuna', ['cut', 'drive', 'jab'], 0.45, 0.8], ['xeno', ['cut', 'drive', 'jab', 'read'], 0.2, 0.55]]) {
+    const o = { rival, techs, ...ALL }, mid = series(N, { ...o, ...MID });
+    assert.ok(mid.win >= lo && mid.win <= hi, `${rival} ${mid.win}`); assert.ok(mid.reach, rival); assert.ok(mid.hits <= 6.5, `${rival} 랠리 ${mid.hits}`);
+    assert.ok(series(N, { ...o, sigma: 0.1, posErr: 10, slip: 0.3, react: 0.33 }).win <= 0.15, rival); assert.ok(series(N, { ...o, sigma: 0.045, posErr: 4, slip: 0.05 }).win >= 0.9, rival);
+  }
+});
+test('라이벌마다 규칙이 통한다: 몸쪽 비켜서기, 노트 읽기, 상성 잇기', () => {
+  const d = { rival: 'docheol', techs: ['cut', 'drive'], ...ALL, ...MID }, y = { rival: 'yuna', techs: ['cut', 'drive', 'jab'], ...ALL, ...MID };
+  assert.ok(series(N, d).win > series(N, { ...d, dodge: false }).win); assert.ok(series(N, { ...y, readBook: 1 }).win > series(N, { ...y, readBook: 0 }).win + 0.2);
+  assert.ok(series(N, { rival: 'xeno', ...MID }).win < 0.1);
+});
+test('마도철의 발 구르기는 다음 공과 늘 맞는다', () => {
+  const m = createMatch({ rival: 'docheol', first: 'opp', seed: 3 }); let n = 0, seen = 0;
+  while (!m.over && m.t < 60) { m.step({}); for (const e of m.drain()) { if (e.type === 'tap') n = e.n; if (e.type === 'oppHit') { assert.equal(n, { drive: 1, cut: 3 }[e.kind] ?? 2); n = 0; seen++; } } }
+  assert.ok(seen >= 7);
+});
 test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
 test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
-  for (const who of ['minku', 'sunja', 'haneul']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
+  for (const who of ['minku', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
     const g = figure(who, p); let low = 0;
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = g.get(x, y); assert.ok(c in PAL, c); if (c !== '.') { low = Math.max(low, y); assert.ok(x > 0 && x < FW - 1 && y > 0 && y < FH - 1, `${who} ${name} ${i} 잘림`); } }
     base ??= low; // 대기 첫 프레임의 발바닥이 기준
