@@ -1,4 +1,6 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
+import { board } from './ui.js?v=15';
+import { ART, person } from './art.js?v=15';
 import { FONT } from './font.js?v=15';
 import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=15';
 
@@ -33,6 +35,7 @@ export const HDS = { on: false, layer: null, cast: null };
 const TONE = { k: '#0b0c16', n: '#141828', N: '#1c2338', g: '#3a4562', G: '#5d6a88', r: '#a5302f', c: '#f0e6cf', b: '#3a2622' };
 /** 각진 판: 어두운 테두리, 위는 밝은 선, 아래는 두께 */
 export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k', depth = 2 } = {}) {
+  if (HDS.on && ART.on && (fill === 'n' || fill === 'N')) { board(q, Math.round(x), Math.round(y), Math.round(w), Math.round(h), 'dark', { depth: 1, plain: true }); return; }
   if (HDS.on) { // 얇은 금빛 테와 은은한 색 변화
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const f = TONE[fill] ?? col(fill), dark = 'knNgGbB'.includes(fill), F = (a, b, c, d, s, al = 1) => { q.globalAlpha = al; q.fillStyle = s; q.fillRect(a, b, c, d); };
     F(x + 1, y + 1.5, w - 1, h, '#05060c', 0.38); const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, mix(f, '#ffffff', dark ? 0.09 : 0.16)); g.addColorStop(0.5, f); g.addColorStop(1, mix(f, '#0b0818', dark ? 0.35 : fill === 'c' ? 0.1 : 0.32)); F(x + 0.5, y, w - 1, h, g, fill === 'n' || fill === 'N' ? 0.9 : 1); F(x, y + 0.5, w, h - 1, g, fill === 'n' || fill === 'N' ? 0.9 : 1);
@@ -45,6 +48,7 @@ export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k
 const bank = new Map();
 /** who/자세/프레임 → 캔버스. variant: null | 'ink'(실루엣) | 'white' */
 export function sprite(who, anim, f, face = null, variant = null) {
+  if (HDS.on && ART.on) return person(who, anim, f, variant);
   const u = HDS.on ? 2 : 1, key = `${u}${who}|${anim}|${f}|${face}|${variant}`; let c = bank.get(key);
   if (c) return c;
   const g = figure(who, POSES[anim][f], face, u); c = canvasOf(FW * u, FH * u); const q = c.getContext('2d');

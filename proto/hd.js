@@ -1,8 +1,10 @@
 // 입체 도트 화면(WebGL2): 도트 재질을 입힌 방에 등불을 켜고, 인물 층에 빛과 그림자를 얹고, 초점과 빛 번짐을 준다.
 // 방은 물체 몇 개라 화소마다 광선을 계산한다. 움직이지 않는 방은 한 번만 굽고, 매 장면에는 인물과 빛만 더한다.
+import { ART } from './art.js?v=15';
 import { canvasOf } from './gfx.js?v=15';
 import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=15';
 
+const WALL_END = '.4833'; // 그려 온 방에서 벽이 끝나는 높이
 const VS = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = vec2(a.x, 1.0 - a.y); gl_Position = vec4(a * 2.0 - 1.0, 0.0, 1.0); }`;
 const HEAD = `#version 300 es
@@ -39,6 +41,12 @@ void main(){
   c += al * em * .5;
   o = vec4(sqrt(clamp(c * .5, 0., 1.)), id);
 }`;
+// 그려 온 방(img/room.png). 벽과 바닥의 경계(uB)를 게임 자리에 맞추고, 벽은 위로 바닥은 아래로 늘려 화면을 채운다
+const PAINT = HEAD + `
+uniform sampler2D uImg; uniform float uB, uGain;
+void main(){ vec2 p = v * uRes, ts = vec2(textureSize(uImg, 0)); const float B = ${WALL_END}; float s = uRes.x / ts.x, wall = max(B * ts.y * s, uB), low = max((1. - B) * ts.y * s, uRes.y - uB);
+  vec2 uv = vec2(p.x / uRes.x, p.y < uB ? B * (1. - (uB - p.y) / wall) : B + (1. - B) * (p.y - uB) / low), t = uv * ts, i = floor(t), f = clamp((fract(t) - .5) * max(1., uGain * s) + .5, 0., 1.);
+  vec3 c = texture(uImg, (i + f) / ts).rgb; o = vec4(c * .74, p.y > uB && uv.x < .985 - .22 * smoothstep(.62, .48, uv.y) ? .5 : 0.); }`;
 const FOCUS = HEAD + `
 uniform sampler2D uT; uniform float uDw, uTable, uSoft; uniform vec2 uPx;
 void main(){ vec4 c = texture(uT, vec2(v.x, 1. - v.y)); float k = v.y * uRes.y - uO.y + 80., d = min(354. / max(k, 1.), uDw);
@@ -93,7 +101,7 @@ export class HD {
   constructor(cv) {
     const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
     this.cv = cv; const vs = this.sh(gl.VERTEX_SHADER, VS); this.p = {};
-    for (const [k, f] of Object.entries({ room: ROOM, focus: FOCUS, mix: MIX, down: DOWN, blur: BLUR, last: LAST })) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, this.sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(k + gl.getProgramInfoLog(p)); this.p[k] = { p, u: new Map() }; }
+    for (const [k, f] of Object.entries({ room: ROOM, paint: PAINT, focus: FOCUS, mix: MIX, down: DOWN, blur: BLUR, last: LAST })) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, this.sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(k + gl.getProgramInfoLog(p)); this.p[k] = { p, u: new Map() }; }
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.tex = new Map(); this.rooms = new Map(); this.figs = []; this.begin();
   }
@@ -119,6 +127,7 @@ export class HD {
   /** 방 하나를 굽는다 */
   room(kind, look) {
     const key = kind + look; let r = this.rooms.get(key); if (r) return r; const R = ROOMS[kind], t = this.target(this.cv.width, this.cv.height); r = this.target(this.cv.width, this.cv.height);
+    if (kind === 'room' && ART.on) { this.free(t); let i = this.tex.get('paint'); if (!i) { const gl = this.gl; i = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ART.img.room); this.param(gl.LINEAR); this.tex.set('paint', i); } this.pass('paint', r, { uImg: i }, { uB: this.oy + 142 + look, uGain: this.k }); this.rooms.set(key, r); return r; }
     this.pass('room', t, { uWall: this.image('w' + kind, () => wallTex(kind)), uFloor: this.image('f' + kind, () => floorTex(kind)) }, { uDw: R.dw, uTable: R.table ?? 1, uLook: look, uGloss: R.gloss, uTop: R.top, uAmb: R.amb, uL: R.L.map(([x, y, d]) => [x, y, d * 445]), uC: R.C });
     this.pass('focus', r, { uT: t.t }, { uDw: R.dw, uTable: R.table ?? 1, uSoft: kind === 'room' || kind === 'brick' ? 0.35 : kind === 'hall' ? 0.9 : 1.25 }); this.free(t);
     if (look && this.last) { this.free(this.rooms.get(this.last)); this.rooms.delete(this.last); } if (look) this.last = key; else if (kind !== 'room') for (const [k2, v] of this.rooms) if (k2 !== 'room0' && k2 !== this.last) { this.free(v); this.rooms.delete(k2); } this.rooms.set(key, r); return r;
