@@ -104,3 +104,29 @@ test('리그: 고르는 눈과 손이 둘 다 우승을 가른다', () => {
   const rate = (pick, win) => Array.from({ length: 800 }, (_, i) => season(i + 1, pick, win)).filter((L) => L.done === 1).length / 800;
   const a = rate(best, MY), b = rate(blind, MY), c = rate(best, FINE); assert.ok(a >= 0.2 && a <= 0.55, `중간 ${a}`); assert.ok(a >= b + 0.1, `무작위 ${b}`); assert.ok(c >= a + 0.15, `숙련 ${c}`); console.log('리그 우승률', a, b, c);
 });
+
+// ── 흐름 ─────────────────────────────────────────────
+import * as FLOW from '../proto/flow.js';
+const S = (o = {}) => ({ ...FLOW.fresh(), ...o }), WON = (n) => Object.fromEntries(FLOW.LADDER.slice(0, n).map((r) => [r, 1])), T4 = ['cut', 'drive', 'jab', 'read'];
+test('다음 할 일은 언제나 하나이고 이야기 순서를 따른다', () => {
+  const L = LG.newSeason(1), tied = LG.newSeason(1); LG.beginTie(tied); const late = { tut: true, tech: T4, wins: WON(5) };
+  for (const [s, label, go] of [
+    [S(), '벽 앞에 선다', ['intro']], [S({ seen: ['intro'] }), '벽 앞에 선다', ['drill', 'tutorial']],
+    [S({ tut: true }), '오순자와 붙는다', ['match', 'sunja']], [S({ tut: true, losses: { sunja: 1 } }), '…다시. 오순자', ['match', 'sunja']],
+    [S({ tut: true, losses: { sunja: 2 }, note: { cut: 5 } }), '커트 베끼기', ['drill', 'cut']], [S({ tut: true, wins: WON(1), tech: ['cut'], note: { cut: 5 } }), '차하늘과 붙는다', ['match', 'haneul']],
+    [S(late), '첫째 밤', ['night']], [S({ ...late, night: { i: 2 } }), '밤 잇기', ['night']], [S({ ...late, hung: ['sunja'] }), '왕 자리에 선다', ['king']],
+    [S({ ...late, hung: ['sunja'], king: 2 }), '리그에 나간다', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: L }), '다음: 은하수 탁구교실', ['league']],
+    [S({ ...late, hung: ['sunja'], king: 2, league: { ...L, week: 4, done: 2 } }), '다음 시즌', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: tied, night: { i: 1 } }), '리그 잇기', ['league']],
+  ]) { const t = FLOW.nextTask(s); assert.deepEqual([t.label, t.go], [label, go]); }
+});
+test('장면은 한 번에 하나, 새 사람이 먼저다', () => {
+  const s = S({ tut: true, seen: ['intro', 'haneul'], wins: WON(2), note: { drive: 2 } }); assert.equal(FLOW.pendingScene(s).id, 'docheol'); assert.ok(FLOW.mustSee(s));
+  s.seen.push('docheol'); assert.equal(FLOW.pendingScene(s).id, 'note'); assert.ok(!FLOW.mustSee(s)); s.seen.push('note'); assert.equal(FLOW.pendingScene(s), null);
+});
+test('리그는 왕 자리에서 차하늘을 돌려보내면 열린다', () => { assert.ok(!FLOW.leagueOpen(S({ hung: ['sunja'], king: 1 }))); assert.ok(FLOW.leagueOpen(S({ hung: ['sunja'], king: 2 }))); assert.ok(!FLOW.leagueOpen(S({ king: 5 }))); });
+test('흐름이 생기기 전 저장: 장면이 쏟아지지 않고 기록은 그대로', () => {
+  const raw = { tut: true, ctl: 4, wins: WON(5), losses: { sunja: 3 }, tech: T4, note: { cut: 5 }, hung: ['sunja'], king: 4, balls: ['wall'], marks: 9 }, s = FLOW.load(raw);
+  assert.equal(FLOW.pendingScene(s).id, 'moved'); s.seen.push('moved'); assert.equal(FLOW.pendingScene(s), null); for (const k of ['wins', 'losses', 'tech', 'note', 'hung', 'king', 'balls', 'marks']) assert.deepEqual(s[k], raw[k]);
+  const again = FLOW.load(JSON.parse(JSON.stringify(s))); assert.deepEqual(again, s); assert.equal(FLOW.load(null).tut, false); assert.equal(FLOW.load({ ...raw, ctl: 3 }).tut, false);
+});
+test('인트로는 30초 이하, 대사 한 줄은 16자 이하', () => { assert.ok(FLOW.INTRO.reduce((a, c) => a + c.len, 0) <= 30); for (const c of [...FLOW.INTRO, ...FLOW.SCENES]) for (const l of c.say) assert.ok(l.length <= 16, l); });

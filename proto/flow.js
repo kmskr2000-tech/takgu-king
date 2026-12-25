@@ -1,0 +1,65 @@
+// 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
+import { RIVALS } from './sim.js?v=10';
+import { foeOf, TEAMS } from './league.js?v=10';
+
+export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
+export const NEED = 5; // 같은 기술에 이만큼 당하면 베낄 수 있다
+export const TECH_NAME = { cut: '커트', drive: '드라이브', jab: '찌르기', read: '읽기' };
+
+export const fresh = () => ({ tut: false, marks: 0, note: {}, tech: [], wins: {}, losses: {}, best: 0, hung: [], night: null, nlog: null, racket: 'minku', king: 0, balls: [], wear: {}, league: null, flags: 0, ctl: 4, seen: [], used: [], moved: 0, opt: { snd: true, vib: true } });
+
+export const isOpen = (s, r) => { const i = LADDER.indexOf(r); return i === 0 || !!s.wins[LADDER[i - 1]]; };
+export const nightOpen = (s) => !!s.wins.xeno;
+export const kingOpen = (s) => s.hung.length > 0;
+/** 리그: 오순자와 차하늘이 있어야 한다. 둘째 밤이 생기기 전까지는 왕 자리에서 차하늘을 한 번 돌려보내면 팀에 든다 */
+export const leagueOpen = (s) => s.hung.includes('sunja') && (s.hung.includes('haneul') || s.king >= 2);
+/** 문에 서 있는 사람: 만났지만 아직 못 이긴 첫 사람 */
+export const atDoor = (s) => (s.wins.sunja ? LADDER.find((r) => !s.wins[r]) ?? null : null);
+const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
+export const withJosa = (w, a, b) => w + josa(w, a, b);
+
+/** 지금 할 일 하나. 탁구장의 큰 버튼, 시작 화면의 작은 글자, 경기 끝 화면이 같이 쓴다. go = [종류, 인자] */
+export function nextTask(s) {
+  if (!s.tut) return { label: '벽 앞에 선다', go: s.seen.includes('intro') ? ['drill', 'tutorial'] : ['intro'] };
+  if (s.league?.tie) return { label: '리그 잇기', go: ['league'] };
+  if (s.night) return { label: '밤 잇기', go: ['night'] };
+  const t = Object.keys(TECH_NAME).find((k) => (s.note[k] ?? 0) >= NEED && !s.tech.includes(k)); if (t) return { label: `${TECH_NAME[t]} 베끼기`, go: ['drill', t] };
+  const r = LADDER.find((k) => isOpen(s, k) && !s.wins[k]); if (r) return { label: s.losses[r] ? `…다시. ${RIVALS[r].name}` : `${withJosa(RIVALS[r].name, '과', '와')} 붙는다`, go: ['match', r] };
+  if (!s.hung.includes('sunja')) return { label: '첫째 밤', go: ['night'] };
+  if (!leagueOpen(s)) return { label: '왕 자리에 선다', go: ['king'] };
+  if (!s.league) return { label: '리그에 나간다', go: ['league'] };
+  return { label: s.league.done ? '다음 시즌' : `다음: ${TEAMS[foeOf(s.league)].name}`, go: ['league'] };
+}
+
+// 탁구장에 돌아오면 나오는 장면. 한 번에 하나, 위에서부터. must 는 이 장면을 봐야 다음 판이 말이 되는 것
+export const SCENES = [
+  { id: 'haneul', who: 'haneul', must: true, when: (s) => s.wins.sunja, say: ['아저씨, 몇 살이에요?'] },
+  { id: 'docheol', who: 'docheol', must: true, when: (s) => s.wins.haneul, say: ['커피 한 잔 해요.'] },
+  { id: 'yuna', who: 'yuna', must: true, when: (s) => s.wins.docheol, say: ['리턴 성공률 91%.'] },
+  { id: 'xeno', who: 'xeno', must: true, when: (s) => s.wins.yuna, say: ['나도 벽이랑 쳤어요.'] },
+  { id: 'night', who: 'sunja', must: true, when: (s) => s.wins.xeno, say: ['밤에 다시 와.', '이번엔 진심이야.'] },
+  { id: 'king', who: 'sunja', must: true, when: (s) => s.hung.includes('sunja'), say: ['이긴 사람이', '남는 거야.'] },
+  { id: 'league', who: 'haneul', must: true, when: leagueOpen, say: ['분해서 못 가요.', '팀 할래요.'] },
+  { id: 'ending', who: null, must: true, when: (s) => !!s.league && (s.league.done > 0 || s.league.no > 1), say: [] },
+  { id: 'note', who: 'sunja', when: (s) => s.wins.sunja && Object.values(s.note).some((n) => n > 0), say: ['당한 건 적어 둬.'] },
+  { id: 'shelf', who: 'sunja', when: (s) => s.balls.length > 0, say: ['공은 저기 올려 둬.'] },
+  { id: 'moved', who: 'sunja', when: (s) => s.moved === 1, say: ['자리 좀 바꿨다.'] },
+];
+export const pendingScene = (s) => SCENES.find((c) => !s.seen.includes(c.id) && c.when(s)) ?? null;
+export const mustSee = (s) => !!pendingScene(s)?.must;
+export const INTRO = [ // 초, 말하는 사람, 대사
+  { len: 6, who: null, say: ['십 년. 벽하고만.'] }, { len: 6, who: 'sunja', say: ['벽이 불쌍하다, 얘.'] },
+  { len: 7, who: 'sunja', say: ['못은 여섯 갠데', '라켓은 하나네.'] }, { len: 5, who: 'sunja', say: ['사람이랑 쳐 봐.', '…네.'] },
+];
+
+// 탁구장의 물건: 열린 뒤에만 누를 수 있다
+export const THINGS = {
+  wall: (s) => s.tut && !!s.wins.sunja, door: (s) => !!s.wins.sunja, note: (s) => s.seen.includes('note'), night: nightOpen, shelf: (s) => s.balls.length > 0, king: kingOpen, league: leagueOpen,
+};
+/** 저장을 읽어 빈칸을 채운다. 흐름이 생기기 전의 저장은 이미 본 장면으로 쳐서 한꺼번에 쏟아지지 않게 한다 */
+export function load(raw, base = {}) {
+  const old = raw && !raw.seen && (raw.tut || Object.keys(raw.wins ?? {}).length), s = Object.assign(fresh(), base, raw ?? {});
+  if (raw && raw.ctl !== 4) { s.tut = false; s.ctl = 4; } // 조작이 바뀌면 연습부터 다시 보여준다. 기술·승패 기록은 그대로 둔다
+  if (old) { s.seen = ['intro', ...SCENES.filter((c) => c.when(s)).map((c) => c.id)]; s.used = Object.keys(THINGS).filter((k) => THINGS[k](s)); s.moved = s.wins.sunja ? 1 : 0; }
+  return s;
+}

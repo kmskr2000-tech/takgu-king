@@ -1,5 +1,5 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, rngOf, DT } from './sim.js?v=9';
+import { createMatch, KING, kingMatch, rngOf, DT } from './sim.js?v=10';
 
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null }) {
   const m = createMatch({ rival, seed, techs, tune, base, to, cap, score });
