@@ -1,9 +1,9 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, LANES, REACH, RIVALS, SHOTS, STOP_BEFORE } from './sim.js?v=4';
-import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=4';
-import { bakeHall, drawNet, project } from './scene.js?v=4';
-import { POSES } from './sprites.js?v=4';
-import { sfx, unlock } from './audio.js?v=4';
+import { COUNTER, createMatch, DT, LANES, REACH, RIVALS, SHOTS, STOP_BEFORE } from './sim.js?v=5';
+import { canvasOf, col, drawFigure, panel, rect, text, textW } from './gfx.js?v=5';
+import { bakeHall, drawNet, project } from './scene.js?v=5';
+import { POSES } from './sprites.js?v=5';
+import { sfx, unlock } from './audio.js?v=5';
 
 const cv = document.getElementById('c'), q = cv.getContext('2d');
 let W = 180, H = 320, S = 2, ox = 90, oy = 0, hall = null, brick = null, alley = null;
