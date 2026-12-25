@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kingRun, playBot, series } from '../proto/bot.js';
 import { createMatch, LANES, matchOf } from '../proto/sim.js';
-import { kingMatch, RIVALS, SERIOUS } from '../proto/sim.js';
+import { kingMatch, NIGHTS, RIVALS, SERIOUS, stageOf } from '../proto/sim.js';
+import { nightRun } from '../proto/bot.js';
 import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
 import * as LG from '../proto/league.js';
 
@@ -116,7 +117,7 @@ test('다음 할 일은 언제나 하나이고 이야기 순서를 따른다', (
     [S({ tut: true, losses: { sunja: 2 }, note: { cut: 5 } }), '커트 베끼기', ['drill', 'cut']], [S({ tut: true, wins: WON(1), tech: ['cut'], note: { cut: 5 } }), '차하늘과 붙는다', ['match', 'haneul']],
     [S(late), '첫째 밤', ['night']], [S({ ...late, night: { i: 2 } }), '밤 잇기', ['night']], [S({ ...late, hung: ['sunja'] }), '왕 자리에 선다', ['king']],
     [S({ ...late, hung: ['sunja'], king: 2 }), '리그에 나간다', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: L }), '다음: 은하수 탁구교실', ['league']],
-    [S({ ...late, hung: ['sunja'], king: 2, league: { ...L, week: 4, done: 2 } }), '다음 시즌', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: tied, night: { i: 1 } }), '리그 잇기', ['league']],
+    [S({ ...late, hung: ['sunja'], king: 2, league: { ...L, week: 4, done: 2 } }), '둘째 밤', ['night']], [S({ ...late, hung: FLOW.LADDER, king: 2, league: { ...L, week: 4, done: 2 } }), '다음 시즌', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: tied, night: { i: 1 } }), '리그 잇기', ['league']],
   ]) { const t = FLOW.nextTask(s); assert.deepEqual([t.label, t.go], [label, go]); }
 });
 test('장면은 한 번에 하나, 새 사람이 먼저다', () => {
@@ -133,4 +134,15 @@ test('인트로는 30초 이하, 대사 한 줄은 16자 이하', () => { assert
 test('기술 노트: 잘 받아내서 차고, 진 점수로는 차지 않는다', () => {
   const sig = { sunja: ['cut', 0], haneul: ['drive', 0], docheol: ['jab', 1], yuna: ['read', 1] };
   for (const [rival, [tag, g]] of Object.entries(sig)) { let n = 0; for (let seed = 1; seed <= 30; seed++) playBot({ rival, seed, sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28, onEvents: (es) => es.forEach((e) => { if (e.type === 'hit' && e.tag === tag && e.grade <= g) n++; }) }); assert.ok(n / 30 >= 1, `${rival} ${n / 30}`); }
+});
+
+test('밤 다섯 개: 넘길 때마다 한 사람이 라켓을 걸고, 뒤로 갈수록 어렵다', () => {
+  assert.deepEqual(NIGHTS.map((n) => n.guest), FLOW.LADDER); FLOW.LADDER.forEach((r, i) => { assert.equal(stageOf(FLOW.LADDER.slice(0, i)), i); assert.ok(NIGHTS[i].serious.includes(r)); }); assert.equal(stageOf(FLOW.LADDER), 4);
+  const o = { sigma: 0.06, posErr: 8, slip: 0.15, react: 0.28, useCut: true, useDrive: true, techs: T4, ease: 1.08 }, rate = (stage, p = {}) => { let w = 0; for (let s = 1; s <= 40; s++) w += nightRun(s, { ...o, ...p, stage }).win; return w / 40; };
+  const a = rate(2, { sigma: 0.075 }), b = rate(4), c = rate(4, { sigma: 0.045 }); assert.ok(a < 0.85, `중간 셋째 ${a}`); assert.ok(b > 0.1 && b < 0.75, `숙련 다섯째 ${b}`); assert.ok(c >= 0.7, `정밀 다섯째 ${c}`); assert.ok(rate(4, { sigma: 0.09 }) <= 0.05);
+});
+test('진심 제노는 한 공 앞의 공을 돌려준다', () => {
+  const m = createMatch({ rival: 'xeno', tune: SERIOUS.xeno, seed: 2, techs: T4 }), sent = []; let last = null;
+  for (let i = 0; i < 4000 && sent.length < 5 && !m.over; i++) { const inp = { held: true }; if (m.phase === 'myServe') { if (m.toss >= 0.55) { inp.held = false; inp.release = 'wall'; inp.lane = 1; } } else if (m.phase === 'in') { if (m.ball !== last) { last = m.ball; if (m.prev && m.ball.kind !== 'chance') assert.equal(m.ball.kind, m.prev.shot === 'wall' ? 'push' : m.prev.shot); } inp.target = m.ball.x1; if (m.ball.t >= m.ball.T) { inp.held = false; inp.release = sent.length % 2 ? 'cut' : 'wall'; sent.push(inp.release); inp.lane = sent.length % 3; } } m.step(inp); }
+  assert.ok(sent.length >= 3);
 });

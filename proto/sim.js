@@ -77,9 +77,24 @@ export const SERIOUS = {
     title: '코치 오여사', poise: 120, seq: ['cut', 'drive', 'cut', 'push', 'drive', 'cut', 'cut', 'drive'],
     balls: { cut: { T: 1.03, wide: 32 }, push: { T: 0.83, wide: 36 }, drive: { T: 0.74, wide: 38 } },
   },
+  haneul: { // 느린 흰 공을 섞는다. 박자로 떼면 헛친다
+    title: '완급 하늘', poise: 90, regen: 6, seq: ['drive', 'slow', 'drive', 'push', 'drive', 'slow', 'drive'],
+    balls: { drive: { T: 0.58, wide: 44 }, push: { T: 0.80, wide: 30 }, slow: { T: 1.15, wide: 34 } },
+  },
+  docheol: { title: '변박 메트로놈', poise: 120, noTap: true }, // 발을 구르지 않는다. 색은 튄 뒤에만 보인다
+  yuna: { title: '비공개 데이터', poise: 160, regen: 10, histN: 3 }, // 노트를 보여 주지 않고, 최근 세 공으로 짚는다
+  xeno: { title: '한 박자 뒤의 거울', poise: 8, lag: true }, // 방금 공이 아니라 그 앞 공을 돌려준다
 };
 // 밤: 다섯 명 연속, 공이 목숨
-export const NIGHTS = [{ name: '첫째 밤', serious: ['sunja'], balls: 3, guest: 'sunja' }];
+export const NIGHTS = [
+  { name: '첫째 밤', serious: ['sunja'], balls: 3, guest: 'sunja' },
+  { name: '둘째 밤', serious: ['sunja', 'haneul'], balls: 3, guest: 'haneul' },
+  { name: '셋째 밤', serious: ['sunja', 'haneul', 'docheol'], balls: 2, guest: 'docheol' },
+  { name: '넷째 밤', serious: ['sunja', 'haneul', 'docheol', 'yuna'], balls: 2, guest: 'yuna' },
+  { name: '다섯째 밤', serious: ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'], balls: 1, guest: 'xeno' },
+];
+/** 다음에 넘을 밤: 아직 라켓을 걸지 않은 첫 사람의 밤. 다 걸렸으면 다섯째 밤 */
+export const stageOf = (hung) => { const i = NIGHTS.findIndex((n) => !hung.includes(n.guest)); return i < 0 ? NIGHTS.length - 1 : i; };
 
 // 왕 자리(무한모드): 다섯 명이 돌아가며 도전한다. 바퀴마다 상대가 앞선 채 시작하고 공이 빨라진다
 export const KING = { order: ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'], balls: 3, to: 3, lead: 2, rate: 0.95, floor: 0.8 };
@@ -101,7 +116,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
-    next: null, taps: 0, hist: [], last: null, soft: false, mine: [],
+    next: null, taps: 0, hist: [], last: null, prev: null, soft: false, mine: [],
   };
   if (score) { s.score = { me: score[0], opp: score[1] }; s.points = score[0] + score[1]; }
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
@@ -121,7 +136,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     s.server = Math.floor(s.points / 2) % 2 === 0 ? first : (first === 'me' ? 'opp' : 'me');
     s.shots = 0; s.myHits = 0; s.accelFrom = 0; s.slow = 1; s.poise = R.poise; s.chance = false; s.ball = null; s.toss = 0;
     s.oppTo = 50; s.phase = R.wall || s.server === 'opp' ? 'oppServe' : 'myServe'; s.timer = s.phase === 'oppServe' ? 0.75 : 5;
-    s.next = null; s.last = null; s.mine = []; s.soft = false; s.taps = 0; if (s.phase === 'oppServe') plan();
+    s.next = null; s.last = null; s.prev = null; s.mine = []; s.soft = false; s.taps = 0; if (s.phase === 'oppServe') plan();
     emit('ready', { server: s.server });
   }
 
@@ -133,14 +148,16 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     s.next = { kind, x: 50 + s.side * R.balls[kind].wide * (0.55 + 0.45 * rnd()), taps: { drive: 1, cut: 3 }[kind] ?? 2 };
     s.taps = 0;
   }
-  const tap = (t) => { if (R.rule === 'tempo' && s.next && s.taps < s.next.taps && t >= 0.06 + s.taps * 0.14) { s.taps += 1; emit('tap', { n: s.taps }); } };
+  const tap = (t) => { if (R.rule === 'tempo' && !R.noTap && s.next && s.taps < s.next.taps && t >= 0.06 + s.taps * 0.14) { s.taps += 1; emit('tap', { n: s.taps }); } };
   /** 후보가 짚은 방향: 최근 다섯 공에서 가장 잦은 쪽, 같으면 나중에 친 쪽. 기록이 없으면 가운데 */
   s.predict = () => { const n = [0, 0, 0]; for (const l of s.hist) n[l] += 1; const top = Math.max(...n); return top ? s.hist.findLast((l) => n[l] === top) : 1; };
 
+  /** 거울이 돌려줄 내 공. 진심이면 한 공 앞의 것 */
+  const echo = () => (R.lag && s.prev ? s.prev : s.last);
   /** '읽기' 기술이 보여 주는 다음 공 자리. 내 공이 나쁘면(강타·역습·몸쪽) 읽을 수 없다 */
   s.peek = () => {
     const b = s.ball; if (s.phase !== 'out' || !s.next || b.read || b.grade === 2 || s.next.kind === 'jam') return null;
-    return R.rule === 'mirror' && s.last.lane !== 1 ? 50 + (s.last.lane - 1) * R.balls[s.last.shot === 'wall' ? 'push' : s.last.shot].wide : s.next.x;
+    const e = echo(); return R.rule === 'mirror' && e.lane !== 1 ? 50 + (e.lane - 1) * R.balls[e.shot === 'wall' ? 'push' : e.shot].wide : s.next.x;
   };
 
   // 상대가 친다. x 는 타구선에서의 공 위치
@@ -150,8 +167,8 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     if (s.chance) { kind = tag = 'chance'; T = 1.2; x = 50 + (s.oppX - 50) * 0.3; } else if (kill || read) {
       kind = 'kill'; tag = read ? 'read' : R.sig; T = R.balls[R.sig].T * (read ? 0.95 : 0.8) * (H.has('riposte') ? 0.9 : 1); x = s.heroX > 50 ? 12 : 88;
     } else if (kind === 'jam') { tag = 'jab'; x = clamp(s.heroX, 14, 86); } else if (R.rule === 'mirror' && s.last) {
-      kind = tag = s.last.shot === 'wall' ? 'push' : s.last.shot; T = R.balls[kind].T;
-      if (s.last.lane !== 1) x = 50 + (s.last.lane - 1) * R.balls[kind].wide;
+      const e = echo(); kind = tag = e.shot === 'wall' ? 'push' : e.shot; T = R.balls[kind].T;
+      if (e.lane !== 1) x = 50 + (e.lane - 1) * R.balls[kind].wide;
     }
     const veil = R.rule === 'tempo' && (kind === 'cut' || kind === 'drive');
     if (R.rule === 'mirror' && !s.chance) T *= 0.965 ** (R.poise - s.poise);
@@ -175,11 +192,11 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     s.ball = { from: 'me', kind: shot, grade: gi, floated, x0, x1: land, t: 0, T, bounced: false };
     if (H.has('beat') && s.last) s.ball.alt = s.last.shot !== shot;
     if (H.has('feint')) { const [a, b] = s.mine.slice(-2); s.mine.push(s.lane); if (b != null && a === b) { if (s.lane === a) s.ball.read = true; else s.ball.feint = true; } }
-    s.oppTo = land; s.phase = 'out'; s.last = { shot, lane: s.lane };
+    s.oppTo = land; s.phase = 'out'; s.prev = s.last; s.last = { shot, lane: s.lane };
     if (!R.wall || s.techs.has('read')) plan();
     if (R.rule === 'data' && x0 != null && s.ball && s.shots > 1) {
       const p = s.predict(), off = shot === 'wall' && s.streak >= 5; // 벽 연속 5부터는 노트에 없는 공
-      s.hist.push(s.lane); if (s.hist.length > 5) s.hist.shift();
+      s.hist.push(s.lane); if (s.hist.length > (R.histN ?? 5)) s.hist.shift();
       if (!off) { s.ball.lure = LANES[p]; s.ball.read ||= p === s.lane; s.ball.dist = Math.abs(land - LANES[p]); }
       emit('guess', { lane: p, hit: s.ball.read, off });
     }

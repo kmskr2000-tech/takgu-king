@@ -50,9 +50,9 @@ export function kingRun(seed, o, hung = ['sunja']) {
 
 /** 밤 한 번. pick(세 장, 노트) 이 고른 수를 적는다(null 이면 안 적는다) */
 export function nightRun(seed, o, pick = () => null) {
-  let balls = NIGHTS[0].balls, i = 0, t = 0, hits = 0, n = 0; const st = { hands: [], gone: [], seen: [] };
+  const stage = o.stage ?? 0; let balls = NIGHTS[stage].balls, i = 0, t = 0, hits = 0, n = 0; const st = { hands: [], gone: [], seen: [] };
   for (let k = 0; balls > 0 && i < LADDER.length; k++) {
-    const rival = LADDER[i], m = playBot({ ...o, rival, hands: st.hands, tune: nightTune(0, rival, st.hands), seed: seed * 100 + k }); t += m.t; for (const x of m.rallyHits) { hits += x; n++; }
+    const rival = LADDER[i], m = playBot({ ...o, rival, hands: st.hands, tune: nightTune(stage, rival, st.hands), seed: seed * 100 + k }); t += m.t; for (const x of m.rallyHits) { hits += x; n++; }
     if (m.winner !== 'me') { balls--; continue; } if (++i >= LADDER.length) break;
     const ids = deal(seed, i, rival, st), id = pick(ids, st.hands, seed * 31 + i); st.seen = ids; if (id) { if (st.hands.length >= SLOTS) st.gone.push(st.hands.shift()); st.hands.push(id); }
   }
