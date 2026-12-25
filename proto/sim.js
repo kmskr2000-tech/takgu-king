@@ -2,9 +2,17 @@
 // 득점 판정에는 난수가 없다. 난수(시드 고정)는 상대가 고르는 공의 순서에만 쓴다.
 export const DT = 1 / 120;
 export const HERO_SPEED = 220;
-export const REACH = 12;
+export const REACH = 18;
 export const STOP_BEFORE = 0.30; // 공이 이보다 멀면 떼도 스윙하지 않는다
-export const AIM = 44;
+export const LANE = 6; // 공이 몸 가운데에서 이만큼 벗어나면 그쪽 구석으로 간다
+export const LANES = [14, 50, 86];
+/** 공을 민구의 왼쪽·가운데·오른쪽 어디에 두었는가 → 0·1·2. d = 공x − 민구x */
+export const laneOf = (d) => (d < -LANE ? 0 : d > LANE ? 2 : 1);
+
+// 상성: 커트 공에는 드라이브, 드라이브 공에는 커트가 강하다. 같은 기술끼리는 먹히지 않는다. 벽 리턴은 늘 보통.
+export const MATCH = { strong: { win: 1.2, dmg: 1.5 }, even: { win: 1, dmg: 1 }, weak: { win: 0.85, dmg: 0.6 } };
+export const COUNTER = { cut: 'drive', drive: 'cut', kill: 'cut' };
+export const matchOf = (shot, kind) => (shot === 'wall' || !COUNTER[kind] ? 'even' : COUNTER[kind] === shot ? 'strong' : 'weak');
 
 export const SHOTS = {
   wall: { win: [0.045, 0.10, 0.14], dmg: [14, 7, 0], fly: [0.60, 0.72, 1.0] },
@@ -111,21 +119,23 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     const b = s.ball, off = b.t - b.T, S = SHOTS[shot];
     if (off < -STOP_BEFORE) { emit('stop'); return; }
     const d = b.x1 - s.heroX, late = Math.abs(off);
+    const mu = matchOf(shot, b.kind);
     const wk = clamp(b.T / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
-    const gi = S.win.findIndex((w) => late <= w * wk + 1e-9);
+    const gi = S.win.findIndex((w) => late <= w * wk * MATCH[mu].win + 1e-9);
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
     if (s.chance && gi <= 1) {
       emit('hit', { shot, grade: gi, off, finish: true, x: b.x1 });
-      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: 50 + (d / REACH) * AIM, t: 0, T: 0.34, bounced: false };
+      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: LANES[laneOf(d)], t: 0, T: 0.34, bounced: false };
       s.shots += 1; s.myHits += 1; s.phase = 'finish'; return;
     }
     if (s.chance) { s.chance = false; s.poise = R.poise * 0.4; }
-    const land = 50 + (d / REACH) * AIM;
+    const land = LANES[laneOf(d)];
     s.streak = gi === 0 ? s.streak + 1 : 0; s.best = Math.max(s.best, s.streak);
-    if (shot === 'cut') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
-    emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land });
+    if (shot === 'cut' && mu !== 'weak') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
+    emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu });
     heroShot(shot, gi, land, b.x1, b.floated && shot !== 'cut');
+    s.ball.mu = mu;
   }
 
   // 내 공이 상대에게 닿았다
@@ -135,7 +145,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     s.oppX = clamp(b.x1, 6, 94);
     if (R.wall) return oppShot();
     if (b.grade === 2) return oppShot({ kill: true });
-    const dmg = SHOTS[b.kind]?.dmg[b.grade] ?? 0;
+    const dmg = (SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
     s.poise = Math.max(0, s.poise - dmg * k);
     emit('poise', { v: s.poise, dmg: dmg * k });
