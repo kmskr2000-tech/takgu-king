@@ -1,8 +1,8 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, rngOf, DT } from './sim.js?v=7';
+import { createMatch, KING, kingMatch, rngOf, DT } from './sim.js?v=8';
 
-export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900 }) {
-  const m = createMatch({ rival, seed, techs, tune, base });
+export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null }) {
+  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score });
   const r = rngOf(seed * 7919 + 13);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
   let plan = null, lastBall = null, need = [];
@@ -24,7 +24,7 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
         if (m.ball.t >= plan.at) { inp.held = false; inp.release = plan.shot; }
       } else { inp.held = true; inp.target = m.phase === 'out' ? 50 : m.heroX; }
     }
-    m.step(inp);
+    m.step(inp); if (onEvents) onEvents(m.drain());
   }
   m.reachable = need.every(Boolean);
   return m;
@@ -33,4 +33,10 @@ export function series(n, o) {
   let w = 0, t = 0, h = 0, k = 0, reach = true;
   for (let i = 1; i <= n; i++) { const m = playBot({ ...o, seed: i }); if (m.winner === 'me') w++; t += m.t; for (const x of m.rallyHits) { h += x; k++; } reach &&= m.reachable; }
   return { win: w / n, time: t / n, hits: h / k, reach };
+}
+/** 왕 자리 한 번. 돌려보낸 사람 수와 걸린 시간(경기 사이 4초 포함) */
+export function kingRun(seed, o, hung = ['sunja']) {
+  let balls = KING.balls, n = 0, t = 0, i = 0, reach = true;
+  for (; balls > 0 && i < 80; i++) { const m = playBot({ ...o, ...kingMatch(i, hung), seed: seed * 100 + i }); t += m.t + 4; reach &&= m.reachable; if (m.winner === 'me') n++; else balls--; }
+  return { n, t, i, reach };
 }
