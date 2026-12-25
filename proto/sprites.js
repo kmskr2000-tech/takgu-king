@@ -11,7 +11,7 @@ export const PAL = {
 // 재질 = [어두움, 중간, 밝음]
 const MAT = {
   skin: ['S', 's', 'h'], hood: ['g', 'G', 'l'], pants: ['n', 'N', 'g'], shoe: ['G', 'w', 'c'], red: ['R', 'r', 'O'], rubber: ['R', 'r', 'r'],
-  gold: ['o', 'y', 'c'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
+  gold: ['o', 'y', 'c'], green: ['T', 'm', 'M'], orange: ['R', 'O', 'y'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
 };
 
 export class Grid {
@@ -185,7 +185,11 @@ const LOOK = {
 export const OUTFIT = {
   purple: { top: 'purple', sleeve: 'hood' }, blue: { top: 'blue', sleeve: 'white' }, red: { top: 'red', sleeve: 'red', legs: 'black' },
   pink: { top: 'pink', sleeve: 'pink', legs: 'black' }, white: { top: 'white', sleeve: 'white', legs: 'white', shoe: 'black' },
+  // 리그 상대 팀 옷
+  yellow: { top: 'gold', sleeve: 'gold', legs: 'black' }, green: { top: 'green', sleeve: 'white', legs: 'black' }, grey: { top: 'hood', sleeve: 'hood', legs: 'pants' }, orange: { top: 'orange', sleeve: 'black', legs: 'black' },
 };
+// 머리색 바꾸기: 사람마다 머리에 쓰인 글자 셋을 다른 셋으로
+const HAIR = { brown: 'bBo', black: 'nNg', grey: 'Glw', red: 'bRr', gold: 'oOy' }, HAIR_OF = { sunja: 'bBo', haneul: 'nNg', docheol: 'nNg', yuna: 'bBo', xeno: 'lwc' };
 
 // ── 자세 ─────────────────────────────────────────────
 // 원점 = 발 가운데. x 는 화면 오른쪽, y 는 위가 음수. racket 은 손에서 라켓이 향하는 각(도).
@@ -254,7 +258,7 @@ export const FW = 88, FH = 88, FOOT = 74;
 
 /** 한 프레임을 도트 격자로 굽는다. mirror: 상대(마주 보는 사람)는 라켓 손이 화면 왼쪽에 온다 */
 export function figure(key, pose, face = null) {
-  const [who, wearTop, band, rubber] = key.split(':'), K = { ...LOOK[who], ...OUTFIT[wearTop] }, z = K.scale, cx = FW / 2, W = K.wide ?? 1;
+  const [who, wearTop, band, rubber, hair] = key.split(':'), K = { ...LOOK[who], ...OUTFIT[wearTop] }, z = K.scale, cx = FW / 2, W = K.wide ?? 1;
   const at = ([x, y], r) => [cx + x * z, FOOT + y * z, r * z];
   const g = new Grid(FW, FH);
   const c = pose.chest, h = pose.hip, tilt = (c[0] - h[0]) * 0.25;
@@ -277,7 +281,7 @@ export function figure(key, pose, face = null) {
     limb(g, [at(ha, 2.3), at([ha[0], ha[1] + 0.5], 2.3)], 'skin');
   };
   const near = K.back;
-  if (K.tail) limb(g, [at([pose.head[0] + 5, pose.head[1] - 4], 3.4), at([pose.head[0] + 12, pose.head[1] - 1], 3), at([pose.head[0] + 13, pose.head[1] + 7], 1.6)], 'black');
+  if (K.tail) limb(g, [at([pose.head[0] + 5, pose.head[1] - 4], 3.4), at([pose.head[0] + 12, pose.head[1] - 1], 3), at([pose.head[0] + 13, pose.head[1] + 7], 1.6)], hair === 'grey' ? 'hood' : hair || 'black');
   if (near) { arm(shR, pose.re, pose.rh, 1); arm(shL, pose.le, pose.lh, -1); }
   leg(pose.lk, pose.lf, -1); leg(pose.rk, pose.rf, 1);
   limb(g, [at([c[0], c[1] + 0.5], 7.6 * W), at([(c[0] + h[0]) / 2, (c[1] + h[1]) / 2], 7 * W), at([h[0], h[1] - 1.5], 6.6 * W)], K.top);
@@ -291,7 +295,7 @@ export function figure(key, pose, face = null) {
   if (who === 'xeno') { for (let i = -6; i < 12; i++) { g.set(dx, dy + i, 'y'); if (i > -4) { g.set(dx - 5, dy + i, 'o'); g.set(dx + 5, dy + i, 'o'); } } for (let i = -5; i <= 5; i++) g.set(dx + i, dy + 11, 'k'); g.set(dx, dy + 11, 'y'); g.set(dx + 3, dy, 'y'); g.set(dx + 2, dy + 1, 'y'); g.set(dx + 3, dy + 1, 'O'); g.set(dx + 4, dy + 1, 'y'); g.set(dx + 3, dy + 2, 'y'); }
   if (!near) { arm(shR, pose.re, pose.rh, 1); arm(shL, pose.le, pose.lh, -1); }
   const H = HEADS[who], hx = Math.round(cx + pose.head[0] * z - H[0].length / 2), hy = Math.round(FOOT + pose.head[1] * z - 8);
-  const gold = { r: 'y', R: 'o', O: 'c' }, rows = H.map((r) => [...r].map((ch) => (band && gold[ch]) || ch));
+  const gold = { r: 'y', R: 'o', O: 'c' }, rows = H.map((r) => [...r].map((ch) => (band && gold[ch]) || (hair && HAIR[hair][HAIR_OF[who].indexOf(ch)]) || ch));
   for (const [x, y, t] of FACES[who]?.[face] ?? []) [...t].forEach((ch, i) => { rows[y][x + i] = ch; });
   stamp(g, rows.map((r) => r.join('')), hx, hy);
   if (who === 'minku') { const s = pose.head[0] > 2 ? -1 : 1; [[0, 0], [1, 1], [2, 1], [3, 2], [1, 2], [2, 3], [2, 4]].forEach(([x, y], i) => g.set(hx + (s > 0 ? 16 : 0) + s * x, hy + 8 + y, i % 2 ? (band ? 'o' : 'R') : band ? 'y' : 'r')); }

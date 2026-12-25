@@ -4,6 +4,7 @@ import { kingRun, playBot, series } from '../proto/bot.js';
 import { createMatch, LANES, matchOf } from '../proto/sim.js';
 import { kingMatch, RIVALS, SERIOUS } from '../proto/sim.js';
 import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
+import * as LG from '../proto/league.js';
 
 const N = 200, MID = { sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28 };
 test('같은 시드와 입력이면 같은 경기', () => {
@@ -73,7 +74,7 @@ test('하늘의 라켓은 치는 법을 바꾸지만 못 이기는 상대는 없
 test('밤은 점수를 이어 받는다', () => { const m = createMatch({ rival: 'sunja', score: [3, 5] }); assert.deepEqual([m.score, m.points], [{ me: 3, opp: 5 }, 8]); });
 test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
 test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
-  for (const who of ['minku', 'minku:white:gold:gold', 'minku:purple', 'minku:blue', 'minku:red', 'minku:pink', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
+  for (const who of ['minku', 'minku:white:gold:gold', 'minku:purple', 'minku:blue', 'minku:red', 'minku:pink', ...LG.TEAMS.slice(1).flatMap((t, i) => t.men.map((p) => LG.matchFor(i + 1, p).look)), 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
     const g = figure(who, p); let low = 0;
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = g.get(x, y); assert.ok(c in PAL, c); if (c !== '.') { low = Math.max(low, y); assert.ok(x > 0 && x < FW - 1 && y > 0 && y < FH - 1, `${who} ${name} ${i} 잘림`); } }
     base ??= low; // 대기 첫 프레임의 발바닥이 기준
@@ -86,4 +87,20 @@ test('왕 자리: 바퀴마다 어려워지고, 실력만큼 오래 버티고, �
   const o = { ...ALL, techs: ['cut', 'drive', 'jab', 'read'] }, med = (b) => { const r = Array.from({ length: 40 }, (_, i) => kingRun(i + 1, { ...o, ...b })).sort((a, c) => a.n - c.n); assert.ok(r.every((x) => x.reach && x.n <= 60)); return [r[20].n, r.reduce((a, x) => a + x.t, 0) / 2400]; };
   const [a, ta] = med(MID), [b, tb] = med({ sigma: 0.06, posErr: 6, slip: 0.1, react: 0.25 }), [c, tc] = med({ sigma: 0.045, posErr: 4, slip: 0.05 });
   assert.ok(a >= 3 && a <= 6, `중간 ${a}`); assert.ok(b >= 9 && b <= 13, `숙련 ${b}`); assert.ok(c >= 16 && c <= 25, `정밀 ${c}`); assert.ok(ta <= 6 && tb <= 9 && tc <= 14, `${ta} ${tb} ${tc}분`);
+});
+// 리그: 내 경기는 승률로 바꿔 돌린다. pick = 고르는 방식
+const season = (seed, pick, win) => {
+  const L = LG.newSeason(seed, 1 + (seed % 2)), r = (() => { let a = seed * 9973; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })();
+  while (!L.done) { LG.beginTie(L); do { const p = LG.nowMan(L), v = (w) => (w === 'me' ? win[p.style] : { win: 1, lose: 0, even: 0.5 }[LG.foresee(LG.MATES[w].style, p.style)]); const w = pick(L.tie.bench, v, r); L.tie.who = w; if (LG.record(L, w === 'me' ? r() < win[p.style] : LG.mateWins(L, w))) break; } while (L.tie); }
+  return L;
+};
+const best = (bench, v) => [...bench].sort((a, b) => v(b) - v(a))[0], blind = (bench, v, r) => bench[Math.floor(r() * bench.length)];
+const MY = { cut: 0.62, fast: 0.8, tempo: 0.78, read: 0.67, mirror: 0.3 }, FINE = { cut: 0.95, fast: 0.95, tempo: 0.95, read: 0.9, mirror: 0.8 };
+test('리그: 같은 선택은 같은 결과, 승점이 맞고, 상대 순서는 미리 알 수 없다', () => {
+  const L = season(12, best, FINE); assert.deepEqual(season(12, best, FINE), L); assert.equal(L.week, 4); assert.ok(L.pts.reduce((a, b) => a + b) <= 30 && L.pts.reduce((a, b) => a + b) >= 20); assert.equal(Object.keys(L.h2h).length, 20);
+  const T = LG.newSeason(5); LG.beginTie(T); assert.equal(LG.restMen(T).length, 2); assert.ok(!LG.restMen(T).includes(LG.nowMan(T)));
+});
+test('리그: 고르는 눈과 손이 둘 다 우승을 가른다', () => {
+  const rate = (pick, win) => Array.from({ length: 800 }, (_, i) => season(i + 1, pick, win)).filter((L) => L.done === 1).length / 800;
+  const a = rate(best, MY), b = rate(blind, MY), c = rate(best, FINE); assert.ok(a >= 0.2 && a <= 0.55, `중간 ${a}`); assert.ok(a >= b + 0.1, `무작위 ${b}`); assert.ok(c >= a + 0.15, `숙련 ${c}`); console.log('리그 우승률', a, b, c);
 });
