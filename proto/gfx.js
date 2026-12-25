@@ -1,6 +1,6 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { FONT } from './font.js?v=8';
-import { PAL, POSES, FW, FH, FOOT, figure } from './sprites.js?v=8';
+import { FONT } from './font.js?v=9';
+import { PAL, POSES, FW, FH, FOOT, figure } from './sprites.js?v=9';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;
