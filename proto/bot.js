@@ -1,10 +1,10 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=19';
-import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=19';
-import { LADDER } from './flow.js?v=19';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=20';
+import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=20';
+import { LADDER } from './flow.js?v=20';
 
-export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false }) {
-  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands });
+export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1 }) {
+  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease });
   const r = rngOf(seed * 7919 + 13);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
   let plan = null, lastBall = null, need = [];
@@ -50,9 +50,9 @@ export function kingRun(seed, o, hung = ['sunja']) {
 
 /** 밤 한 번. pick(세 장, 노트) 이 고른 수를 적는다(null 이면 안 적는다) */
 export function nightRun(seed, o, pick = () => null) {
-  let balls = NIGHTS[0].balls, i = 0, t = 0, hits = 0, n = 0; const st = { hands: [], gone: [], seen: [] };
+  const stage = o.stage ?? 0; let balls = NIGHTS[stage].balls, i = 0, t = 0, hits = 0, n = 0; const st = { hands: [], gone: [], seen: [] };
   for (let k = 0; balls > 0 && i < LADDER.length; k++) {
-    const rival = LADDER[i], m = playBot({ ...o, rival, hands: st.hands, tune: nightTune(0, rival, st.hands), seed: seed * 100 + k }); t += m.t; for (const x of m.rallyHits) { hits += x; n++; }
+    const rival = LADDER[i], m = playBot({ ...o, rival, hands: st.hands, tune: nightTune(stage, rival, st.hands), seed: seed * 100 + k }); t += m.t; for (const x of m.rallyHits) { hits += x; n++; }
     if (m.winner !== 'me') { balls--; continue; } if (++i >= LADDER.length) break;
     const ids = deal(seed, i, rival, st), id = pick(ids, st.hands, seed * 31 + i); st.seen = ids; if (id) { if (st.hands.length >= SLOTS) st.gone.push(st.hands.shift()); st.hands.push(id); }
   }

@@ -1,16 +1,16 @@
 // 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
-import { atDoor, kingOpen, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=19';
+import { atDoor, kingOpen, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=20';
 
 const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });
 export const ITEMS = { // 이름, 값, 한 줄, 180×320 탁구장에서의 자리. 맨 위 14칸과 맨 아래 60칸은 로비의 띠가 쓴다
-  score: it('점수판', 30, '왜 졌는지 센다', 124, 14, 28, 20),
+  score: it('점수판', 30, '왜 실점했는지 세어 준다', 124, 14, 28, 20),
   plant: it('화분', 80, '누가 물을 줬다', 166, 234, 12, 18),
   basket: it('공 바구니', 150, '벽 공을 골라 친다', 2, 176, 14, 16),
-  coffee: it('커피 자판기', 300, '한 수를 다시 뽑는다', 62, 130, 20, 42, nightOpen, '밤이 열리면'),
-  chair: it('접이식 의자', 450, '한 수 후보가 넷', 4, 212, 16, 20, nightOpen, '밤이 열리면'),
-  bag: it('라켓 가방', 750, '지면 라켓을 바꾼다', 2, 112, 14, 18, nightOpen, '밤이 열리면'),
+  coffee: it('커피 자판기', 300, '밤에 한 수를 다시 뽑는다', 62, 130, 20, 42, nightOpen, '밤이 열리면'),
+  chair: it('접이식 의자', 450, '밤에 한 수 후보가 넷', 4, 212, 16, 20, nightOpen, '밤이 열리면'),
+  bag: it('라켓 가방', 750, '밤에 지면 라켓을 바꾼다', 2, 112, 14, 18, nightOpen, '밤이 열리면'),
   photo: it('단체 사진', 400, '다 같이 찍었다', 37, 17, 20, 16, kingOpen, '왕 자리가 열리면'),
-  lamp: it('스탠드 등', 900, '진심과 연습 한 판', 24, 200, 10, 38, kingOpen, '왕 자리가 열리면'),
+  lamp: it('스탠드 등', 900, '진심인 라이벌과 연습한다', 24, 200, 10, 38, kingOpen, '왕 자리가 열리면'),
   stove: it('난로', 700, '주전자가 끓는다', 4, 238, 16, 18, leagueOpen, '리그가 열리면'),
 };
 export const ITEM_IDS = Object.keys(ITEMS);
@@ -44,3 +44,24 @@ export function earn(s, r) {
   return { gain, before, joined: g.mem - was };
 }
 export function buy(s, id) { const g = s.gym, i = ITEMS[id]; if (!i || g.own.includes(id) || !i.open(s) || g.dues < i.cost) return false; g.dues -= i.cost; g.own.push(id); if (g.want === id) g.want = null; return true; }
+
+// ── 꾸미기: 능력과 상관없는 취향. 첫 번째 것은 처음부터 있고, 나머지는 회비로 한 번 사면 언제든 바꾼다
+const dec = (name, cost) => ({ name, cost });
+export const DECOR = {
+  rug: { name: '깔개', list: { wine: dec('붉은 깔개', 0), forest: dec('초록 깔개', 60), navy: dec('남색 깔개', 60), stripe: dec('줄무늬 깔개', 150), none: dec('맨바닥', 0) } },
+  table: { name: '탁구대', list: { green: dec('초록 탁구대', 0), blue: dec('파란 탁구대', 100), wine: dec('자주 탁구대', 100), black: dec('검은 탁구대', 200), pink: dec('분홍 탁구대', 200) } },
+  light: { name: '조명', list: { bulb: dec('백열등', 0), white: dec('형광등', 80), dusk: dec('노을빛', 150), moon: dec('달빛', 150), neon: dec('네온', 300) } },
+};
+const FIRST = { rug: 'wine', table: 'green', light: 'bulb' };
+/** 지금 고른 것. 옛 저장이나 모르는 이름이면 처음 것 */
+export const lookOf = (g, kind) => (DECOR[kind].list[g?.look?.[kind]] ? g.look[kind] : FIRST[kind]);
+export const hasLook = (g, kind, id) => DECOR[kind].list[id].cost === 0 || !!g?.got?.includes(`${kind}:${id}`);
+/** 고른다. 아직 없으면 회비를 내고 산다. 모자라면 false */
+export function dress(s, kind, id) {
+  const g = s.gym, d = DECOR[kind]?.list[id]; if (!d) return false;
+  if (!hasLook(g, kind, id)) { if (g.dues < d.cost) return false; g.dues -= d.cost; g.got = [...(g.got ?? []), `${kind}:${id}`]; }
+  g.look = { ...g.look, [kind]: id }; return true;
+}
+/** 산 물건을 치우거나 다시 놓는다. 치워도 쓰임새와 관원 자리는 그대로다 */
+export const shown = (g, id) => owns(g, id) && !g.hide?.includes(id);
+export function stow(s, id) { const g = s.gym; if (!owns(g, id)) return; g.hide = g.hide?.includes(id) ? g.hide.filter((k) => k !== id) : [...(g.hide ?? []), id]; }

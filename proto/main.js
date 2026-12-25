@@ -1,27 +1,27 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, STOP_BEFORE } from './sim.js?v=19';
-import { Cam } from './cam.js?v=19';
-import { HD } from './hd.js?v=19';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=19';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=19';
-import * as LG from './league.js?v=19';
-import { bakeHall, drawNet, project } from './scene.js?v=19';
-import { POSES } from './sprites.js?v=19';
-import { setSound, sfx, unlock } from './audio.js?v=19';
-import * as FLOW from './flow.js?v=19';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, signed, table } from './ui.js?v=19';
-import * as GYM from './gym.js?v=19';
-import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=19';
-import { LADDER, NEED } from './flow.js?v=19';
+import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=20';
+import { Cam } from './cam.js?v=20';
+import { HD } from './hd.js?v=20';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=20';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=20';
+import * as LG from './league.js?v=20';
+import { bakeHall, drawNet, project } from './scene.js?v=20';
+import { POSES } from './sprites.js?v=20';
+import { setSound, sfx, unlock } from './audio.js?v=20';
+import * as FLOW from './flow.js?v=20';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=20';
+import * as GYM from './gym.js?v=20';
+import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=20';
+import { LADDER, NEED } from './flow.js?v=20';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
-let hd = null; if (new URLSearchParams(location.search).has('hd')) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
-if (hd) try { await loadArt(19); } catch (e) { console.warn('art', e.message); }
+let hd = null; if (/[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
+if (hd) try { await loadArt(20); } catch (e) { console.warn('art', e.message); }
 const U = hd ? 2 : 1; let tilt = [0, 0];
 const base = () => q.setTransform(U, 0, 0, U, tilt[0] * U, tilt[1] * U);
 /** 방을 깐다. 이 뒤로 그리는 것은 인물 층에 올라간다 */
-function room(kind, img, look = 0) { if (!hd) { if (look) { q.drawImage(img, 0, 0, W, look + 2, 0, 0, W, look + 2); q.drawImage(img, 0, look); } else q.drawImage(img, 0, 0); return; } hd.kind = kind; hd.look = look; q = hd.q; base(); }
+function room(kind, img, look = 0) { if (!hd) { if (look) { q.drawImage(img, 0, 0, W, look + 2, 0, 0, W, look + 2); q.drawImage(img, 0, look); } else q.drawImage(img, 0, 0); return; } hd.kind = kind; hd.look = look; hd.glow = lookNow('light'); q = hd.q; base(); }
 /** 글자 밑에 까는 어두운 띠 */
 function plate(x, y, w, h) { if (ART.on) { board(q, x - 1, y - 1, w + 2, h + 2, 'wood', { depth: 1, quiet: true, plain: true }); return; } if (!hd) { rect(q, x, y, w, h, 'k'); return; } x = Math.round(x); w = Math.round(w); q.fillStyle = '#0b0d18'; q.globalAlpha = 0.74; q.fillRect(x + 1, y, w - 2, h); q.fillRect(x, y + 1, 1, h - 2); q.fillRect(x + w - 1, y + 1, 1, h - 2); q.globalAlpha = 0.45; q.fillStyle = '#c9a26a'; q.fillRect(x + 1, y + h - 0.5, w - 2, 0.5); q.globalAlpha = 1; }
 const cam = new Cam(); let shotId = '', aimed = false, frameDt = 0;
@@ -42,7 +42,7 @@ function matchCam() {
   const b = m.ball, live = b && m.phase !== 'point', px = m.R.wall ? ox : ox + project(m.oppX, 1.08)[0], hx = ox + project(m.heroX, HIT_Y)[0], t = (m.heroX - 50) * 0.055 + (live ? (b.x0 + (b.x1 - b.x0) * Math.min(1, b.t / b.T) - 50) * 0.03 : 0), id = `m${mode.serial}`, from = m.R.wall || introT > 0 ? null : { z: 1.75, x: px, y: oy + 96 };
   if (introT > 0) return aim('card', {}, 9, {});
   if (m.over) return overT < 1.1 ? aim(id, m.winner === 'me' ? { z: 1.55, x: hx - 6, y: oy + 250 } : { z: 1.6, x: px, y: oy + 108 }, 5) : aim('end', {}, 9, {});
-  if (m.phase === 'point' && !m.R.wall && m.timer < 1.36 && m.timer > 0.42) return aim(id, mode.took === 'me' ? { z: 1.15, x: hx * 0.5 + ox * 0.5, y: oy + 188 } : { z: 1.34, x: px * 0.6 + ox * 0.4, y: oy + 112 }, 5.5);
+  if (m.phase === 'point' && !m.R.wall && m.timer < 1.36 && m.timer > 0.42) return aim(id, mode.took === 'me' ? { z: 1.3, x: hx * 0.6 + ox * 0.4, y: oy + 236 } : { z: 1.34, x: px * 0.6 + ox * 0.4, y: oy + 112 }, 5.5);
   if (m.chance && !m.R.wall) return aim(id, { z: 1.15, x: px * 0.3 + ox * 0.7, y: oy + 158, t: t * 1.2 }, 6);
   const close = m.to && Math.max(m.score.me, m.score.opp) >= m.to - 1 && !m.R.wall ? 0.025 : 0;
   aim(id, { z: (m.phase === 'out' ? 1.085 : 1.055) + close, y: oy + 160 + (m.phase === 'out' ? -5 : 4), t }, 4.2, from);
@@ -67,13 +67,17 @@ function layout() {
 }
 
 // ── 저장 ─────────────────────────────────────────────
-const PARAM = new URLSearchParams(location.search), TEST_LEAGUE = PARAM.has('league'), TEST_KING = PARAM.has('king'), TEST_GROW = PARAM.has('hand'), TEST_NIGHT = TEST_GROW || TEST_LEAGUE || TEST_KING || PARAM.has('night'); // 밤이나 왕 자리를 바로 열어 보는 시험 주소. 본 저장과 따로 둔다
-const KEY = TEST_GROW ? 'takgu.wall.hand' : TEST_LEAGUE ? 'takgu.wall.league' : TEST_KING ? 'takgu.wall.king' : TEST_NIGHT ? 'takgu.wall.night' : 'takgu.wall.v1';
+const PARAM = new URLSearchParams(location.search), TEST_LEAGUE = PARAM.has('league'), TEST_KING = PARAM.has('king'), FULL = PARAM.has('full'), TEST_GROW = !FULL && PARAM.has('hand'), TEST_NIGHT = !FULL && (TEST_GROW || TEST_LEAGUE || TEST_KING || PARAM.has('night')); // full 은 처음부터 끝까지 이어지는 전체판, 나머지는 밤이나 왕 자리를 바로 열어 보는 시험 주소. 본 저장과 따로 둔다
+const KEY = FULL ? 'takgu.wall.full' : TEST_GROW ? 'takgu.wall.hand' : TEST_LEAGUE ? 'takgu.wall.league' : TEST_KING ? 'takgu.wall.king' : TEST_NIGHT ? 'takgu.wall.night' : 'takgu.wall.v1';
 const BASE = TEST_NIGHT ? { tut: true, tech: ['cut', 'drive', 'jab', 'read'], wins: { sunja: 1, haneul: 1, docheol: 1, yuna: 1, xeno: 1 }, ...(TEST_LEAGUE ? { hung: ['sunja', 'haneul'] } : TEST_KING ? { hung: ['sunja'] } : {}) } : {};
 const save = FLOW.load((() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })(), BASE);
-const DUES_SEEN = save.seen.includes('dues'); if (TEST_NIGHT) { save.seen = ['intro', ...FLOW.SCENES.map((c) => c.id).filter((c) => c !== 'dues' || DUES_SEEN || !TEST_GROW)]; save.used = Object.keys(FLOW.THINGS); } // 시험 주소는 장면을 건너뛴다
-if (TEST_GROW) save.gym ??= GYM.newGym({ ...save, wins: {} }); // 한 수와 자라는 탁구장은 시험 주소에서 먼저 켠다
-const HANDY = TEST_GROW, own = (id) => GYM.owns(save.gym, id);
+const LATE = TEST_GROW ? ['dues', 'ending', 'finale'].filter((id) => !save.seen.includes(id) || id === 'ending' && !save.ended) : []; save.ended = true; // 이 셋은 시험 주소에서도 때가 되면 한 번 보여준다. 'ending' 은 예전 저장에 본 것으로 잘못 적혀 있어 한 번 지운다
+if (TEST_NIGHT) { save.seen = ['intro', ...FLOW.SCENES.map((c) => c.id).filter((c) => !LATE.includes(c))]; save.used = Object.keys(FLOW.THINGS); } // 시험 주소는 장면을 건너뛴다
+if (TEST_GROW || FULL) save.gym ??= GYM.newGym({ ...save, wins: {} }); // 한 수와 자라는 탁구장은 시험 주소에서 먼저 켠다
+const HANDY = TEST_GROW || FULL, own = (id) => GYM.owns(save.gym, id), seenItem = (id) => GYM.shown(save.gym, id);
+const PACES = [['느리게', 1.16], ['보통', 1.08], ['빠르게', 1]], paceNow = () => (HANDY ? save.opt.pace ?? 1 : 2); // 상대 공 빠르기
+let trial = null; // 꾸미기에서 대 보고 있는 것 [종류, 이름]
+function lookNow(kind) { return trial?.[0] === kind ? trial[1] : GYM.lookOf(save.gym, kind); }
 setSound(save.opt.snd); const buzz = (ms) => { if (save.opt.vib) navigator.vibrate?.(ms); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 저장 못 해도 진행 */ } };
 
@@ -104,7 +108,11 @@ const RACKET = {
 };
 const PEG = { sunja: ['p', 'P'], docheol: ['O', 'R'], yuna: ['q', 'p'], xeno: ['y', 'o'], ...Object.fromEntries(Object.entries(RACKET).map(([k, v]) => [k, v.c])) };
 const DEEP = { // 진심일 때의 대사와 규칙
-  sunja: { intro: '이번엔 내가 달라.', rule: ['커트 사이에 드라이브를 섞는다.', '공 색을 보고 맞는 기술로 받는다.'] },
+  sunja: { intro: '이번엔 내가 달라.', hint: '색부터 봐. 그다음에 쳐.', rule: ['커트 사이에 드라이브를 섞는다.', '공 색을 보고 맞는 기술로 받는다.'] },
+  haneul: { intro: '이제 완급도 있어요.', hint: '하얀 공은 한 박자 늦어요.', rule: ['느린 하얀 공을 섞는다.', '박자 말고 공을 보고 뗀다.'] },
+  docheol: { intro: '발소리는 없습니다.', hint: '튀는 순간 색을 봐요.', rule: ['발을 구르지 않는다.', '공 색은 튄 뒤에만 보인다.'] },
+  yuna: { intro: '노트는 덮었어요. 외웠거든요.', hint: '두 번 쌓고, 반대로.', rule: ['노트를 보여 주지 않는다.', '최근 세 공으로 미리 뛴다.'] },
+  xeno: { intro: '한 박자 늦게 돌려줄게요.', hint: '두 공 전에 뭘 쳤죠?', rule: ['방금 말고 그 앞 공이 돌아온다.', '커트 둘, 드라이브 둘로 이어 친다.'] },
 };
 // 사인볼: 왕 자리에서만 얻는다. 하나에 차림이나 탁구장 물건이 하나씩 열린다
 const BALLS = {
@@ -133,19 +141,22 @@ let serial = 0, wipe = null, scene = null, setup = 0, introC = null;
 const WIPE = 0.12;
 const go = (to) => { if (!wipe) wipe = { t: 0, to: typeof to === 'function' ? to : () => { screen = to; m = null; } }; };
 /** 탁구장에 들어온다. 기다리는 장면이 있으면 하나만 보여 준다 */
-function enterGym() { screen = 'gym'; m = null; drill = null; relay = null; pick = null; paused = false; scene = null; const c = FLOW.pendingScene(save); if (c) { scene = { ...c, t: 0, rung: 0 }; save.seen.push(c.id); if (c.id === 'moved') save.moved = 2; store(); } }
+function beginScene(c) { scene = { ...c, t: 0, rung: 0 }; save.seen.push(c.id); if (c.id === 'moved') save.moved = 2; store(); }
+/** 새 사람이 오는 장면이 줄줄이 밀려 있어도, 탁구장이 바뀐 것(회비, 공책, 선반)은 그 뒤에 하나씩 이어서 보여준다. 안 그러면 꾸미기가 한참 뒤에야 열린다 */
+function sceneDone() { const was = scene; scene = null; const c = FLOW.pendingScene(save); if (was.must && c && !c.must) beginScene(c); }
+function enterGym() { screen = 'gym'; trial = null; m = null; drill = null; relay = null; pick = null; paused = false; scene = null; const c = FLOW.pendingScene(save); if (c) beginScene(c); }
 const toGym = () => go(enterGym);
 function runTask({ go: [kind, arg] }, quick = false) {
   if (kind === 'intro') { screen = 'intro'; introC = { i: 0, t: 0, n: 0 }; } else if (kind === 'drill') startDrill(arg); else if (kind === 'match') start(arg, { quick }); else if (kind === 'league') leagueOpenScreen(); else { screen = kind; m = null; }
 }
 /** 한 판이 끝난 뒤: 새로 온 사람이 있으면 탁구장, 아니면 바로 다음 할 일 */
-const onward = () => (FLOW.mustSee(save) ? { label: '탁구장으로', run: toGym } : ((t) => ({ label: t.label, run: () => go(() => runTask(t)) }))(FLOW.nextTask(save)));
+const onward = () => (FLOW.mustSee(save) ? { label: '탁구장으로', run: toGym } : ((t) => ({ label: t.label, why: t.why, run: () => go(() => runTask(t)) }))(FLOW.nextTask(save)));
 function introEnd() { if (!save.seen.includes('intro')) save.seen.push('intro'); store(); startDrill('tutorial'); }
 
 const introLen = (r) => (save.wins[r] || save.losses[r] ? 1.6 : 3.2); // 처음 만나는 상대는 규칙을 읽을 시간을 준다
 const isDeep = () => !!mode?.spar || !!mode?.king?.deep || !!mode?.night && NIGHTS[save.night?.stage ?? 0].serious.includes(mode.rival);
 function startNight(quick = false) {
-  save.night ??= { stage: 0, racket: save.racket, balls: NIGHTS[0].balls, i: 0, score: null, ...(HANDY ? { seed: Date.now() >>> 0, hands: [], gone: [], shown: [], offer: null } : {}) }; store();
+  const stage = stageOf(save.hung); save.night ??= { stage, racket: save.racket, balls: NIGHTS[stage].balls, i: 0, score: null, ...(HANDY ? { seed: Date.now() >>> 0, hands: [], gone: [], shown: [], offer: null } : {}) }; store();
   const n = save.night, r = LADDER[n.i]; if (n.offer) { screen = 'hands'; m = null; card = null; drop = null; return; } start(r, { night: true, quick, hands: n.hands, tune: nightTune(n.stage, r, n.hands), base: RACKET[n.racket].base, score: n.score });
 }
 // 왕 자리: 이긴 사람이 남고 도전자가 줄을 선다. run = 지금 도는 한 번(중간 저장 없음)
@@ -181,13 +192,13 @@ const afterBoard = () => { m = null; screen = save.league.tie ? 'board' : 'tie';
 function start(rival, opt = {}) {
   drill = null; scene = null;
   why = learn = null; mode = { rival, ...opt, got: [], why: {}, feat: { tech: 0, drive: 0, jam: 0, stuck: 0, read: 0 } }; const wall = rival === 'wall';
-  m = createMatch({ rival, tune: opt.tune, base: opt.base, score: opt.score, hands: opt.hands ?? [], seed: (Date.now() ^ (save.marks * 2654435761)) >>> 0, techs: opt.techs ?? save.tech, first: wall ? 'opp' : 'me', ...(wall ? { to: 1e9, cap: 1e9 } : opt.to ? { to: opt.to, cap: opt.cap } : {}), ...(opt.seed ? { seed: opt.seed } : {}) });
+  m = createMatch({ rival, ease: PACES[paceNow()][1], tune: opt.tune, base: opt.base, score: opt.score, hands: opt.hands ?? [], seed: (Date.now() ^ (save.marks * 2654435761)) >>> 0, techs: opt.techs ?? save.tech, first: wall ? 'opp' : 'me', ...(wall ? { to: 1e9, cap: 1e9 } : opt.to ? { to: opt.to, cap: opt.cap } : {}), ...(opt.seed ? { seed: opt.seed } : {}) });
   mode.serial = serial += 1; screen = 'match'; overT = 0; introT = wall || opt.quick ? 0 : introLen(rival); parts = []; pops = []; trail = []; paused = false; stopT = 0; sil = 0; lastPoise = 1;
   play(hero, 'idle', 0); play(opp, 'idle', 0); opp.face = null; ptr.id = null; ptr.release = null; ptr.fresh = true;
 }
 const DRILLS = { // who 가 벽 옆에 서서 말해 준다
   tutorial: [
-    { need: 3, who: 'sunja', say: ['밀어서 따라가.', '고리 모이면 떼.'], thumb: 'drag', ok: (e) => e.type === 'hit' },
+    { need: 3, who: 'sunja', say: ['밀어서 따라가.', '꺾쇠 모이면 떼.'], thumb: 'drag', ok: (e) => e.type === 'hit' },
     { need: 3, who: 'sunja', target: true, say: ['뗄 때 옆으로 튕겨.', '표적 쪽으로.'], thumb: 'side', ok: (e) => e.type === 'mark' && e.on },
     { need: 2, who: 'sunja', say: ['이번엔 딱 맞게.', '딱 소리 나게.'], ok: (e) => e.type === 'hit' && e.grade === 0 },
   ],
@@ -284,8 +295,8 @@ function onEvent(e) {
     if (e.grade === 0) cam.punch = Math.max(cam.punch, 0.018); if (e.finish) { cam.punch = 0.07; stopT = 0.12; sil = 0.17; shake = 6; sfx.finish(); play(opp, 'flail', 9); opp.face = 'hurt'; }
   } else if (e.type === 'serve') { play(hero, 'wall', 0.3); sfx.hit(e.grade); } else if (e.type === 'oppHit') {
     sfx.opp(); if (!m.R.wall) { play(opp, m.chance ? 'flail' : e.veil ? 'wall' : e.kind === 'cut' || (e.kind === 'kill' && m.R.sig === 'cut') ? 'cut' : ['drive', 'kill', 'jam'].includes(e.kind) ? 'drive' : 'wall', m.chance ? 1.2 : 0.34); opp.face = m.chance ? 'hurt' : null; }
-    if (['cut', 'drive', 'kill', 'jam'].includes(e.kind) && !e.veil && !m.R.wall) { const p = project(m.oppX, 1.08); pop({ cut: '커트', drive: '드라이브', kill: '강타', jam: '몸쪽!' }[e.kind], ART.on ? Math.min(W - 26, ox + p[0] + 40) : ox + p[0], oy + (m.R.rule === 'data' && !ART.on ? 124 : ART.on ? 104 : 72), { color: KIND[e.kind][0], len: 0.6, tag: ART.on }); }
-    if (e.kind === 'chance') pop('찬스!', ox, ART.on ? H - 38 : oy + 150, { color: 'y', font: 'b', k: 2, len: 0.9 });
+    if (['cut', 'drive', 'kill', 'jam', 'slow'].includes(e.kind) && !e.veil && !m.R.wall) { const p = project(m.oppX, 1.08); pop({ cut: '커트', drive: '드라이브', kill: '강타', jam: '몸쪽!', slow: '느린 공' }[e.kind], ART.on ? Math.min(W - 26, ox + p[0] + 40) : ox + p[0], oy + (m.R.rule === 'data' && !ART.on ? 124 : ART.on ? 104 : 72), { color: KIND[e.kind][0], len: 0.6, tag: ART.on }); }
+    if (e.kind === 'chance') pop('찬스!', ox, oy + 150, { color: 'y', font: 'b', k: 2, len: 0.9 });
   } else if (e.type === 'tap') { sfx.tap(e.n); play(opp, 'step', 0.12); shake = Math.max(shake, 0.8);
   } else if (e.type === 'read') { sfx.read(); tell('읽혔다!', 'q', () => pop('읽혔다!', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'q', font: 'b', len: 0.9 }));
   } else if (e.type === 'jammed') { tell('몸에 붙었다', 'r', () => pop('몸에 붙었다', HX, HY - 46, { color: 'r', font: 'b', len: 0.9 }));
@@ -321,7 +332,8 @@ function settle() {
     const n = save.night; n.score = null; mode.at = n.i; if (win) n.i += 1; else n.balls -= 1; if (HANDY && win && n.i < LADDER.length) draw3(n, r); mode.balls = n.balls;
     mode.done = n.i >= LADDER.length ? 'clear' : n.balls <= 0 ? 'fail' : null;
     if (mode.done) {
-      if (!save.nlog || n.i > save.nlog.i || (n.i === save.nlog.i && n.balls > save.nlog.balls)) { save.nlog = { i: n.i, balls: n.balls, racket: n.racket }; mode.record = true; }
+      if (save.nlog && (save.nlog.stage ?? 0) !== n.stage) save.nlog = null; mode.stage = n.stage;
+      if (!save.nlog || n.i > save.nlog.i || (n.i === save.nlog.i && n.balls > save.nlog.balls)) { save.nlog = { stage: n.stage, i: n.i, balls: n.balls, racket: n.racket }; mode.record = true; }
       if (mode.done === 'clear') { const g = NIGHTS[n.stage].guest; mode.guest = g; mode.first = !save.hung.includes(g); if (mode.first) save.hung.push(g); }
       save.night = null;
     }
@@ -366,7 +378,8 @@ function court() {
   const ink = sil > 0; if (hd) { room(m.R.wall ? 'brick' : hallKey(mode.rival)); hd.ink = ink; } else if (ink) rect(q, -20, -20, W + 40, H + 40, 'c'); else room('', m.R.wall ? brick : hallOf(mode.rival));
   const b = m.ball, showBall = b && (m.phase !== 'point' || b.t < b.T);
   // 상대
-  const [oa, of] = animOf(opp, m.phase === 'out' && Math.abs(m.oppTo - m.oppX) > 1.5, m.phase === 'out' || ART.on && m.phase !== 'point' ? 'ready' : 'idle');
+  const windup = ART.on && m.phase === 'out' && b && !m.chance && !(opp.t < opp.len) && b.T - b.t < 0.26; // 공이 닿기 전에 미리 라켓을 뺀다
+  const [oa, of] = windup ? ['back', 0] : animOf(opp, m.phase === 'out' && Math.abs(m.oppTo - m.oppX) > 1.5, m.phase === 'out' || ART.on && m.phase !== 'point' ? 'ready' : 'idle');
   const gone = m.over && overT >= (mode.king ? 0.9 : 1.1); // 결과 화면은 인물을 따로 그린다
   if (m.R.wall) wallMarks(); else if (!gone) {
     const p = project(m.oppX, 1.08);
@@ -403,19 +416,14 @@ function court() {
   const lose = m.over && m.winner === 'opp', win = m.over && m.winner === 'me';
   let [ha, hf] = animOf(hero, Math.abs(m.heroV) > 25, m.phase === 'in' || ART.on && m.phase !== 'point' ? 'ready' : 'idle');
   if (lose && overT > 0.7) { ha = 'again'; hf = Math.min(3, Math.floor((overT - 0.7) * 3.2)); } if (win && overT > 0.4) { ha = 'fist'; hf = 1 + Math.floor(now * 3) % 2; }
-  if (m.phase === 'myServe') { ha = m.toss > 0.4 ? 'wall' : 'ready'; hf = 0; }
-  if (ART.on && !ink && m.phase === 'in' && b) { // 떼는 순간 고리: 민구 뒤에 깔린다
-    const left = b.T - b.t, p = ballPos({ ...b, t: b.T }); if (left > -0.12) ring(ox + p.x, oy + p.y, 4 + Math.max(0, left) * 34, Math.abs(left) < SHOTS.wall.win[0], Math.abs(left) < SHOTS.wall.win[1], KIND[lookOf(b)]?.[0]);
-  }
+  if (ART.on && m.phase === 'in' && b && !(hero.t < hero.len) && b.T - b.t < 0.3) { ha = 'back'; hf = 0; }
+  if (m.phase === 'myServe') { ha = m.toss > 0.4 ? (ART.on ? 'back' : 'wall') : 'ready'; hf = 0; }
   if (!gone) drawFigure(q, heroKey(), ha, hf, hx - 13, fy, { variant: ink ? 'ink' : null });
-  if (ART.on && !ink && !gone && hero.len && ['wall', 'drive', 'cut'].includes(hero.a) && hero.t < 0.13) { // 라켓이 지나간 자리
-    const k = hero.t / 0.13, a0 = hero.a === 'cut' ? 2.4 : -2.5, a1 = hero.a === 'cut' ? 0.2 : -0.1; for (let i = 0; i <= 44; i++) { const f = i / 44, t = a0 + (a1 - a0) * f, w = Math.round(f * 8 * (1 - k * 0.5)); if (f < k * 0.6) continue; q.fillStyle = f > 0.7 ? '#fff6d6' : f > 0.4 ? '#ffb08a' : '#e2503c'; q.globalAlpha = 0.35 + f * 0.6; for (let j = 0; j < w; j++) q.fillRect(Math.round((hx - 6 + Math.cos(t) * (25 - j)) * 2) / 2, Math.round((fy - 34 + Math.sin(t) * (23 - j)) * 2) / 2, 1, 1); } q.globalAlpha = 1;
-  }
   if (m.phase === 'myServe') { const k = Math.min(1, m.toss / 1.1), z = Math.sin(k * Math.PI) * 30, x = hx + 2, y = oy + 236 - z; if (ART.on) pingpong(q, x, y, 5); else { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 2, 5, 5, 'O'); rect(q, x - 1, y - 2, 2, 2, 'y'); } if (m.toss > 0) ring(x, oy + 206, 4 + Math.abs(m.toss - 0.55) * 40, Math.abs(m.toss - 0.55) < 0.06); }
   // 떼는 순간 고리
   if (!ink && m.phase === 'in' && b) {
     over(oy + 226); const left = b.T - b.t, p = ballPos({ ...b, t: b.T }), x = ox + p.x, y = oy + p.y, w = SHOTS.wall.win[1];
-    if (left > -0.12 && !ART.on) ring(x, y, 4 + Math.max(0, left) * 34, Math.abs(left) < SHOTS.wall.win[0], Math.abs(left) < w, KIND[lookOf(b)]?.[0]);
+    if (left > -0.12) ring(x, y, 4 + Math.max(0, left) * 34, Math.abs(left) < SHOTS.wall.win[0], Math.abs(left) < w, KIND[lookOf(b)]?.[0]);
     // 가진 기술 중 이 공에 강한 것
     const c = COUNTER[lookOf(b)]; if (c && m.techs.has(c) && !m.chance && left > 0) counter(x + 14, y - 26, c);
   }
@@ -424,14 +432,14 @@ function court() {
 }
 // 공의 구질: 색으로 읽는다
 const lookOf = (b) => (b.veil && !b.bounced ? 'push' : b.kind); // 마도철의 공은 튀기 전까지 색을 숨긴다
-const KIND = { jam: ['r', '#ffb0a0'], push: ['O', '#ffc27a'], cut: ['a', '#e6d4ff'], drive: ['v', '#ffffff'], kill: ['q', '#ffffff'] };
+const KIND = { slow: ['w', '#ffffff'], jam: ['r', '#ffb0a0'], push: ['O', '#ffc27a'], cut: ['a', '#e6d4ff'], drive: ['v', '#ffffff'], kill: ['q', '#ffffff'] };
 /** 내 공이 떨어질 칸을 상대 코트에 점묘로 채운다 */
 function lanePanel(i, c) {
   const y0 = project(0, 0.95)[1], y1 = project(0, 0.62)[1], x0 = [3, 35, 67][i], x1 = x0 + 30, on = Math.floor(now * 8) % 2;
   for (let y = Math.round(y0); y < y1; y++) { const f = (y + 80) / 310, l = Math.round(ox + (x0 - 50) / 50 * 66 * f), r = Math.round(ox + (x1 - 50) / 50 * 66 * f), edge = y === Math.round(y0) || y >= y1 - 1; for (let x = l; x <= r; x++) if (edge || x === l || x === r || ((x + y + on) & 3) === 0) rect(q, x, oy + y, 1, 1, c); }
 }
 function counter(x, y, t) {
-  const w = textW(TECH[t].name, 's') + 18; x = Math.round(Math.min(x, W - w - (hd ? 16 : 2))); if (ART.on) board(q, x, y, w, 15, 'dark', { depth: 1, plain: true }); else { rect(q, x, y, w, 14, 'k'); rect(q, x, y, w, 1, 'y'); } text(q, TECH[t].name, x + 13, y + 3, { font: 's', color: 'y' });
+  const w = textW(TECH[t].name, 's') + 18; x = Math.round(Math.min(x, W - w - (ART.on ? 5 : hd ? 16 : 2))); if (ART.on) board(q, x, y, w, 15, 'dark', { depth: 1, plain: true }); else { rect(q, x, y, w, 14, 'k'); rect(q, x, y, w, 1, 'y'); } text(q, TECH[t].name, x + 13, y + 3, { font: 's', color: 'y' });
   for (let i = 0; i < 4; i++) rect(q, x + 6 - i, y + (t === 'drive' ? 4 + i : 10 - i), i * 2 + 1, 1, 'c');
 }
 function ring(x, y, r, hot, warm, base = 'O') {
@@ -447,7 +455,7 @@ function drawBall(p, ink) {
   const hotT = b.kind === 'finish' || (b.from === 'me' && m.streak >= 3);
   trail.forEach(([x, y, f], i) => { const s = (i + 1) / trail.length * (hotT ? 4 : 2.6) * f; if (i % (hotT ? 1 : 2) === 0) rect(q, ox + x - s / 2, oy + y - s / 2, Math.max(1, s), Math.max(1, s), ink ? 'O' : TINT[lookOf(b)] ?? (hotT ? 'y' : 'c')); });
   const x = Math.round(ox + p.x), y = Math.round(oy + p.y), [bc, hi] = (b.from === 'opp' && KIND[lookOf(b)]) || KIND.push;
-  if (ART.on && !ink) { pingpong(q, ox + p.x, oy + p.y, big > 1.6 ? 5 : big > 1.2 ? 4 : 3, col(bc)); return; }
+  if (ART.on && !ink) { pingpong(q, ox + p.x, oy + p.y, big > 1.6 ? 7 : big > 1.2 ? 6 : 4, col(bc)); return; }
   if (big > 1.6) { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 1, 5, 3, bc); rect(q, x - 1, y - 2, 3, 5, bc); rect(q, x - 1, y - 1, 2, 1, hi); } else { rect(q, x - 2, y - 1, 5, 3, 'k'); rect(q, x - 1, y - 2, 3, 5, 'k'); rect(q, x - 1, y - 1, 3, 3, bc); rect(q, x - 1, y - 1, 1, 1, hi); }
 }
 function dent(x, y, s, c = '#5b352a') { rect(q, x - s, y - s + 1, s * 2, s * 2 - 2, c); rect(q, x - s + 1, y - s, s * 2 - 2, s * 2, c); }
@@ -465,16 +473,17 @@ function hud() {
   } else {
     const y = top; if (ART.on) board(q, 4, y - 2, W - 8, 38, 'dark', { depth: 2 }); else panel(q, 4, y, W - 8, 34, { fill: 'N', hi: 'G', lo: 'n', depth: 2 });
     digit(m.score.me, ox - 26, y + 3); digit(m.score.opp, ox + 4, y + 3); rect(q, ox - 1, y + 11, 2, 2, 'y'); rect(q, ox - 1, y + 19, 2, 2, 'y');
-    text(q, '도민구', 11, y + (ART.on && !m.streak ? 11 : 5), { font: 'b' }); if (!ART.on || m.streak) text(q, m.streak ? `벽 ×${m.streak}` : '벽치기', 11, y + 18, { font: 's', color: m.streak >= 3 ? 'y' : 'l' });
+    text(q, '도민구', 11, y + (ART.on && !m.streak ? 11 : 5), { font: 'b' }); if (!ART.on || m.streak) text(q, m.streak ? `벽 ×${m.streak}` : '벽치기', 11, y + (ART.on ? 19 : 18), { font: ART.on ? 'b' : 's', color: m.streak >= 3 ? 'y' : ART.on ? '#b9c6ee' : 'l' });
     text(q, m.R.name, W - 11, y + 5, { font: 'b', align: 1 });
     const w = Math.min(50, W - 11 - (ox + 32)), k = Math.max(0, m.R.rule === 'mirror' ? 1 - m.poise / m.R.poise : m.poise / m.R.poise), x = W - 11 - w; lastPoise += (k - lastPoise) * 0.12; rect(q, x - 1, y + 19, w + 2, 8, 'k'); rect(q, x, y + 20, w, 6, 'n'); rect(q, x, y + 20, w * Math.max(k, lastPoise), 6, 'c'); rect(q, x, y + 20, w * k, 6, m.R.rule === 'mirror' ? 'y' : k < 0.3 ? 'r' : k < 0.6 ? 'O' : 'M'); rect(q, x, y + 20, w * k, 1, 'c');
     if (m.R.rule === 'mirror') for (let i = 1; i < m.R.poise; i++) rect(q, x + Math.round(w * i / m.R.poise), y + 20, 1, 6, 'k');
-    if (m.R.rule === 'data') { // 유나의 노트: 최근 다섯 공의 방향, 불 켜진 칸이 다음 예측
+    if (m.R.rule === 'data' && !m.R.histN) { // 진심이면 노트를 덮는다.
+      // 유나의 노트: 최근 다섯 공의 방향, 불 켜진 칸이 다음 예측
       const n = [0, 0, 0]; for (const l of m.hist) n[l] += 1; const g = m.predict(), off = m.streak >= 4, bx = ox - 34, by = Math.max(y + 38, oy + 32); rect(q, bx - 1, by - 1, 70, 16, 'k'); rect(q, bx, by, 68, 14, 'c'); rect(q, bx, by, 68, 1, 'q');
       for (let i = 0; i < 3; i++) { const X = bx + 2 + i * 22, on = i === g && !off; rect(q, X, by + 2, 20, 11, on ? 'q' : 'l'); for (let k = 0; k < n[i]; k++) rect(q, X + 3 + k * 3, by + 4, 2, 7, on ? 'R' : 'g'); }
     }
     const own = save.tech[m.points % Math.max(1, save.tech.length)];
-    whyBand(m.R.rule === 'data' ? Math.max(y + 38, oy + 32) + 18 : y + 38); if (m.phase !== 'myServe' || mode.night || mode.king || mode.league) learnBand();
+    whyBand(m.R.rule === 'data' && !m.R.histN ? Math.max(y + 38, oy + 32) + 18 : y + 38); if (m.phase !== 'myServe' || mode.night || mode.king || mode.league) learnBand();
     if (m.phase === 'myServe' && !mode.night && !mode.king && !mode.league) hint(own && m.points % 4 ? `${TECH[own].name}: ${TECH[own].how}` : ART.on ? '대고 있다 튕기며 떼기' : '대면 토스, 튕기며 떼면 서브');
   }
   if (mode.night && !m.over) { for (let i = 0; i < NIGHTS[save.night.stage].balls; i++) ballIcon(12 + i * 13, H - 15, i < save.night.balls); text(q, `${save.night.i + 1}/5`, 12 + NIGHTS[save.night.stage].balls * 13, H - 19, { font: 's', color: 'c', line: 'k' }); }
@@ -519,17 +528,20 @@ function racketIcon(x, y, [c, d], on, k = 1) {
 }
 const PEGS = ['minku', ...LADDER];
 function pegs(y, skip = null) { PEGS.forEach((r, i) => { const x = Math.round(ART.on ? ox - 8 + (i - 2.5) * 24 : ox + (i - 2.5) * 27); racketIcon(x, y, PEG[r], (r === 'minku' || save.hung.includes(r)) && r !== skip); rect(q, x - 1, y - 10, 3, 4, 'k'); rect(q, x, y - 10, 1, 2, 'l'); }); }
-const GUEST_SAY = { sunja: ['10년을 봤다. 혼자 치는 등.', '이제 나도 여기 건다.'] };
+const GUEST_SAY = {
+  sunja: ['10년을 봤다. 혼자 치는 등.', '이제 나도 여기 건다.'], haneul: ['3초면 끝날 줄 알았는데.', '여기 걸어도 돼요?'], docheol: ['7년 만에 박자가 맞네요.', '이 못, 비어 있습니까?'],
+  yuna: ['노트 마지막 장이에요.', '여기 적고, 걸고 갈게요.'], xeno: ['나도 벽이랑만 쳤어요.', '이젠 여기서 칠래요.'],
+};
 
 function nightEnd(win) {
-  const n = NIGHTS[0], r = mode.rival, y = oy + 34; dimmer();
+  const n = NIGHTS[mode.stage ?? save.night?.stage ?? 0], r = mode.rival, y = oy + 34; dimmer();
   const head = mode.done === 'clear' ? '넘겼다!' : win ? '이겼다' : mode.done ? '밤이 끝났다' : '공이 깨졌다';
   (win ? gold : big)(head, ox, y, win ? 3 : 2, 0.5); text(q, `${m.score.me} : ${m.score.opp}`, ox, y + 38, { font: 'b', align: 0.5 });
   LADDER.forEach((l, i) => { const x = ox - 68 + i * 34, ok = i < mode.at + (win ? 1 : 0), here = i === mode.at; rect(q, x - 13, y + 60, 27, 32, 'k'); rect(q, x - 12, y + 61, 25, 30, ok ? 'y' : here ? 'r' : 'g'); rect(q, x - 10, y + 63, 21, 26, ok || here ? FRAME[l] : 'G'); q.save(); q.beginPath(); q.rect(x - 10, y + 63, 21, 26); q.clip(); drawFigure(q, l, 'idle', 0, x, y + 118, { flip: true, variant: ok || here ? null : 'ink', face: ok ? 'down' : here && !win ? 'happy' : null }); q.restore(); if (ok) { rect(q, x + 1, y + 82, 13, 11, 'k'); rect(q, x + 2, y + 83, 11, 9, 'r'); text(q, '승', x + 8, y + 83, { font: 's', align: 0.5 }); } });
   for (let i = 0; i < n.balls; i++) { const lost = i >= mode.balls, now_ = !win && i === mode.balls; ballIcon(ox + (i - (n.balls - 1) / 2) * 34, y + 118 + (now_ ? Math.max(0, Math.round((1.6 - overT) * -8) % 2) : 0), !lost, 2); }
   if (mode.done === 'fail') { text(q, `${m.R.name}까지 갔다`, ox, y + 142, { font: 'b', align: 0.5, color: 'c' }); text(q, mode.record ? '가장 멀리 왔다.' : `최고: ${save.nlog.i >= 5 ? '넘겼다' : `${RIVALS[LADDER[save.nlog.i]].name}까지`}`, ox, y + 160, { align: 0.5, color: mode.record ? 'y' : 'l' }); btn('again', ox - 74, H - 88, 148, 34, '…다시, 처음부터', () => go(() => startNight(true)), { main: true }); btn('hub', ox - 74, H - 46, 148, 28, '탁구장으로', toGym); } else if (mode.done === 'clear') { text(q, `공 ${mode.balls}개를 남기고 다섯 명을 넘겼다`, ox, y + 142, { font: 's', align: 0.5 }); btn('visit', ox - 74, H - 70, 148, 34, mode.first ? '탁구장에 누가 왔다' : '탁구장으로', () => { if (mode.first) go(() => { visitT = 0; screen = 'visit'; m = null; }); else toGym(); }, { main: true }); } else {
     if (ART.on) board(q, ox - 86, y + 138, 172, 18, 'dark', { depth: 1, plain: true });
-    text(q, `${m.R.name}: ${win ? SAY[r].win : isDeep() ? '색부터 봐. 그다음에 쳐.' : SAY[r].hint}`, ox, y + 142, { align: 0.5, font: 's', color: 'c' });
+    text(q, `${m.R.name}: ${win ? SAY[r].win : isDeep() ? DEEP[mode.rival].hint : SAY[r].hint}`, ox, y + 142, { align: 0.5, font: 's', color: 'c' });
     btn('again', ox - 74, H - 88, 148, 34, win ? (save.night.offer ? '한 수 고르기' : `다음: ${RIVALS[LADDER[mode.at + 1]].name}`) : '…다시.', () => go(() => startNight(!win)), { main: true, k: win ? 1 : 2 }); const sw = !win && own('bag') && !save.night.swap; if (!win) whyLine(y + 156);
     btn('hub', ox - 74, H - 46, sw ? 72 : 148, 28, '탁구장으로', toGym); if (sw) btn('swap', ox + 2, H - 46, 72, 28, '라켓 바꾸기', () => { const n = save.night; n.swap = true; n.racket = n.racket === 'minku' ? 'haneul' : 'minku'; store(); pop(RACKET[n.racket].name, ox, oy + 120, { color: 'y', font: 'b', len: 1.4 }); });
   }
@@ -551,12 +563,12 @@ function racketPick(y, fixed = null) {
   const L = airy() ? 14 : 11; Object.entries(RACKET).forEach(([k, r], i) => { const Y = y + i * (airy() ? 54 : 46), on = (fixed ?? save.racket) === k; if (!fixed) buttons.push({ id: `r${i}`, x: ox - 84, y: Y, w: 168, h: 42, go: () => { save.racket = k; store(); } }); panel(q, ox - 84, Y - (ART.on ? 2 : 0), 168, airy() ? 52 : ART.on ? 45 : 42, on ? { fill: 'c', hi: 'w', lo: 'y' } : { fill: 'n', hi: 'g', lo: 'k' }); racketIcon(ox - 68, Y + 14, r.c, true); text(q, r.name, ox - 50, Y + 2, { font: 'b', color: on ? 'R' : 'l' }); if (on) text(q, '고름', ox + 78, Y + 4, { font: 's', align: 1, color: 'R' }); r.say.forEach((t, j) => text(q, t, ox - 50, Y + (airy() ? 19 : 16) + j * L, { font: 's', color: on ? 'k' : 'G' })); });
 }
 function nightScreen() {
-  room('room', alley); dimmer(); const n = save.night, N = NIGHTS[0], y = Math.max(8, oy);
+  room('room', alley); dimmer(); const n = save.night, S = n?.stage ?? stageOf(save.hung), N = NIGHTS[S], y = Math.max(8, oy), best = (save.nlog?.stage ?? 0) === S ? save.nlog : null;
   for (let j = 0; j < 34; j++) for (let i = 0; i < 34; i++) { const X = (i - 16.5) / 2, Y = (j - 16.5) / 2; if (X * X + Y * Y < 68 && (X + 4) ** 2 + (Y + 2.5) ** 2 > 50) { q.fillStyle = X * X + Y * Y > 54 ? '#d9b45a' : '#fff6d6'; q.fillRect(ox + 66 + X, y + 14 + Y, 0.5, 0.5); } } // 초승달
   gold(N.name, ox - 82, y + 4, 2); if (ART.on) board(q, ox - 86, y + 29, 172, 15, 'dark', { depth: 1, plain: true }); text(q, '하룻밤에 다섯 명. 지면 공이 깨진다.', ox - 82, y + 32, { font: 's', color: 'c' });
   LADDER.forEach((l, i) => { const x = ox - 68 + i * 34, Y = y + 50, ok = n && i < n.i, here = i === (n?.i ?? 0), deep = N.serious.includes(l); rect(q, x - 15, Y, 31, 38, 'k'); rect(q, x - 14, Y + 1, 29, 36, here ? 'y' : 'c'); rect(q, x - 12, Y + 3, 25, 32, FRAME[l]); q.save(); q.beginPath(); q.rect(x - 12, Y + 3, 25, 32); q.clip(); drawFigure(q, l, 'idle', here ? Math.floor(now * 1.8) % 2 : 0, x, Y + (ART.on && l === 'xeno' ? 65 : 60), { flip: true, face: ok ? 'down' : null }); q.restore(); if (deep) { rect(q, x - 13, Y + 34, 27, 13, 'k'); rect(q, x - 12, Y + 35, 25, 11, 'r'); text(q, '진심', x + 1, Y + 36, { font: 's', align: 0.5 }); } if (ok) { rect(q, x + 3, Y - 3, 14, 13, 'k'); rect(q, x + 4, Y - 2, 12, 11, 'm'); text(q, '승', x + 10, Y - 1, { font: 's', align: 0.5 }); } });
   const by = y + 108; for (let i = 0; i < N.balls; i++) ballIcon(ox - 74 + i * 20, by + 2, !n || i < n.balls, 1.5); text(q, n ? `남은 공 ${n.balls}개` : `공 ${N.balls}개`, ox - 74 + N.balls * 20, by - 3, { font: 'b' });
-  if (n?.hands?.length) n.hands.forEach((id, i) => { rect(q, ox + 68 - i * 16, by - 5, 14, 14, 'k'); icon(id, ox + 70 - i * 16, by - 3, 'y'); }); else if (save.nlog) text(q, save.nlog.i >= 5 ? `최고: 공 ${save.nlog.balls}개 남김` : `최고: ${RIVALS[LADDER[save.nlog.i]].name}까지`, ox + 82, by - 1, { font: 's', align: 1, color: 'M' });
+  if (n?.hands?.length) n.hands.forEach((id, i) => { rect(q, ox + 68 - i * 16, by - 5, 14, 14, 'k'); icon(id, ox + 70 - i * 16, by - 3, 'y'); }); else if (best) text(q, best.i >= 5 ? `최고: 공 ${best.balls}개 남김` : `최고: ${RIVALS[LADDER[best.i]].name}까지`, ox + 82, by - 1, { font: 's', align: 1, color: 'M' });
   racketPick(by + 16, n?.racket);
   btn('go', ox - 84, H - 46, 110, 34, n ? `이어 친다: ${RIVALS[LADDER[n.i]].name}` : '밤을 시작한다', () => go(() => startNight()), { main: true }); btn('back', ox + 30, H - 46, 54, 34, '탁구장', toGym);
 }
@@ -570,7 +582,7 @@ function signBall(id, x, y, on, r = 4) {
   rect(q, x - Math.round(r / 2), y - Math.round(r / 2), Math.ceil(r / 3), 1, 'c'); for (let i = -Math.floor(r / 2); i <= r / 2; i++) rect(q, x + i, y + 1 + (Math.abs(i) % 2), 1, 1, 'k'); // 서명
 }
 function shelf(y) {
-  if (ART.on) { board(q, ox - 72, y + 5, 128, 6, 'wood', { depth: 2 }); BALL_IDS.forEach((id, i) => signBall(id, Math.round(ox - 8 + (i - 4.5) * 12.4), y + 1, has(id))); return; }
+  if (ART.on) { board(q, ox - 72, y + 5, 128, 6, 'plank', { depth: 2 }); BALL_IDS.forEach((id, i) => signBall(id, Math.round(ox - 8 + (i - 4.5) * 12.4), y + 1, has(id))); return; }
   rect(q, ox - 70, y + 6, 141, 5, 'k'); rect(q, ox - 69, y + 6, 139, 3, 'o'); rect(q, ox - 69, y + 6, 139, 1, 's');
   BALL_IDS.forEach((id, i) => signBall(id, Math.round(ox + (i - 4.5) * 14), y + 1, has(id)));
 }
@@ -592,8 +604,8 @@ function kingScreenEnd(win) {
     text(q, `${run.n}명`, ox, y - 8, { font: 'b', k: 4, align: 0.5, line: 'k', color: 'y' }); text(q, '돌려보냈다', ox, y + 42, { font: 'b', align: 0.5 }); const rec = run.n > run.before;
     text(q, rec ? '새 기록!' : `최고 ${save.king}명`, ox, y + 58, { font: rec ? 'b' : 's', align: 0.5, color: rec ? 'M' : 'l' });
     drawFigure(q, mode.look ?? mode.rival, 'fist', 1 + Math.floor(now * 3) % 2, ox + 40, oy + 164, { flip: true, face: 'happy' }); drawFigure(q, heroKey(), 'again', Math.min(3, Math.floor((overT - 0.5) * 3.2)), ox - 36, oy + 164);
-    if (run.got.length) { text(q, `새 사인볼 ${run.got.length}개`, ox, oy + 172, { font: 's', align: 0.5, color: 'c' }); run.got.slice(0, 10).forEach((id, i) => signBall(id, ox + (i - (Math.min(10, run.got.length) - 1) / 2) * 16, oy + 192, true, 6)); } else text(q, `${foe}: ${isDeep() ? '색부터 봐. 그다음에 쳐.' : SAY[mode.rival].hint}`, ox, oy + 180, { font: 's', align: 0.5 });
-    if (FLOW.mustSee(save)) btn('hub', ox - 74, H - 100, 148, 40, '탁구장으로', toGym, { main: true }); else btn('again', ox - 74, H - 100, 148, 40, '…다시.', () => go(() => kingNext(true)), { main: true, k: 2 }); btn('shelf', ox - 74, H - 50, 72, 28, '선반', () => { peek = run.got[0] ?? peek; go('shelf'); }); if (!FLOW.mustSee(save)) btn('hub', ox + 2, H - 50, 72, 28, '탁구장으로', toGym);
+    if (run.got.length) { text(q, `새 사인볼 ${run.got.length}개`, ox, oy + 172, { font: 's', align: 0.5, color: 'c' }); run.got.slice(0, 10).forEach((id, i) => signBall(id, ox + (i - (Math.min(10, run.got.length) - 1) / 2) * 16, oy + 192, true, 6)); } else text(q, `${foe}: ${isDeep() ? DEEP[mode.rival].hint : SAY[mode.rival].hint}`, ox, oy + 180, { font: 's', align: 0.5 });
+    if (FLOW.mustSee(save)) btn('hub', ox - 74, H - 100, 148, 40, '탁구장으로', toGym, { main: true }); else btn('again', ox - 74, H - 100, 148, 40, '…다시.', () => go(() => kingNext(true)), { main: true, k: 2 }); btn('shelf', ox - 74, H - 50, 72, 28, '옷장', () => { peek = run.got[0] ?? peek; go('shelf'); }); if (!FLOW.mustSee(save)) btn('hub', ox + 2, H - 50, 72, 28, '탁구장으로', toGym);
     return;
   }
   const nx = kingMatch(run.i, save.hung);
@@ -611,7 +623,7 @@ function bust(key, x, y, w, h, c, o = {}) { rect(q, x, y, w, h, 'k'); rect(q, x 
 const lookOf2 = (team, p) => LG.matchFor(team, p).look;
 function leagueScreen() {
   room('room', alley); dimmer(); const L = save.league, y = Math.max(6, oy - 6), R = LG.rank(L), fin = L.done > 0;
-  gold(fin ? (L.done === 1 ? '우승!' : `${L.done}위`) : '동네 리그', ox - 82, y + 2, 2); text(q, fin ? `봄 시즌 ${L.no}` : `${L.week + 1}/${LG.LAST}주째`, ox + 82, y + 12, { font: 's', align: 1, color: 'c' });
+  gold(fin ? (L.done === 1 ? '우승!' : `${L.done}위`) : '동네 리그', ox - 82, y + 2, 2); text(q, '셋이 한 팀', ox + 82, y + 5, { font: 's', align: 1, color: 'l' }); text(q, fin ? `봄 시즌 ${L.no}` : `${L.week + 1}/${LG.LAST}주째`, ox + 82, y + 17, { font: 's', align: 1, color: 'c' });
   // 칠판 순위표
   if (ART.on) board(q, ox - 86, y + 31, 172, 114, 'dark', { depth: 1, quiet: true }); else { rect(q, ox - 85, y + 32, 171, 112, 'k'); rect(q, ox - 84, y + 33, 169, 110, 'o'); rect(q, ox - 81, y + 36, 163, 104, 't'); } text(q, '순위', ox - 76, y + 39, { font: 's', color: 'l' }); text(q, '승점', ox + 76, y + 39, { font: 's', color: 'l', align: 1 });
   R.forEach((t, i) => { const Y = y + 52 + i * 17; if (t === 0) rect(q, ox - 80, Y - 1, 160, 16, ART.on ? '#46558c' : 'T'); text(q, String(i + 1), ox - 74, Y + 1, { font: 'b', color: i ? 'l' : 'y' }); rect(q, ox - 63, Y + 2, 7, 9, 'k'); rect(q, ox - 62, Y + 3, 5, 7, LG.TEAMS[t].c); text(q, LG.TEAMS[t].name, ox - 50, Y + 1, { font: t === 0 ? 'b' : 'r', color: t === 0 ? 'y' : 'c' }); text(q, String(L.pts[t]), ox + 74, Y + 1, { font: 'b', align: 1, color: t === 0 ? 'y' : 'c' }); });
@@ -669,11 +681,11 @@ let peek = null; // 선반에서 보고 있는 사인볼
 function shelfScreen() {
   if (save.gym && save.sawBalls !== save.balls.length) { save.sawBalls = save.balls.length; store(); }
   room('room', alley); dimmer(); const y = Math.max(8, oy); peek ??= save.balls.at(-1) ?? 'wall'; const b = BALLS[peek], own = has(peek), on = b.wear && save.wear[b.wear[0]] === b.wear[1];
-  gold('사인볼 선반', ox - 82, y + 2, 2); text(q, `${save.balls.length}/10`, ox + 82, y + 12, { font: 'b', align: 1, line: 'k' });
+  gold('옷장', ox - 82, y + 2, 2); ['사인볼 하나에', '선물이 하나씩'].forEach((t, i) => text(q, t, ox - 24, y + 5 + i * 12, { font: 's' })); text(q, `${save.balls.length}/10`, ox + 82, y + 12, { font: 'b', align: 1, line: 'k' });
   // 입어 본 모습: 두 배로 크게. 아직 없는 것도 보여 준다
   panel(q, ox - 84, y + 32, 168, 104, { fill: '#3a2a3c', hi: 'g', lo: 'k', depth: 1 }); q.save(); q.beginPath(); q.rect(ox - 83, y + 33, 166, 102); q.clip(); if (ART.on) { backdrop(q, ox - 83, y + 33, 86, 102, '#4a3a5c'); q.translate(ox - 42, y + 126); } else { q.translate(ox - 38, y + 138); q.scale(2, 2); }
   drawFigure(q, heroKey(b.wear ? { ...save.wear, [b.wear[0]]: b.wear[1] } : save.wear), 'ready', Math.floor(now * 1.8) % 2, 0, 0); q.restore();
-  text(q, b.gift, ox + 6, y + 42, { font: 'b', color: own ? 'y' : 'l' }); wrap(b.wear ? (own ? (on ? '지금 차림' : '새 차림') : '사인볼을 얻으면 열린다') : own ? '벽 앞에 걸려 있다' : '벽 앞에 생긴다', 72, 's').forEach((l, i) => text(q, l, ox + 6, y + 58 + i * 12, { font: 's' }));
+  text(q, b.gift, ox + 6, y + 42, { font: 'b', color: own ? 'y' : 'l' }); wrap(b.wear ? (own ? (on ? '입고 있다' : '새 옷') : '사인볼을 얻으면 열린다') : own ? '벽 앞에 걸려 있다' : '벽 앞에 생긴다', 72, 's').forEach((l, i) => text(q, l, ox + 6, y + 58 + i * 12, { font: 's' }));
   if (b.wear && own) btn('wear', ox + 6, y + 72, 70, 24, on ? '벗는다' : '바꾼다', () => { save.wear = { ...save.wear, [b.wear[0]]: on ? undefined : b.wear[1] }; store(); }, { main: true });
   BALL_IDS.forEach((id, i) => { const X = ox - 68 + (i % 5) * 34, Y = y + 156 + Math.floor(i / 5) * 32; buttons.push({ id: `b${i}`, x: X - 15, y: Y - 14, w: 30, h: 28, go: () => { peek = id; } }); if (id === peek) { rect(q, X - 15, Y - 14, 31, 29, 'y'); rect(q, X - 14, Y - 13, 29, 27, 'n'); } signBall(id, X, Y, has(id), 8); });
   for (const i of [0, 1]) { rect(q, ox - 84, y + 171 + i * 32, 168, 3, 'o'); rect(q, ox - 84, y + 173 + i * 32, 168, 1, 'b'); }
@@ -687,7 +699,7 @@ function whyLine(y) { if (!own('score')) return; const a = Object.entries(mode.w
 function duesStrip() {
   const p = mode.pay, g = save.gym, k = Math.min(1, Math.max(0, (overT - 1.3) / 0.9)), v = Math.round(p.before + p.gain * k), id = GYM.goal(save); if (k > 0 && k < 1 && p.gain && Math.floor(now * 16) !== Math.floor((now - 0.017) * 16)) sfx.bounce();
   rect(q, ox - 86, 3, 172, 20, 'k'); rect(q, ox - 85, 4, 170, 18, 'n'); coin(ox - 77, 13); text(q, `${v}`, ox - 69, 7, { font: 'b', color: 'y' }); text(q, `+${Math.round(p.gain * k)}`, ox - 66 + textW(`${v}`, 'b'), 8, { font: 's', color: 'M' });
-  if (p.joined && Math.floor(now * 1.2) % 2) { text(q, `관원 +${p.joined}`, ox + 80, 8, { font: 's', align: 1, color: 'c' }); return; } if (!id) return; const I = GYM.ITEMS[id], f = Math.min(1, v / I.cost); rect(q, ox + 6, 17, 75, 3, 'k'); rect(q, ox + 6, 17, 75 * f, 3, f >= 1 ? 'y' : 'M'); text(q, f >= 1 ? `${I.name} 놓을 수 있다` : `${I.name}까지 ${I.cost - v}`, ox + 81, 6, { font: 's', align: 1, color: f >= 1 ? 'y' : 'c' });
+  if (p.joined && Math.floor(now * 1.2) % 2) { text(q, `관원 +${p.joined}`, ox + 80, 8, { font: 's', align: 1, color: 'c' }); return; } if (!id) return; const I = GYM.ITEMS[id], f = Math.min(1, v / I.cost); rect(q, ox + 6, 17, 75, 3, 'k'); rect(q, ox + 6, 17, 75 * f, 3, f >= 1 ? 'y' : 'M'); text(q, f >= 1 ? [`${I.name} 놓을 수 있다`, `${I.name} 가능`, I.name].find((s) => textW(s, 's') < 142 - textW(`${v}`, 'b') - textW(`+${Math.round(p.gain * k)}`, 's')) ?? '' : `${I.name}까지 ${I.cost - v}`, ox + 81, 6, { font: 's', align: 1, color: f >= 1 ? 'y' : 'c' });
 }
 function coin(x, y) { rect(q, x - 3, y - 4, 7, 9, 'k'); rect(q, x - 4, y - 3, 9, 7, 'k'); rect(q, x - 2, y - 3, 5, 7, 'y'); rect(q, x - 3, y - 2, 7, 5, 'y'); rect(q, x - 1, y - 2, 1, 5, 'O'); rect(q, x + 1, y - 2, 1, 1, 'c'); }
 function sparEnd() {
@@ -717,15 +729,17 @@ function endScreen() {
     gold('이겼다', ox, y - 5, 3, 0.5); text(q, `${m.score.me} : ${m.score.opp}`, ox, y + 30, { font: 'b', align: 0.5 });
     panel(q, ox - 82, oy + 160, 164, 60, { fill: 'c', hi: 'w', lo: 's' }); text(q, m.R.name, ox - 74, oy + 166, { font: 'b', color: 'R' }); text(q, SAY[r].win, ox - 74, oy + 182, { color: 'k' }); text(q, `최고 벽 연속 ${m.best}`, ox - 74, oy + 199, { font: 's', color: 'B' });
     if (r === 'xeno') text(q, '빈 못 다섯 개가 남았다.', ox, oy + 226, { font: 'b', align: 0.5, line: 'k', color: 'y' });
-    const nx = onward(); btn('next', ox - 74, H - 88, 148, 34, nx.label, nx.run, { main: true }); if (nx.run !== toGym) btn('hub', ox - 74, H - 46, 148, 28, '탁구장으로', toGym);
+    const nx = onward(); if (nx.why && r !== 'xeno') text(q, nx.why, ox, H - 99, { font: 's', align: 0.5, line: 'k', color: 'y' }); btn('next', ox - 74, H - 88, 148, 34, nx.label, nx.run, { main: true }); if (nx.run !== toGym) btn('hub', ox - 74, H - 46, 148, 28, '탁구장으로', toGym);
   }
 }
 
-let pick = null; // 대진표에서 고른 상대
-/** 대진표: 문을 누르면 나온다. 만난 사람과 다시 붙는 곳 */
+/** 화면 이름 아래의 한 줄: 여기서 무엇을 하는가 */
+const subtitle = (id, y) => { const s = FLOW.GUIDE.find((g) => g.id === id).what; if (ART.on) board(q, ox - 86, y, 172, 14, 'dark', { depth: 1, plain: true }); text(q, s, ox - 82, y + 3, { font: 's' }); };
+let pick = null; // 라이벌 화면에서 고른 상대
+/** 라이벌: 문을 누르면 나온다. 만난 사람과 다시 붙는 곳 */
 function ladderScreen() {
-  room('room', alley); dimmer(); pick ??= FLOW.atDoor(save) ?? LADDER.find((r) => isOpen(r) && !save.wins[r]) ?? 'xeno'; const y0 = Math.max(8, oy), y = y0 + 40;
-  gold('대진표', ox - 82, y0 + 4, 2); text(q, `${LADDER.filter((r) => save.wins[r]).length}/5`, ox + 82, y0 + 14, { font: 'b', align: 1, line: 'k' });
+  room('room', alley); dimmer(); pick ??= FLOW.atDoor(save) ?? LADDER.find((r) => isOpen(r) && !save.wins[r]) ?? 'xeno'; const y0 = Math.max(6, oy), y = y0 + 48;
+  gold('라이벌', ox - 82, y0 + 2, 2); subtitle('ladder', y0 + 28); text(q, `${LADDER.filter((r) => save.wins[r]).length}/5`, ox + 82, y0 + 14, { font: 'b', align: 1, line: 'k' });
   LADDER.forEach((r, i) => {
     const x = ox - 84 + i * 34, open = isOpen(r), on = pick === r, Y = y + (on ? -3 : 0); buttons.push({ id: `p${i}`, x, y, w: 32, h: 40, go: () => { if (open) pick = r; } });
     rect(q, x + 1, Y + 3, 32, 40, '#2c1a16'); rect(q, x, Y, 32, 40, 'k'); rect(q, x + 1, Y + 1, 30, 38, on ? 'y' : open ? 'c' : 'l'); rect(q, x + 3, Y + 3, 26, 34, open ? FRAME[r] : 'G');
@@ -735,7 +749,7 @@ function ladderScreen() {
   // 고른 사람: 두 배로 크게, 규칙과 전적
   panel(q, ox - 84, y + 50, 168, 96, { fill: FRAME[pick], hi: 'c', lo: 'k', depth: 1 }); q.save(); q.beginPath(); q.rect(ox - 83, y + 51, 166, 94); q.clip(); if (ART.on) backdrop(q, ox - 83, y + 51, 166, 94, col(FRAME[pick])); if (ART.on) { foot(ox - 40, y + 136); foot(ox + 40, y + 136); drawFigure(q, heroKey(), 'ready', Math.floor(now * 1.8) % 2, ox - 40, y + 136); drawFigure(q, pick, 'ready', Math.floor(now * 1.8 + 0.5) % 2, ox + 40, y + 136, { flip: true, face: save.wins[pick] ? 'happy' : null }); big('대', ox, y + 88, 2, 0.5); } else { q.translate(ox, y + 170); q.scale(2, 2); drawFigure(q, pick, 'ready', Math.floor(now * 1.8) % 2, 0, 0, { flip: true, face: save.wins[pick] ? 'happy' : null }); } q.restore();
   if (own('lamp') && SERIOUS[pick] && save.wins[pick]) btn('spar', ox + 8, y + 118, 74, 24, '진심과 연습', () => go(() => spar(pick)));
-  const Y = y + 152; panel(q, ox - 84, Y, 168, 52, { fill: 'c', hi: 'w', lo: 's' }); text(q, RIVALS[pick].name, ox - 78, Y + 4, { font: 'b', color: 'R' }); text(q, RIVALS[pick].title, ox - 74 + textW(RIVALS[pick].name, 'b'), Y + 6, { font: 's', color: 'B' });
+  const Y = y + 152, G = ART.on ? 6 : 0; panel(q, ox - 84 - G, Y, 168 + G * 2, 52 + G, { fill: 'c', hi: 'w', lo: 's' }); text(q, RIVALS[pick].name, ox - 78, Y + 4, { font: 'b', color: 'R' }); text(q, RIVALS[pick].title, ox - 74 + textW(RIVALS[pick].name, 'b'), Y + 6, { font: 's', color: 'B' });
   const w = save.wins[pick] ?? 0, l = save.losses[pick] ?? 0; if (w + l) text(q, `${w}승 ${l}패`, ox + 78, Y + 6, { font: 's', align: 1, color: 'B' }); RULE[pick].forEach((t, i) => text(q, t, ox - 80, Y + 20 + i * 13, { font: 's', color: 'k' }));
   btn('fight', ox - 84, H - 46, 110, 34, save.wins[pick] ? '한 판 더' : '붙는다', () => go(() => start(pick)), { main: true }); btn('back', ox + 30, H - 46, 54, 34, '탁구장', toGym);
 }
@@ -803,17 +817,18 @@ function guests() {
 function hallPegs(h, frame = true, skip = null) {
   const y = oy + h.peg;
   if (frame) { rect(q, ox - 81, y - 5, 142, 33, '#1b1220'); rect(q, ox - 80, y - 4, 140, 31, '#6b3d25'); rect(q, ox - 80, y - 4, 140, 1, '#a8683a'); rect(q, ox - 80, y + 25, 140, 2, '#3a1f1a'); for (let i = 0; i < 5; i++) { q.fillStyle = '#4e2b1e'; q.fillRect(ox - 58 + i * 24, y - 3, 0.5, 28); } }
-  PEGS.forEach((r, i) => { const x = ox - 70 + i * 24; racketIcon(x, y + 8, PEG[r], (r === 'minku' || save.hung.includes(r)) && r !== skip); rect(q, x - 1, y - 2, 3, 4, 'k'); rect(q, x, y - 2, 1, 2, 'l'); });
+  PEGS.forEach((r, i) => { const x = ox - 70 + i * 24; racketIcon(x, y + 9, PEG[r], (r === 'minku' || save.hung.includes(r)) && r !== skip, ART.on ? 0.8 : 1); rect(q, x - 1, y - 2, 3, 4, 'k'); rect(q, x, y - 2, 1, 2, 'l'); });
 }
 function hallBack(o) {
   const h = hall(), s = save, new_ = o.scene, on = s.gym && !o.bare, item = (id) => { if (on) put(id); }, L = ox + 4, king = FLOW.kingOpen(s), who = guests(), breath = (i, v = 1.6) => Math.floor(now * v + i) % 2;
   room('room', alley); dents();
   // 러그: 탁구대와 민구가 서는 자리
-  for (let y = 0, n = (h.MY - h.TY + 16) * 2; y < n; y++) { const w = Math.round((38 + 9 * y / n) * 2) / 2, Y = oy + h.TY - 8 + y / 2, row = (a, c) => { q.fillStyle = c; q.fillRect(L - w + a, Y, (w - a) * 2, 0.5); }; if (y < 2 || y >= n - 3) { row(0, '#5a1420'); continue; } row(0, '#5a1420'); row(1, '#c9924e'); if (y < 5 || y >= n - 6) continue; row(2.5, y % 4 < 2 ? '#7a2230' : '#722030'); if (y < 10 || y >= n - 11) continue; row(6, '#a9713f'); if (y < 12 || y >= n - 13) continue; row(7, y % 4 < 2 ? '#7a2230' : '#722030'); }
+  const C = RUG[lookNow('rug')], line = lookNow('rug') === 'stripe' ? 16 : 2;
+  if (C) for (let y = 0, n = (h.MY - h.TY + 16) * 2; y < n; y++) { const w = Math.round((48 + 10 * y / n) * 2) / 2, Y = oy + h.TY - 8 + y / 2, row = (a, c) => { q.fillStyle = c; q.fillRect(L - w + a, Y, (w - a) * 2, 0.5); }, body = y % (line * 2) < line ? C[1] : C[2]; if (y < 2 || y >= n - 3) { row(0, C[4]); continue; } row(0, C[4]); row(1, C[0]); if (y < 5 || y >= n - 6) continue; row(2.5, body); if (y < 10 || y >= n - 11 || line > 2) continue; row(6, C[3]); if (y < 12 || y >= n - 13) continue; row(7, body); }
   // 벽
   const sign = Math.max(o.bare ? 0 : lobbyY() + 21 - oy, h.ledge - 30); if (has('lap3') && !o.bare && sign + 15 <= h.ledge - 11) { plate(ox - 26, oy + sign, 40, 15); text(q, '탁구왕', ox - 6, oy + sign + 2, { font: 's', align: 0.5, color: 'y' }); }
   if (s.balls.length && !(new_ === 'shelf' && scene.t < 1.4)) BALL_IDS.forEach((id, i) => signBall(id, Math.round(ox - 6 + (i - 4.5) * 12.4), oy + h.ledge - 5, has(id)));
-  item('photo'); item('score');
+  item('photo'); item('score'); if (on && seenItem('score') && s.king && !new_) String(Math.min(99, s.king)).padStart(2, '0').split('').forEach((c, i) => text(q, c, Math.round(ox - 18.5 + i * 15), oy + h.ledge + 13, { font: 'b', align: 0.5, color: 'k' })); // 점수판에는 왕 자리 최고 기록이 걸린다
   if (king && new_ !== 'king') { const x = Math.round(ox + 33.5), y = oy + h.ledge + 5, open = FLOW.leagueOpen(s) && !(new_ === 'league' && scene.t < 2), G = s.league; prop(q, 'board', ox + 33.5, y + 30); text(q, open ? '리그' : '셋이', x, y + 4, { font: 's', align: 0.5, color: 'l' }); text(q, open ? (G && (G.week || G.done) ? `${LG.rank(G).indexOf(0) + 1}위` : '봄 시즌') : '모이면', x, y + 15, { font: 's', align: 0.5, color: open ? 'y' : 'l' }); }
   for (let i = 0; i < Math.min(3, s.flags); i++) { const X = ox + 63, Y = oy + h.ledge + 8 + i * 15; rect(q, X, Y, 10, 13, 'k'); rect(q, X + 1, Y + 1, 8, 9, 'r'); rect(q, X + 1, Y + 1, 8, 1, 'O'); rect(q, X + 2, Y + 10, 2, 2, 'r'); rect(q, X + 6, Y + 10, 2, 2, 'r'); rect(q, X + 3, Y + 4, 4, 3, 'y'); }
   hallPegs(h); item('bag');
@@ -822,26 +837,26 @@ function hallBack(o) {
   const kidAt = (i, x, y) => { const X = ox + x + Math.round(Math.sin(now * 0.35 + i * 2) * 2); foot(X, oy + y, 11); child(q, i, Math.floor(now * 1.7 + i * 0.6) % 4 === 0 ? 1 : 0, X, oy + y, x > 0); };
   if (n > 0) kidAt(0, left ? -80 : -52, 180); if (n > 1 && !scene) kidAt(1, 49, 172);
   if (!o.crowd && (s.hung.length || s.wins.sunja)) {
-    q.save(); q.beginPath(); q.rect(0, 0, W, oy + 159); q.clip(); who.sit.forEach((g, i) => drawFigure(q, g, has('lap2') ? 'fist' : 'idle', has('lap2') ? 1 + Math.floor(now * 4 + i) % 2 : breath(i, 1.5), ox + (who.sit.length < 2 ? 4 : [-10, 18][i]), oy + 173, { flip: true, face: 'happy', float: true })); q.restore();
+    q.save(); q.beginPath(); q.rect(0, 0, W, oy + 159); q.clip(); who.sit.forEach((g, i) => drawFigure(q, g, has('lap2') ? 'fist' : 'idle', has('lap2') ? 1 + Math.floor(now * 4 + i) % 2 : breath(i, 1.5), ox + (who.sit.length < 2 ? 4 : [-10, 18][i]), oy + 173, { flip: true, face: 'happy', float: true, far: true })); q.restore();
     foot(L, oy + 178, 30); prop(q, 'bench', L, oy + 178);
   }
-  if (who.door && !o.crowd && !scene && lit()) { foot(ox + 76, oy + 184); drawFigure(q, who.door, 'idle', breath(0), ox + 76, oy + 184, { flip: true }); }
+  if (who.door && !o.crowd && !scene && lit()) { foot(ox + 76, oy + 184); drawFigure(q, who.door, 'idle', breath(0), ox + 76, oy + 184, { flip: true, far: true }); }
   if (on && s.seen.includes('dues') && !(new_ === 'dues' && scene.t < WALK)) prop(q, 'desk', ox + 79, oy + h.DY);
   // 가운데와 앞줄
   if (h.slack >= 20) { if (n > 2) kidAt(2, -62, 186 + h.slack); if (n > 3 && !scene) kidAt(3, 52, 186 + h.slack); }
-  table(q, L, oy + h.TY, king && !(new_ === 'king' && scene.t < 1.4)); for (const id of ['stove', 'chair', 'plant', 'basket']) item(id);
-  if (!o.crowd) { foot(ox - 34, oy + h.MY); drawFigure(q, heroKey(), 'idle', breath(0, 1.8), ox - 34, oy + h.MY); }
+  table(q, L, oy + h.TY, king && !(new_ === 'king' && scene.t < 1.4), lookNow('table')); for (const id of ['stove', 'chair', 'plant', 'basket']) item(id);
+  if (!o.crowd) { foot(ox - 42, oy + h.MY + 2); drawFigure(q, heroKey(), 'idle', breath(0, 1.8), ox - 42, oy + h.MY + 2); }
 }
 /** 로비에서 누르는 자리와 이름표. 글자 판은 문 사람, 탁구대, 살 물건 셋뿐이다 */
 function hallButtons() {
   const h = hall(), who = guests().door, w = (id, x, y, a, b, run) => thing(id, ox + x, oy + y, a, b, null, run), top = { sunja: 122, haneul: 116, docheol: 119, yuna: 122, xeno: 118 };
-  w('wall', -48, h.MY - 62, 30, 64, () => go(() => startDrill('free'))); w('league', 8, h.ledge + 3, 51, 34, () => go(leagueOpenScreen)); w('night', -80, h.peg - 4, 140, 31, () => go('night')); w('shelf', -72, h.ledge - 20, 132, 23, () => { peek = null; go('shelf'); }); w('door', 58, 100, 40, 86, () => go('ladder')); w('king', -18, h.TY, 56, 53, () => go('king'));
+  w('wall', -58, h.MY - 62, 32, 66, () => go(() => startDrill('free'))); w('league', 8, h.ledge + 3, 51, 34, () => go(leagueOpenScreen)); w('night', -80, h.peg - 4, 140, 31, () => go('night')); w('shelf', -72, h.ledge - 20, 132, 23, () => { peek = null; go('shelf'); }); w('door', 58, 100, 40, 86, () => go('ladder')); w('king', -24, h.TY, 70, 58, () => go('king'));
   front(); const tag = (s, cx, y, skin, color) => { const tw = textW(s, 's') + 8, x = Math.round(Math.max(2, Math.min(W - 2 - tw, ox + cx - tw / 2))); board(q, x, oy + y, tw, 14, skin, { depth: 1, plain: true, quiet: true }); text(q, s, x + 4, oy + y + 3, { font: 's', color }); };
-  if (who && lit()) tag(RIVALS[who].name, 81, (top[who] ?? 120) - 16, 'wood', 'c');
-  if (FLOW.THINGS.king(save)) tag(save.king ? `최고 ${save.king}명` : '왕 자리', 4, h.TY + 33, has('lap1') ? 'dark' : 'wood', save.king ? 'y' : 'c');
+  if (who && lit()) tag(RIVALS[who].name, 78, 186, 'wood', 'c');
+  if (FLOW.THINGS.king(save)) tag('왕 자리', 4, h.TY + 40, 'wood', 'c');
   if (save.gym && save.seen.includes('dues')) {
-    const id = GYM.goal(save), open = () => { sel2 = id; page = Math.floor(Math.max(0, GYM.ITEM_IDS.indexOf(id)) / 5); go('ledger'); }; buttons.push({ id: 'desk', x: ox + 61, y: oy + h.DY - 34, w: 37, h: 36, go: open });
-    if (id) { stage(); const [X, Y, a, b] = at(id), need = GYM.ITEMS[id].cost - save.gym.dues; q.globalAlpha = need > 0 ? 0.3 : 0.5 + Math.sin(now * 4) * 0.15; prop(q, id, X + a / 2, Y + b); q.globalAlpha = 1; front(); tag(need > 0 ? `${need} 더` : '놓기', X + a / 2 - ox, Math.round(Y + b - (b < 30 ? 5 : 12) - oy), need > 0 ? 'dark' : 'red', 'c'); const bw = Math.max(28, a + 8), bh = Math.max(28, b + 8); buttons.push({ id: 'goal', x: Math.max(0, Math.min(W - bw, X + a / 2 - bw / 2)), y: Y - 4, w: bw, h: bh, go: open }); }
+    const id = GYM.goal(save), open = () => openLedger(id); buttons.push({ id: 'desk', x: ox + 61, y: oy + h.DY - 34, w: 37, h: 36, go: open });
+    if (id) { stage(); const [X, Y, a, b] = at(id), need = GYM.ITEMS[id].cost - save.gym.dues; q.globalAlpha = need > 0 ? 0.3 : 0.5 + Math.sin(now * 4) * 0.15; prop(q, id, X + a / 2, Y + b); q.globalAlpha = 1; front(); if (need > 0) tag(`${need} 더`, X + a / 2 - ox, Math.round(Y + b - (b < 30 ? 5 : 12) - oy), 'dark', 'c'); else uiIcon(q, 'plus', X + a / 2, Math.round(Y + b / 2 + Math.sin(now * 4))); const bw = Math.max(28, a + 8), bh = Math.max(28, b + 8); buttons.push({ id: 'goal', x: Math.max(0, Math.min(W - bw, X + a / 2 - bw / 2)), y: Y - 4, w: bw, h: bh, go: open }); }
   }
   if (save.hung.length) buttons.push({ id: 'folk', x: ox - 28, y: oy + 112, w: 64, h: 66, go: () => { const g = save.hung[Math.floor(now) % save.hung.length], L = CHAT[g] ?? [SAY[g].win]; chat = { who: g, s: L[Math.floor(now * 3) % L.length], t: now }; } });
   if (chat && now - chat.t < 2.2) balloon(chat.s, ox + 4, oy + 110);
@@ -867,13 +882,13 @@ function thing(id, x, y, w, h, label, run, lx = x + w / 2, ly = y + h) {
   front();
   if (!FLOW.THINGS[id](save)) return; const neu = !save.used.includes(id), Y = h < 28 ? y - (28 - h) / 2 : y, Hh = Math.max(28, h);
   buttons.push({ id, x, y: Y, w, h: Hh, go: () => { if (neu) { save.used.push(id); store(); } run(); } });
-  if (neu && now % 0.8 < 0.5) for (const [a, b, c, d] of [[x - 2, y - 2, w + 4, 1], [x - 2, y + h + 1, w + 4, 1], [x - 2, y - 2, 1, h + 4], [x + w + 1, y - 2, 1, h + 4]]) rect(q, a, b, c, d, 'y');
+  if (neu && !ART.on && now % 0.8 < 0.5) for (const [a, b, c, d] of [[x - 2, y - 2, w + 4, 1], [x - 2, y + h + 1, w + 4, 1], [x - 2, y - 2, 1, h + 4], [x + w + 1, y - 2, 1, h + 4]]) rect(q, a, b, c, d, 'y');
   if (label) { const lw = textW(label, 's') + 6; plate(lx - lw / 2, ly - (ART.on ? 3 : 1), lw, ART.on ? 14 : 12); text(q, label, lx, ly, { font: 's', align: 0.5, color: neu ? 'y' : 'c' }); if (neu && lobby()) dot(lx + lw / 2, ly); }
 }
 let chat = null; // 벤치 사람의 한마디
 const CHAT = { sunja: ['밥은 먹고 치는 거지?', '허리 펴고 쳐라.', '그 자국들, 다 봤다.'] };
 function gym() {
-  const night = !!save.night || scene?.id === 'night' && scene.t > 1.2; if (scene?.id === 'ending') return ending();
+  const night = !!save.night || scene?.id === 'night' && scene.t > 1.2; if (scene?.id === 'ending' || scene?.id === 'finale') return ending();
   if (scene) { const k = Math.min(1, scene.t / WALK); aim(`s${scene.id}`, k < 1 ? { z: 1.08, x: ox + 14, y: oy + 160 } : { z: 1.13, x: ox + 6, y: oy + 158 }, 2.4); } else aim('gym', {}, 3.2, shotId ? null : { z: 1.22, x: ox - (ART.on ? 0 : 14), y: oy + (ART.on ? 150 : 118) });
   gymBack({ scene: scene?.id }); if (night) { veil('night'); if (hd) over(oy + 92); if (ART.on) hallPegs(hall()); else pegs(oy + 92); stage(); } else if (!lit()) veil('half');
   if (scene) return sceneDraw();
@@ -882,25 +897,27 @@ function gym() {
   thing('league', ox + 26, oy + 33, 60, 42, null, () => go(leagueOpenScreen));
   thing('night', ox - 78, oy + 82, 156, 26, lobby() && ART.on ? null : '밤', () => go('night'), ox + 80, oy + 90);
   thing('shelf', ox - 72, oy + 112, 122, 18, null, () => { peek = null; go('shelf'); });
-  thing('door', ox + DOOR.x - 2, oy + DOOR.y + 4, 33, 58, FLOW.atDoor(save) ? RIVALS[FLOW.atDoor(save)].name : lobby() ? null : '대진표', () => go('ladder'), ox + DOOR.x + 14, oy + DOOR.y + (ART.on ? -11 : 66));
+  thing('door', ox + DOOR.x - 2, oy + DOOR.y + 4, 33, 58, FLOW.atDoor(save) ? RIVALS[FLOW.atDoor(save)].name : lobby() ? null : '라이벌', () => go('ladder'), ox + DOOR.x + 14, oy + DOOR.y + (ART.on ? -11 : 66));
   if (!(ART.on && lobby())) thing('note', ox - 36, oy + 170, 26, 22, lobby() ? null : '노트', () => go('note'), ox - 23, oy + 191);
   thing('king', ox - 46, oy + 204, 92, 38, save.king ? (lobby() ? `최고 ${save.king}명` : `왕 자리  최고 ${save.king}명`) : '왕 자리', () => go('king'), ox, oy + (lobby() ? (ART.on ? 228 : 200) : 246)); // 로비에서는 앞에 선 아이들을 가리지 않게 탁구대 위에
   if (save.gym) growButtons();
   if (save.hung.length) buttons.push({ id: 'folk', x: ox + 14, y: oy + 134, w: 40, h: 40, go: () => { const g = save.hung[Math.floor(now) % save.hung.length], L = CHAT[g] ?? [SAY[g].win]; chat = { who: g, s: L[Math.floor(now * 3) % L.length], t: now }; } });
   if (chat && now - chat.t < 2.2) balloon(chat.s, ox + 28, oy + 132);
   }
-  front(); const t = FLOW.nextTask(save); if (lobby()) lobbyBar(); btn('next', ox - 82, lobby() ? nextY() : H - 40, 164, lobby() ? 32 : 34, t.label, () => go(() => runTask(t)), { main: true }); gear();
+  front(); const t = FLOW.nextTask(save), run = () => go(() => runTask(t)); if (lobby()) lobbyBar();
+  if (ART.on && lobby()) { const Y = nextY(), d = ptr.btn?.id === 'next' ? 1 : 0; btn('next', ox - 82, Y, 164, 38, null, run, { main: true }); text(q, t.label, ox, Y + 6 + d, { font: 'b', align: 0.5, color: 'c' }); text(q, t.why, ox, Y + 21 + d, { font: 's', align: 0.5, color: '#ffe3b0' }); helpButton(); } else btn('next', ox - 82, lobby() ? nextY() : H - 40, 164, lobby() ? 32 : 34, t.label, run, { main: true });
+  gear();
 }
 /** 말풍선: 꼬리 끝이 (x, y) */
 function balloon(s, x, y, k = 1) {
   front(); [x, y] = at2(x, y);
   const L = Array.isArray(s) ? s : [s], w = Math.max(...L.map((l) => textW(l, 'b'))) + 14, h = L.length * 14 + 9, X = Math.round(Math.max(4, Math.min(W - 4 - w, x - w / 2))), Y = Math.round(y - h - 6); x = Math.round(Math.max(X + 8, Math.min(X + w - 9, x)));
-  panel(q, X, Y, w, h, { fill: 'c', hi: 'w', lo: 's', depth: 1 }); for (let j = 0; j < 6; j++) { rect(q, x - 5 + j, Y + h - 1 + j, 11 - j * 2, 1, 'k'); if (j < 5) rect(q, x - 4 + j, Y + h - 2 + j, 9 - j * 2, 1, 'c'); } L.forEach((l, i) => text(q, l, X + w / 2, Y + 5 + i * 14, { font: 'b', align: 0.5, color: 'k' }));
+  panel(q, X, Y, w, h, { fill: 'c', hi: 'w', lo: 's', depth: 1, note: true }); for (let j = 0; j < 6; j++) { rect(q, x - 5 + j, Y + h - 1 + j, 11 - j * 2, 1, 'k'); if (j < 5) rect(q, x - 4 + j, Y + h - 2 + j, 9 - j * 2, 1, 'c'); } L.forEach((l, i) => text(q, l, X + w / 2, Y + 5 + i * 14, { font: 'b', align: 0.5, color: 'k' }));
 }
 // 장면 하나: 들어와서 서고, 말하고, 끝난다. 누르면 넘어간다
-const WALK = 0.9, LINE = 1.7, sceneLen = (c) => (c.id === 'ending' ? 12 : WALK + 0.2 + LINE * c.say.length);
-function sceneTick(dt) { const b = scene.t; scene.t += dt; const at = (t) => b < t && scene.t >= t; if (scene.id === 'night' && at(1.2)) sfx.lamp(); if (['note', 'shelf', 'king'].includes(scene.id) && at(1.4)) sfx.bounce(); if (scene.id === 'league' && at(2)) sfx.win(); if (scene.id === 'haneul' && at(0.4)) sfx.lamp(); if (scene.t > sceneLen(scene) && scene.id !== 'ending') scene = null; }
-function sceneSkip() { if (scene.t < WALK) scene.t = WALK; else { const n = Math.floor((scene.t - WALK) / LINE) + 1; if (n >= scene.say.length) scene = null; else scene.t = WALK + LINE * n; } }
+const WALK = 0.9, LINE = 1.7, sceneLen = (c) => (c.id === 'ending' || c.id === 'finale' ? 12 : WALK + 0.2 + LINE * c.say.length);
+function sceneTick(dt) { const b = scene.t; scene.t += dt; const at = (t) => b < t && scene.t >= t; if (scene.id === 'night' && at(1.2)) sfx.lamp(); if (['note', 'shelf', 'king'].includes(scene.id) && at(1.4)) sfx.bounce(); if (scene.id === 'league' && at(2)) sfx.win(); if (scene.id === 'haneul' && at(0.4)) sfx.lamp(); if (scene.t > sceneLen(scene) && scene.id !== 'ending' && scene.id !== 'finale') sceneDone(); }
+function sceneSkip() { if (scene.t < WALK) scene.t = WALK; else { const n = Math.floor((scene.t - WALK) / LINE) + 1; if (n >= scene.say.length) sceneDone(); else scene.t = WALK + LINE * n; } }
 function sceneDraw() {
   const c = scene, k = Math.min(1, c.t / WALK), x0 = ART.on ? ox + 76 : ox + DOOR.x + 15, x1 = ART.on ? ox + 52 : { note: ox + 8, league: ox + 10, king: ox + 26 }[c.id] ?? ox + 30, x = x0 + (x1 - x0) * k, y = oy + (ART.on ? 184 + k * 4 : 192);
   shadow(x, y - 1); const nod = c.id === 'king' ? ['ready', Math.floor(now * 2) % 2] : ['idle', Math.floor(now * 1.8) % 2]; drawFigure(q, c.who, k < 1 ? 'step' : nod[0], k < 1 ? Math.floor(c.t * 11) % 4 : nod[1], x, y, { flip: true, face: ['note', 'shelf', 'moved', 'king'].includes(c.id) ? 'happy' : null });
@@ -919,16 +936,16 @@ function gold(s, x, y, k, align = 0) {
     for (let j = -2; j <= t + 2; j++) for (let i = -2; i <= 2; i++) g.drawImage(ink, i, j); const red = dye('#a32a2c'); for (let j = 1; j <= t; j++) g.drawImage(red, 0, j); g.drawImage(dye(V), 0, 0); gilt.set(id, c); }
   q.drawImage(c, Math.round(x - w * align) - 4, Math.round(y) - 3, w + 8, h + 10);
 }
-function bigPegs(y) { PEGS.forEach((r, i) => { const x = Math.round(ox + (i - 2.5) * 30), on = r === 'minku' || save.hung.includes(r); rect(q, x - 2, y - 21, 5, 7, 'k'); rect(q, x - 1, y - 20, 3, 4, 'l'); racketIcon(x, y, PEG[r], on, 2); }); }
+function bigPegs(y) { PEGS.forEach((r, i) => { const x = Math.round(ox + (i - 2.5) * (ART.on ? 27 : 30)), on = r === 'minku' || save.hung.includes(r); rect(q, x - 2, y - 21, 5, 7, 'k'); rect(q, x - 1, y - 20, 3, 4, 'l'); racketIcon(x, y, PEG[r], on, 2); }); }
 const COUNT = ['', '한', '두', '세', '네', '다섯'];
 /** 지금 판의 맺음: 모두 모이고, 벽으로 올라가고, 남은 못을 센다 */
 function ending() {
-  const t = scene.t, first = save.league.done === 1 || save.flags > 0, left = 5 - save.hung.length;
-  if (t < 6.2) aim('e0', { z: 1.05 + Math.min(0.2, t * 0.035), x: ox, y: oy + 158 }, 2.5, { z: 1.45, x: ox - 40, y: oy + 160 }); else aim('e1', { z: 1 + Math.max(0, 0.22 - (t - 6.2) * 0.05) }, 3, { z: 1.25, x: ox, y: oy + 130 });
+  const t = scene.t, fin = scene.id === 'finale', first = !fin && (save.league.done === 1 || save.flags > 0), left = 5 - save.hung.length;
+  if (t < 6.2) aim('e0', { z: 1.05 + Math.min(0.2, t * 0.035), x: ox, y: oy + 158 }, 2.5, { z: 1.45, x: ox - 40, y: oy + 160 }); else aim('e1', { z: 1 + Math.max(0, (ART.on ? 0.06 : 0.22) - (t - 6.2) * 0.05) }, 3, { z: 1.25, x: ox, y: oy + 130 });
   if (t < 6.2) {
-    gymBack({ crowd: true, bare: true }); LADDER.forEach((r, i) => { const x = ox - 28 + i * 25, k = Math.min(1, Math.max(0, (t - i * 0.25) / 1.1)), X = x + (1 - k) * 90, Y = oy + (ART.on ? hall().TY - 12 : 195) + (i % 2) * 5; shadow(X, Y - 1); drawFigure(q, r, k < 1 ? 'step' : 'idle', k < 1 ? Math.floor(t * 10 + i) % 4 : Math.floor(now * 1.6 + i) % 2, X, Y, { flip: true, face: 'happy' }); }); shadow(ox - 64, oy + 199); drawFigure(q, heroKey(), 'idle', Math.floor(now * 1.8) % 2, ox - 64, oy + 200); veil('dusk');
-    if (t > 2.6) balloon(first ? '밥은 챙겨 먹어.' : '다시 해요, 아저씨.', first ? ox - 28 : ox - 3, oy + 136);
-  } else { lookUp(Math.min(1, (t - 6.2) / 1.2)); bigPegs(oy + 120); veil('dusk'); front(); if (t > 7.6) text(q, left ? `못 ${COUNT[left]} 개가 남았다.` : '못이 다 찼다.', ox, oy + 176, { font: 'b', k: 1, align: 0.5, line: 'k', color: 'y' }); if (t > 8.4) text(q, `봄 시즌 ${first ? '우승' : `${save.league.done || 2}위`}`, ox, oy + 194, { font: 's', align: 0.5, line: 'k' }); }
+    gymBack({ crowd: true, bare: true }); LADDER.forEach((r, i) => { const x = ART.on ? ox - 34 + i * 23 : ox - 28 + i * 25, k = Math.min(1, Math.max(0, (t - i * 0.25) / 1.1)), X = x + (1 - k) * 90, Y = oy + (ART.on ? hall().TY - 12 : 195) + (i % 2) * 5; shadow(X, Y - 1); drawFigure(q, r, k < 1 ? 'step' : 'idle', k < 1 ? Math.floor(t * 10 + i) % 4 : Math.floor(now * 1.6 + i) % 2, X, Y, { flip: true, face: 'happy' }); }); shadow(ox - 64, oy + 199); drawFigure(q, heroKey(), 'idle', Math.floor(now * 1.8) % 2, ox - 64, oy + 200); veil('dusk');
+    if (fin) { const up = ART.on ? 28 : 0; if (t > 2.2 && t < 4) balloon('…다시요.', ox + 56, oy + 136 - up); if (t > 4) balloon('그래, 다시.', ox - 58, oy + 144 - up); } else if (t > 2.6) balloon(first ? '밥은 챙겨 먹어.' : '다시 해요, 아저씨.', first ? ox - 28 : ox - 6, oy + 136 - (ART.on ? 28 : 0));
+  } else { lookUp(Math.min(1, (t - 6.2) / 1.2)); bigPegs(oy + 120); veil('dusk'); front(); if (t > 7.6) text(q, left ? `못 ${COUNT[left]} 개가 남았다.` : '못이 다 찼다.', ox, oy + 176, { font: 'b', k: 1, align: 0.5, line: 'k', color: 'y' }); if (t > 8.4) text(q, fin ? '새마을 탁구장, 여섯 자루.' : `봄 시즌 ${first ? '우승' : `${save.league.done || 2}위`}`, ox, oy + 194, { font: 's', align: 0.5, line: 'k' }); }
   front(); if (t > 9) btn('next', ox - 82, H - 40, 164, 34, '…다시.', () => go(() => { scene = null; }), { main: true, k: 2 }); else buttons.push({ id: 'tap', x: 0, y: 0, w: W, h: H, go: () => { scene.t = t < 6.2 ? 6.2 : 9.01; } });
 }
 
@@ -974,7 +991,7 @@ const DESK = { x: 142, y: 206, w: 34, h: 24 };
 function ghost(id) {
   if (ART.on) { const [x, y, w, h] = at(id); q.globalAlpha = save.gym.dues >= GYM.ITEMS[id].cost ? 0.45 + Math.sin(now * 4) * 0.2 : 0.28; prop(q, id, x + w / 2, y + h); q.globalAlpha = 1; if (save.gym.dues >= GYM.ITEMS[id].cost) { q.fillStyle = '#ffd65a'; const o = Math.floor(now * 6) % 6; for (let i = 0; i < 2 * (w + h) + 16; i++) { if ((i + o) % 6 > 3) continue; const a = w + 4, b = h + 4, [X, Y] = i < a ? [i, 0] : i < a + b ? [a, i - a] : i < 2 * a + b ? [2 * a + b - i, b] : [0, 2 * a + 2 * b - i]; q.fillRect(Math.round(x - 2 + X), Math.round(y - 2 + Y), 1, 1); } } return; }
   const [x, y, w, h] = at(id), ready = save.gym.dues >= GYM.ITEMS[id].cost, c = ready ? (now % 0.8 < 0.5 ? 'y' : 'O') : 's'; for (let i = 0; i <= w; i += 2) { rect(q, x + i, y, 1, 1, c); rect(q, x + i, y + h, 1, 1, c); } for (let j = 0; j <= h; j += 2) { rect(q, x, y + j, 1, 1, c); rect(q, x + w, y + j, 1, 1, c); } }
-const put = (id) => { if (!own(id)) return; const t = placed?.id === id ? now - placed.t : 9, [x, y, w, h] = at(id), Y = y - (t < 0.35 ? Math.round((0.35 - t) * 60) : 0); if (ART.on) prop(q, id, x + w / 2, Y + h); else DRAW[id](x, Y); if (t > 0.35 && t < 0.8) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = 6 + (t - 0.35) * 40; rect(q, x + w / 2 + Math.cos(a) * d, y + h / 2 + Math.sin(a) * d, 2, 2, 'y'); } } };
+const put = (id) => { if (!seenItem(id)) return; const t = placed?.id === id ? now - placed.t : 9, [x, y, w, h] = at(id), Y = y - (t < 0.35 ? Math.round((0.35 - t) * 60) : 0); if (ART.on) prop(q, id, x + w / 2, Y + h); else DRAW[id](x, Y); if (t > 0.35 && t < 0.8) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, d = 6 + (t - 0.35) * 40; rect(q, x + w / 2 + Math.cos(a) * d, y + h / 2 + Math.sin(a) * d, 2, 2, 'y'); } } };
 let placed = null;
 function growBack() {
   for (const id of GYM.ITEM_IDS) if (!FRONT.includes(id)) put(id); if (!save.seen.includes('dues') || (scene?.id === 'dues' && scene.t < WALK)) return;
@@ -991,14 +1008,14 @@ function kid(i) {
 }
 function growFront(crowd) { for (const id of FRONT) put(id); if (!ART.on && !crowd && save.gym.mem) for (let i = 0; i < Math.min(6, 1 + Math.floor(save.gym.mem / 5)); i++) kid(i); }
 function growButtons() {
-  if (!save.seen.includes('dues')) return; const g = save.gym, id = GYM.goal(save), open = () => { sel2 = id; page = Math.floor(Math.max(0, GYM.ITEM_IDS.indexOf(id)) / 5); go('ledger'); }; if (id) { ghost(id); const [x, y, w, h] = at(id), I = GYM.ITEMS[id], left = I.cost - g.dues, s = left > 0 ? `${left} 더` : '놓는다'; if (ART.on && left <= 0) { front(); { const X = Math.max(20, Math.min(W - 20, x + w / 2 - (id === 'lamp' ? 5 : 0))), Z = Math.round(y + h + 3); board(q, X - 17, Z, 34, 15, 'red', { depth: 1, plain: true }); text(q, '놓기', X, Z + 3.5, { font: 's', align: 0.5 }); } } else if (ART.on) { const tw = textW(s, 's') + 8, X = Math.max(3, Math.min(W - 3 - tw, x + w / 2 - tw / 2)), Yy = y + h - 5; front(); board(q, X, Yy, tw, 15, left > 0 ? 'dark' : 'red', { depth: 1, plain: true }); text(q, s, X + 4, Yy + 3, { font: 's' }); } else text(q, s, Math.max(ox - 88 + textW(s, 's') / 2, Math.min(ox + 88 - textW(s, 's') / 2, x + w / 2)), y + h / 2 - 5, { font: 's', align: 0.5, line: 'k', color: left > 0 ? 'c' : 'y' }); buttons.push({ id: 'goal', x: Math.max(0, Math.min(W - Math.max(28, w + 8), x - 4)), y: y - 4, w: Math.max(28, w + 8), h: Math.max(28, h + 8), go: open }); }
+  if (!save.seen.includes('dues')) return; const g = save.gym, id = GYM.goal(save), open = () => openLedger(id); if (id) { ghost(id); const [x, y, w, h] = at(id), I = GYM.ITEMS[id], left = I.cost - g.dues, s = left > 0 ? `${left} 더` : '놓는다'; if (ART.on && left <= 0) { front(); { const X = Math.max(20, Math.min(W - 20, x + w / 2 - (id === 'lamp' ? 5 : 0))), Z = Math.round(y + h + 3); board(q, X - 17, Z, 34, 15, 'red', { depth: 1, plain: true }); text(q, '놓기', X, Z + 3.5, { font: 's', align: 0.5 }); } } else if (ART.on) { const tw = textW(s, 's') + 8, X = Math.max(3, Math.min(W - 3 - tw, x + w / 2 - tw / 2)), Yy = y + h - 5; front(); board(q, X, Yy, tw, 15, left > 0 ? 'dark' : 'red', { depth: 1, plain: true }); text(q, s, X + 4, Yy + 3, { font: 's' }); } else text(q, s, Math.max(ox - 88 + textW(s, 's') / 2, Math.min(ox + 88 - textW(s, 's') / 2, x + w / 2)), y + h / 2 - 5, { font: 's', align: 0.5, line: 'k', color: left > 0 ? 'c' : 'y' }); buttons.push({ id: 'goal', x: Math.max(0, Math.min(W - Math.max(28, w + 8), x - 4)), y: y - 4, w: Math.max(28, w + 8), h: Math.max(28, h + 8), go: open }); }
   front(); if (lobby()) { buttons.push({ id: 'desk', x: ox - 90 + DESK.x - 2, y: oy + DESK.y - 8, w: 38, h: 36, go: open }); return; }
   const s = `${g.dues}`, X = ox - 90 + DESK.x + 17, Y = oy + DESK.y + 26, w = textW(s, 'b') + 16; front(); plate(X - w / 2, Y, w, 14); coin(X - w / 2 + 7, Y + 7); text(q, s, X - w / 2 + 13, Y + 1, { font: 'b', color: 'y' }); buttons.push({ id: 'desk', x: X - 19, y: oy + DESK.y - 8, w: 38, h: 46, go: open });
 }
 let sel2 = null, page = 0;
 /** 장부: 회비로 물건을 놓는다 */
 function ledger() {
-  const g = save.gym, y = Math.max(4, oy), ids = GYM.ITEM_IDS.slice(page * 5, page * 5 + 5), pages = Math.ceil(GYM.ITEM_IDS.length / 5); room('room', alley); dimmer(); gold('장부', ox - 84, y + 3, 2); const D = `${g.dues}`; coin(ox + 78 - textW(D, 'b') - 4, y + 12); text(q, D, ox + 84, y + 6, { font: 'b', align: 1, color: 'y' });
+  const g = save.gym, y = Math.max(4, oy), ids = GYM.ITEM_IDS.slice(page * 5, page * 5 + 5), pages = Math.ceil(GYM.ITEM_IDS.length / 5); room('room', alley); dimmer(); gold('꾸미기', ox - 84, y + 3, 2); const D = `${g.dues}`; coin(ox + 78 - textW(D, 'b') - 4, y + 12); text(q, D, ox + 84, y + 6, { font: 'b', align: 1, color: 'y' });
   text(q, `관원 ${g.mem}/${GYM.memCap(g)}명   회비 ${GYM.rateOf(g).toFixed(2)}배`, ox - 84, y + 30, { font: 's' });
   ids.forEach((id, i) => {
     const I = GYM.ITEMS[id], Y = y + 44 + i * 37, on = sel2 === id, have = own(id), open = I.open(save); buttons.push({ id: `i${GYM.ITEM_IDS.indexOf(id)}`, x: ox - 84, y: Y, w: 168, h: 34, go: () => { sel2 = id; if (!have && open) { g.want = id; store(); } } }); panel(q, ox - 84, Y, 168, 34, on ? { fill: 'c', hi: 'w', lo: 'y' } : { fill: 'n', hi: 'g', lo: 'k' });
@@ -1011,59 +1028,110 @@ function ledger() {
   btn('back', ox + 30, H - 40, 54, 34, '탁구장', toGym);
 }
 
+let tab = 'item'; const TABS = [['item', '물건'], ...Object.entries(GYM.DECOR).map(([k, d]) => [k, d.name])];
+/** 꾸미기: 위에는 진짜 탁구장, 아래에는 고르는 판. 고른 것은 사기 전에 그 자리에 대 본다 */
+function decorScreen() {
+  const g = save.gym, h = hall(), SH = 152, y0 = H - SH, item = tab === 'item'; sel2 ??= 'score'; if (item) trial = null; else trial ??= [tab, GYM.lookOf(g, tab)];
+  const box_ = item ? at(sel2) : null, fy = item ? box_[1] + box_[3] / 2 : tab === 'light' ? oy + 128 : oy + h.TY + (tab === 'rug' ? 42 : 34); aim('decor', { y: fy + H / 2 - (30 + y0) / 2 }, 6, {}); cam.low = SH; if (!camOn()) cam.cut({ y: fy + H / 2 - (30 + y0) / 2 });
+  gymBack({}); if (item && !seenItem(sel2) && GYM.ITEMS[sel2].open(save)) { stage(); q.globalAlpha = 0.55 + Math.sin(now * 5) * 0.2; prop(q, sel2, box_[0] + box_[2] / 2, box_[1] + box_[3]); q.globalAlpha = 1; }
+  front(); const pickItem = (id) => { tab = 'item'; trial = null; sel2 = id; if (!own(id) && GYM.ITEMS[id].open(save)) { g.want = id; store(); } };
+  if (item) { const [X, Y] = at2(box_[0] - 3, box_[1] - 3), w = box_[2] + 6, b = box_[3] + 6, o = now % 0.9 < 0.5 ? 0 : 1; for (const [a, c, sx, sy] of [[-o, -o, 1, 1], [w + o, -o, -1, 1], [-o, b + o, 1, -1], [w + o, b + o, -1, -1]]) for (const [l, t, col_] of [[7, 3, '#1b1220'], [6, 1, '#ffd65a']]) { const k = (l - 6); q.fillStyle = col_; q.fillRect(Math.min(X + a - sx * k, X + a + sx * l), Y + c + (sy > 0 ? -k : k - t), l + k, t); q.fillRect(X + a + (sx > 0 ? -k : k - t), Math.min(Y + c - sy * k, Y + c + sy * l), t, l + k); } }
+  for (const id of GYM.ITEM_IDS) if (GYM.ITEMS[id].open(save)) { const [x, y, w, b] = at(id), [X, Y] = at2(x, y); if (Y + b / 2 < y0 && Y > 20) buttons.push({ id: `o_${id}`, x: X, y: Y, w, h: b, go: () => pickItem(id) }); }
+  { const Y = lobbyY(), s = '탁구장 꾸미기', D = `${g.dues}`, w = 23 + textW(D, 'b'); board(q, 4, Y, textW(s, 'b') + 14, 19, 'dark', { depth: 1 }); text(q, s, 11, Y + 4, { font: 'b', color: 'y' }); board(q, W - 4 - w, Y, w, 19, 'dark', { depth: 1 }); uiIcon(q, 'coin', W - 4 - w + 9, Y + 9); text(q, D, W - w + 14, Y + 4, { font: 'b', color: 'y' }); }
+  rect(q, 0, y0 - 1, W, SH + 1, '#1b1220'); rect(q, 0, y0, W, SH, '#10132a'); rect(q, 0, y0, W, 0.5, '#e0a53c');
+  const tw = (W - 4) / 4; TABS.forEach(([id, name], i) => { const on = tab === id, x = Math.round(2 + i * tw), w = Math.round(2 + (i + 1) * tw) - x - 1; buttons.push({ id: `t_${id}`, x, y: y0 + 2, w, h: 22, go: () => { tab = id; trial = id === 'item' ? null : [id, GYM.lookOf(g, id)]; } }); board(q, x, y0 + 3, w, 20, on ? 'red' : 'dark', { depth: 1, plain: true }); text(q, name, x + w / 2, y0 + 7, { font: 'b', align: 0.5, color: on ? 'c' : 'l' }); });
+  const cw = Math.floor((W - 6) / 5), cx = Math.round((W - cw * 5) / 2), cell = (i, id, on, bh, run) => { const x = cx + (i % 5) * cw, y = y0 + 27 + Math.floor(i / 5) * 33; buttons.push({ id, x, y, w: cw, h: bh, go: run }); board(q, x + 1, y, cw - 2, bh, on ? 'card' : 'dark', { depth: 1, plain: true }); if (on) for (const [a, b, c, d] of [[1, 0, cw - 2, 1], [1, bh - 2, cw - 2, 1], [1, 0, 1, bh - 1], [cw - 2, 0, 1, bh - 1]]) rect(q, x + a, y + b, c, d, '#ffd65a'); return [x + cw / 2, y]; };
+  const tick = (x, y) => { rect(q, x - 5, y - 5, 10, 10, '#1b1220'); rect(q, x - 4, y - 4, 8, 8, '#3f9a5a'); for (const [a, b] of [[-3, 0], [-2, 1], [-1, 2], [0, 1], [1, 0], [2, -1]]) rect(q, x + a, y + b - 1, 1, 2, 'c'); }, Y = y0 + 95; let name, note, state, color = 'y', act;
+  if (item) {
+    GYM.ITEM_IDS.forEach((id, i) => { const I = GYM.ITEMS[id], open = I.open(save), [x, y] = cell(i, `c_${id}`, sel2 === id, 32, () => pickItem(id)); if (!open) { uiIcon(q, 'lock', x, y + 15); return; } const [pw, ph] = propSize(id), k = Math.min(1, 26 / pw, 24 / ph); q.globalAlpha = own(id) && !seenItem(id) ? 0.4 : 1; prop(q, id, x, y + 15 + ph * k / 2, k); q.globalAlpha = 1; if (seenItem(id)) tick(x + cw / 2 - 7, y + 7); });
+    const id = sel2, I = GYM.ITEMS[id], open = I.open(save); name = open ? I.name : '아직 모르는 물건'; note = open ? I.say : `${I.when} 놓을 수 있다`;
+    if (own(id)) { state = seenItem(id) ? '놓음' : '치워 둠'; color = 'M'; act = [seenItem(id) ? '치운다' : '다시 놓는다', () => { GYM.stow(save, id); if (seenItem(id)) { placed = { id, t: now }; sfx.bounce(); } store(); }, !seenItem(id)]; }
+    else if (open) { state = `${I.cost}`; act = g.dues >= I.cost ? ['놓는다', () => { if (GYM.buy(save, id)) { store(); sfx.win(); placed = { id, t: now }; } }, true] : null; if (!act) note = `${I.say}. ${I.cost - g.dues} 더 필요하다`; }
+  } else {
+    const D = GYM.DECOR[tab].list, cur = GYM.lookOf(g, tab), id = trial[1], d = D[id], have = GYM.hasLook(g, tab, id);
+    Object.keys(D).forEach((k, i) => { const got = GYM.hasLook(g, tab, k), [x, y] = cell(i, `c_${k}`, id === k, 60, () => { trial = [tab, k]; }); swatch(q, Math.round(x) - 15, y + 7, tab, k); text(q, got ? (cur === k ? '사용' : '있음') : `${D[k].cost}`, x, y + 40, { font: got ? 's' : 'b', align: 0.5, color: got ? (cur === k ? 'M' : 'c') : g.dues >= D[k].cost ? 'y' : 'l' }); if (cur === k) tick(x + cw / 2 - 7, y + 7); });
+    name = d.name; note = have ? '언제든 바꿀 수 있다' : g.dues >= d.cost ? '한 번 사면 언제든 바꿀 수 있다' : `${d.cost - g.dues} 더 필요하다`; state = have ? (cur === id ? '쓰는 중' : '있음') : `${d.cost}`; if (have) color = 'M';
+    if (cur !== id && (have || g.dues >= d.cost)) act = [have ? '바꾼다' : '사서 바꾼다', () => { if (GYM.dress(save, tab, id)) { store(); sfx.win(); } }, true];
+  }
+  text(q, name, 8, Y, { font: 'b' }); text(q, state ?? '', W - 8, Y, { font: 'b', align: 1, color }); text(q, note, 8, Y + 13, { font: 's', color: 'l' });
+  if (act) btn('go', 6, H - 33, W - 74, 28, act[0], act[1], { main: act[2] }); else { board(q, 6, H - 33, W - 74, 28, 'dark', { depth: 1, plain: true }); text(q, state === '쓰는 중' ? '지금 쓰는 중' : state ? '회비가 모자라다' : '아직 잠겨 있다', 6 + (W - 74) / 2, H - 25, { font: 'b', align: 0.5, color: 'l' }); }
+  btn('back', W - 64, H - 33, 58, 28, '다 됐다', toGym);
+}
+
+// ── 안내 ─────────────────────────────────────────────
+function helpButton() {
+  const x = W - 24, y = lobbyY() + 24; buttons.push({ id: 'help', x: x - 4, y: y - 2, w: 28, h: 26, go: () => go('guide') }); board(q, x, y, 20, 20, 'dark', { depth: 1, down: ptr.btn?.id === 'help' }); uiIcon(q, 'help', x + 10, y + 10); if (!save.used.includes('guide')) dot(x + 18, y + 3);
+}
+/** 안내: 이 게임에 있는 것과, 그것들이 어떻게 이어지는지. 줄을 누르면 바로 간다 */
+function guideScreen() {
+  if (!save.used.includes('guide')) { save.used.push('guide'); store(); } room('room', alley); dimmer(); const y = Math.max(4, oy - 8), t = FLOW.nextTask(save).go[0], here = { match: 'ladder', drill: 'note' }[t] ?? t, step = H > 350 ? 37 : 32;
+  gold('안내', ox - 82, y + 2, 2); text(q, '벽에 라켓 여섯 자루를', ox + 82, y + 5, { font: 's', align: 1 }); text(q, `거는 게 목표다  ${1 + save.hung.length}/6`, ox + 82, y + 17, { font: 's', align: 1, color: 'y' });
+  FLOW.GUIDE.forEach((I, i) => {
+    const Y = y + 32 + i * step, ok = I.open(save), on = here === I.id, h = step - 2; buttons.push({ id: `g_${I.id}`, x: ox - 86, y: Y, w: 172, h, go: () => { if (!ok) { sfx.whiff(); return; } if (MENU[I.id]) MENU[I.id].go(); else go(I.id); } });
+    board(q, ox - 86, Y, 172, h, on ? 'red' : ok ? 'card' : 'dark', { depth: 1, plain: true }); uiIcon(q, ok ? I.id : 'lock', ox - 72, Y + h / 2 - 0.5); const T = Y + Math.round((h - 24) / 2);
+    text(q, I.name, ox - 56, T, { font: 'b', color: ok ? 'y' : 'l' }); if (on) text(q, '지금 할 일', ox + 80, T + 1, { font: 's', align: 1 }); else if (!ok) text(q, '잠김', ox + 80, T + 1, { font: 's', align: 1, color: 'l' }); text(q, ok ? I.what : I.lock, ox - 56, T + 13, { font: 's', color: ok ? 'c' : 'l' });
+  });
+  btn('back', ox - 50, H - 36, 100, 30, '탁구장', toGym, { main: true });
+}
+
 // ── 시작 화면, 설정 ──────────────────────────────────
 // ── 로비: 탁구장 위에 얹는 위쪽 띠(목표와 재화)와 아래 메뉴 ─────────
 const lobby = () => !!save.gym && lit();
+/** 꾸미기를 연다. id: 처음에 고를 물건 */
+function openLedger(id = GYM.goal(save)) { sel2 = id; page = Math.floor(Math.max(0, GYM.ITEM_IDS.indexOf(id)) / 5); tab = 'item'; trial = null; go(ART.on ? 'decor' : 'ledger'); }
 const lobbyY = () => Math.max(2, Math.min(28, oy - 19));
 let shownDues = null;
 /** 새 소식 점 */
 function dot(x, y) { const b = now % 1.6 < 0.12 ? 1 : 0; for (const [a, c, w, h, k] of [[-3, -2, 7, 5, 'k'], [-2, -3, 5, 7, 'k'], [-2, -1, 5, 3, 'r'], [-1, -2, 3, 5, 'r'], [-1, -1, 1, 1, 'c']]) rect(q, x + a, y + c - b, w, h, k); }
 function pill(id, x, w, icon, label, run, color = 'c') { const y = lobbyY(); buttons.push({ id, x: x - 1, y: y - 2, w: w + 2, h: 24, go: run }); if (ART.on) board(q, x, y, w, 19, 'dark', { depth: 1, down: ptr.btn?.id === id }); else plate(x, y + 1, w, 17); icon(x + 9, y + 9); text(q, label, x + 18, y + 4, { font: 'b', color }); }
 const MENU = {
-  ladder: { name: '대진', open: () => true, go: () => go('ladder'), icon: (x, y) => { for (const [a, b, w, h, c] of [[-5, -7, 11, 8, 'k'], [-8, -6, 17, 5, 'k'], [-7, -5, 15, 3, 'o'], [-5, -4, 11, 1, 'k'], [-4, -6, 9, 6, 'y'], [-3, 0, 7, 2, 'k'], [-2, 0, 5, 1, 'y'], [-1, 1, 3, 3, 'o'], [-4, 3, 9, 4, 'k'], [-3, 4, 7, 2, 'o'], [-3, -5, 1, 4, 'c']]) rect(q, x + a, y + b, w, h, c); } },
-  note: { name: '노트', lock: '오순자를 이기면 노트가 생긴다', open: () => FLOW.THINGS.note(save), go: () => go('note'), icon: (x, y) => { rect(q, x - 6, y - 6, 12, 13, 'k'); rect(q, x - 5, y - 5, 10, 11, 'q'); rect(q, x - 3, y - 5, 1, 11, 'R'); rect(q, x - 1, y - 3, 5, 4, 'c'); } },
-  shelf: { name: '차림', lock: '왕 자리에서 사인볼을 얻으면 열린다', open: () => FLOW.THINGS.shelf(save), go: () => { peek = null; go('shelf'); }, icon: (x, y) => { for (const [a, b, w, h, c] of [[-7, -5, 15, 5, 'k'], [-4, -6, 9, 13, 'k'], [-6, -4, 13, 3, 'u'], [-3, -5, 7, 11, 'u'], [-1, -5, 3, 2, 's'], [-3, 1, 7, 1, 'c']]) rect(q, x + a, y + b, w, h, c); } },
-  ledger: { name: '장부', lock: '오순자가 회비를 받기 시작하면 열린다', open: () => save.seen.includes('dues'), go: () => { sel2 = GYM.goal(save); page = Math.floor(Math.max(0, GYM.ITEM_IDS.indexOf(sel2)) / 5); go('ledger'); }, icon: (x, y) => { rect(q, x - 7, y - 5, 14, 11, 'k'); rect(q, x - 6, y - 4, 12, 9, 'o'); rect(q, x - 6, y - 4, 12, 1, 's'); coin(x, y); } },
+  ladder: { name: '라이벌', open: () => true, go: () => go('ladder'), icon: (x, y) => { for (const [a, b, w, h, c] of [[-5, -7, 11, 8, 'k'], [-8, -6, 17, 5, 'k'], [-7, -5, 15, 3, 'o'], [-5, -4, 11, 1, 'k'], [-4, -6, 9, 6, 'y'], [-3, 0, 7, 2, 'k'], [-2, 0, 5, 1, 'y'], [-1, 1, 3, 3, 'o'], [-4, 3, 9, 4, 'k'], [-3, 4, 7, 2, 'o'], [-3, -5, 1, 4, 'c']]) rect(q, x + a, y + b, w, h, c); } },
+  league: { name: '리그', lock: '왕 자리에서 차하늘을 이기면 열린다', open: () => FLOW.leagueOpen(save), go: () => go(leagueOpenScreen) },
+  note: { name: '기술', lock: '오순자를 이기면 열린다', open: () => FLOW.THINGS.note(save), go: () => go('note'), icon: (x, y) => { rect(q, x - 6, y - 6, 12, 13, 'k'); rect(q, x - 5, y - 5, 10, 11, 'q'); rect(q, x - 3, y - 5, 1, 11, 'R'); rect(q, x - 1, y - 3, 5, 4, 'c'); } },
+  shelf: { name: '옷장', lock: '왕 자리에서 사인볼을 얻으면 열린다', open: () => FLOW.THINGS.shelf(save), go: () => { peek = null; go('shelf'); }, icon: (x, y) => { for (const [a, b, w, h, c] of [[-7, -5, 15, 5, 'k'], [-4, -6, 9, 13, 'k'], [-6, -4, 13, 3, 'u'], [-3, -5, 7, 11, 'u'], [-1, -5, 3, 2, 's'], [-3, 1, 7, 1, 'c']]) rect(q, x + a, y + b, w, h, c); } },
+  ledger: { name: '꾸미기', lock: '오순자를 이기고 돌아오면 열린다', open: () => save.seen.includes('dues'), go: () => openLedger(), icon: (x, y) => { rect(q, x - 7, y - 5, 14, 11, 'k'); rect(q, x - 6, y - 4, 12, 9, 'o'); rect(q, x - 6, y - 4, 12, 1, 's'); coin(x, y); } },
 };
 let toast = null;
 /** 로비의 큰 단추 자리 */
-const nextY = () => H - (ART.on ? 74 : 63);
+const nextY = () => H - (ART.on ? 79 : 63);
 function lobbyBar() {
   const g = save.gym, y = lobbyY(), n = GYM.news(save); shownDues ??= g.dues; if (shownDues !== g.dues) { const d = g.dues - shownDues, s = Math.max(1, Math.ceil(Math.abs(d) * 0.09)); shownDues = Math.abs(d) <= s ? g.dues : shownDues + Math.sign(d) * s; }
+  if (n.ledger && g.told !== GYM.goal(save)) { g.told = GYM.goal(save); store(); toast = { s: `회비로 ${GYM.ITEMS[g.told].name} 놓을 수 있다`, t: now, len: 3.2 }; }
   // 위: 벽에 걸 라켓 여섯 자루(목표), 사인볼, 회비
   const hung = 1 + save.hung.length; let x = 4;
   pill('goalR', x, ART.on ? 44 : 41, (X, Y) => { if (ART.on) { uiIcon(q, 'bat', X, Y); return; } rect(q, X - 4, Y - 6, 8, 9, 'k'); rect(q, X - 3, Y - 5, 6, 7, 'r'); rect(q, X - 2, Y - 5, 2, 2, 'O'); rect(q, X - 1, Y + 2, 3, 5, 'k'); rect(q, X, Y + 2, 1, 4, 'o'); }, `${hung}/6`, () => go(FLOW.nightOpen(save) ? 'night' : 'ladder'), hung === 6 ? 'y' : 'c'); x += ART.on ? 46 : 44;
   if (FLOW.kingOpen(save)) { pill('ballsR', x, ART.on ? 49 : 47, (X, Y) => (ART.on ? uiIcon(q, 'ball', X, Y) : ballIcon(X, Y, true)), `${save.balls.length}/10`, () => { if (MENU.shelf.open()) MENU.shelf.go(); else toast = { s: MENU.shelf.lock, t: now }; }); x += ART.on ? 51 : 50; }
   if (MENU.ledger.open()) { const s = `${shownDues}`; pill('duesR', x, 23 + textW(s, 'b'), (X, Y) => (ART.on ? uiIcon(q, 'coin', X, Y - (shownDues !== g.dues ? Math.floor(now * 14) % 2 : 0)) : coin(X, Y - (shownDues !== g.dues ? Math.floor(now * 14) % 2 : 0))), s, MENU.ledger.go, 'y'); }
-  // 아래: 고정 메뉴 네 칸
+  // 아래: 고정 메뉴. 새 화면은 리그까지 다섯 칸, 예전 화면은 네 칸
   if (ART.on) {
-    const w = W / 4, Y = H - 38; rect(q, 0, Y - 1, W, 40, '#1b1220'); rect(q, 0, Y, W, 39, '#10132a'); rect(q, 0, Y, W, 0.5, '#e0a53c'); Object.entries(MENU).forEach(([id, M], i) => {
-      const X = i * w, ok = M.open(), d = ptr.btn?.id === `m_${id}` ? 1 : 0; buttons.push({ id: `m_${id}`, x: X, y: Y, w, h: 38, go: () => { if (ok) M.go(); else { toast = { s: M.lock, t: now }; sfx.whiff(); } } }); const L = Math.round(X + 2 - (i > 0)), R = Math.round(X + w - 1 - (i === 3)); board(q, L, Y + 2, R - L, 35, 'dark', { down: !!d, depth: 2, quiet: true });
+    const w = W / 5, Y = H - 38; rect(q, 0, Y - 1, W, 40, '#1b1220'); rect(q, 0, Y, W, 39, '#10132a'); rect(q, 0, Y, W, 0.5, '#e0a53c'); Object.entries(MENU).forEach(([id, M], i) => {
+      const X = i * w, ok = M.open(), d = ptr.btn?.id === `m_${id}` ? 1 : 0; buttons.push({ id: `m_${id}`, x: X, y: Y, w, h: 38, go: () => { if (ok) M.go(); else { toast = { s: M.lock, t: now }; sfx.whiff(); } } }); const L = Math.round(X + 2 - (i > 0)), R = Math.round(X + w - 1 - (i === 4)); board(q, L, Y + 2, R - L, 35, 'dark', { down: !!d, depth: 2, quiet: true });
       uiIcon(q, ok ? id : 'lock', X + w / 2, Y + 12 + d, 1); text(q, M.name, X + w / 2, Y + 22 + d, { font: 's', align: 0.5, color: ok ? 'c' : 's' }); if (ok && n[id]) dot(X + w / 2 + 9, Y + 7);
     });
   } else {
-  const w = Math.floor((W - 8) / 4), Y = H - 27; Object.entries(MENU).forEach(([id, M], i) => {
+  const w = Math.floor((W - 8) / 4), Y = H - 27; Object.entries(MENU).filter(([id]) => id !== 'league').forEach(([id, M], i) => {
     const X = 4 + i * w, ok = M.open(), d = ptr.btn?.id === `m_${id}` ? 1 : 0; buttons.push({ id: `m_${id}`, x: X, y: Y - 2, w, h: 28, go: () => { if (ok) M.go(); else { toast = { s: M.lock, t: now }; sfx.whiff(); } } }); panel(q, X + 1, Y + d, w - 2, 25, { fill: 'N', hi: 'G', lo: 'n', depth: 1 });
     if (ok) M.icon(X + 11, Y + 12 + d); else { rect(q, X + 7, Y + 7, 8, 6, 'l'); rect(q, X + 9, Y + 9, 4, 4, 'n'); rect(q, X + 6, Y + 11, 10, 8, 'k'); rect(q, X + 7, Y + 12, 8, 6, 'l'); rect(q, X + 10, Y + 14, 2, 2, 'k'); }
     text(q, M.name, X + w / 2 + 9, Y + 8 + d, { font: 's', align: 0.5, color: ok ? 'c' : 'G' }); if (ok && n[id]) dot(X + w - 5, Y + 2);
   });
   }
-  if (toast && now - toast.t < 2) { const tw = textW(toast.s, 's') + 12; const Y = nextY() - 18; plate(ox - tw / 2, Y, tw, 16); text(q, toast.s, ox, Y + 3, { font: 's', align: 0.5 }); }
+  if (toast && now - toast.t < (toast.len ?? 2)) { const tw = textW(toast.s, 's') + 12; const Y = nextY() - 18; plate(ox - tw / 2, Y, tw, 16); text(q, toast.s, ox, Y + 3, { font: 's', align: 0.5 }); }
 }
 function gear() {
   const x = W - 24, y = lobby() && screen === 'gym' ? lobbyY() : Math.max(4, oy - 6); buttons.push({ id: 'gear', x: x - 4, y: y - 4, w: 28, h: 28, go: () => { setup = 1; } }); panel(q, x, y, 20, 19, { fill: 'N', hi: 'G', lo: 'n' });
   if (ART.on) { board(q, x, y, 20, 20, 'dark', { depth: 1, down: ptr.btn?.id === 'gear' }); uiIcon(q, 'gear', x + 10, y + 10); return; } const X = x + 10, Y = y + 8; for (const [a, b, w, h] of [[-1, -6, 3, 13], [-6, -1, 13, 3], [-4, -4, 3, 3], [2, -4, 3, 3], [-4, 2, 3, 3], [2, 2, 3, 3], [-3, -3, 7, 7]]) rect(q, X + a, Y + b, w, h, 'c'); rect(q, X - 1, Y - 1, 3, 3, 'n');
 }
 function setupPanel() {
-  buttons = []; dimmer(); const n = hd ? 1 : 0, y = oy + 78 - n * 18; panel(q, ox - 72, y, 144, 172 + n * 35, { fill: 'n', hi: 'g', lo: 'k' }); text(q, '설정', ox, y + 8, { font: 'b', align: 0.5, color: 'y' });
+  buttons = []; dimmer(); const n = (hd ? 1 : 0) + (HANDY ? 1 : 0), y = oy + 78 - n * 18; panel(q, ox - 72, y, 144, 172 + n * 35, { fill: 'n', hi: 'g', lo: 'k' }); text(q, '설정', ox, y + 8, { font: 'b', align: 0.5, color: 'y' });
   const row = (id, i, label, run, o) => btn(id, ox - 62, y + 28 + i * 35, 124, 29, label, run, o), o = save.opt;
   row('snd', 0, `소리 ${o.snd ? '켬' : '끔'}`, () => { o.snd = !o.snd; setSound(o.snd); store(); }); row('vib', 1, `진동 ${o.vib ? '켬' : '끔'}`, () => { o.vib = !o.vib; buzz(30); store(); });
   if (hd) row('cam', 2, `카메라 ${camOn() ? '켬' : '끔'}`, () => { o.cam = !camOn(); store(); });
+  if (HANDY) row('pace', 1 + n, `공 빠르기 ${PACES[paceNow()][0]}`, () => { o.pace = (paceNow() + 1) % 3; store(); });
   row('reset', 2 + n, setup === 2 ? '정말? 한 번 더' : '처음부터', () => { if (setup === 1) { setup = 2; return; } setup = 0; go(() => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, FLOW.fresh(), { opt: o }); store(); scene = null; run = null; pick = null; screen = 'title'; m = null; }); }, setup === 2 ? { skin: { fill: 'r', hi: 'O', lo: 'R' } } : {});
   row('close', 3 + n, '닫는다', () => { setup = 0; }, { main: true });
 }
 function title() {
-  aim('title', { z: 1.09 + Math.sin(now * 0.22) * 0.04, y: oy + (ART.on ? 196 : 168) + Math.sin(now * 0.17) * 6, t: Math.sin(now * 0.31) * 6 }, 1.2, { z: 1.3, x: ox, y: oy + 60 });
+  trial = null; aim('title', { z: 1.09 + Math.sin(now * 0.22) * 0.04, y: oy + (ART.on ? 196 : 168) + Math.sin(now * 0.17) * 6, t: Math.sin(now * 0.31) * 6 }, 1.2, { z: 1.3, x: ox, y: oy + 60 });
   gymBack({ bare: true }); veil(save.night ? 'night' : lit() ? 'title' : 'off'); front(); const y = Math.max(26, oy + 18), old = save.tut || Object.keys(save.wins).length > 0;
   if (hd) { const g = q.createLinearGradient(0, y - 34, 0, y + 96); g.addColorStop(0, 'rgba(8,8,18,0)'); g.addColorStop(0.3, 'rgba(8,8,18,.72)'); g.addColorStop(0.7, 'rgba(8,8,18,.72)'); g.addColorStop(1, 'rgba(8,8,18,0)'); q.fillStyle = g; q.fillRect(0, y - 34, W, 130); } else if (lit()) { rect(q, 0, y - 12, W, 78, 'k'); rect(q, 0, y - 11, W, 1, 'r'); rect(q, 0, y + 64, W, 1, 'r'); }
   if (!ART.on) text(q, '탁구왕', ox, y + 3, { font: 'b', k: 4, align: 0.5, line: 'k', color: 'R' }); gold('탁구왕', ox, y, 4, 0.5); text(q, '새마을 탁구장', ox, y + 50, { font: 'b', align: 0.5, line: 'k', color: 'c' });
@@ -1121,7 +1189,7 @@ function noteScreen() {
     for (const [name, ...lines] of KNOW) { text(q, name, x + 20, yy, { font: 'b', color: 'k' }); lines.forEach(([l, c], i) => text(q, l, x + 20, yy + 14 + i * 14, { font: 's', color: c })); yy += 22 + lines.length * 14; }
     text(q, `최고 벽 연속 ${save.best}`, x + 20, y + h - 20, { font: 's', color: 'k' });
   }
-  btn('back', ox - 82, H - 42, 100, 28, '덮는다', () => { notePage = 0; toGym(); }, { main: true }); btn('page', ox + 24, H - 42, 58, 28, notePage ? '앞장' : '뒷장', () => { notePage = 1 - notePage; });
+  btn('back', ox - 82, H - 42, 100, 28, '탁구장', () => { notePage = 0; toGym(); }, { main: true }); btn('page', ox + 24, H - 42, 58, 28, notePage ? '앞장' : '뒷장', () => { notePage = 1 - notePage; });
 }
 function intro() {
   const k = introLen(mode.rival) - introT, r = mode.rival, s = Math.min(1, k / 0.18), y = oy + 96; dimmer(); rect(q, 0, y, W, 84, 'k'); rect(q, 0, y + 2, W, 80, BAND[r][0]); for (let i = 0; i < 18; i++) rect(q, ((i * 47 + now * -260) % (W + 40) + W + 40) % (W + 40) - 40, y + 5 + (i * 13) % 74, 34, 1, BAND[r][1]);
@@ -1130,9 +1198,9 @@ function intro() {
   (isDeep() ? DEEP[r].rule : RULE[r]).forEach((t, i) => text(q, t, ox, y + 128 + i * 15, { font: 's', align: 0.5, color: 'y', line: 'k' }));
 }
 function draw() {
-  buttons = []; tilt = [0, 0]; aimed = false;
+  buttons = []; tilt = [0, 0]; aimed = false; cam.low = 0; HDS.cards.length = 0;
   if (hd) { hd.begin(); hd.q.setTransform(1, 0, 0, 1, 0, 0); hd.q.clearRect(0, 0, W * 2, H * 2); ui.setTransform(1, 0, 0, 1, 0, 0); ui.clearRect(0, 0, W * 2, H * 2); q = ui; } base();
-  if (screen === 'gym') return gym(); if (screen === 'title') return title(); if (screen === 'intro') return introScreen(); if (screen === 'ladder') return ladderScreen(); if (screen === 'hands') return handScreen(); if (screen === 'ledger') return ledger(); if (screen === 'note') return noteScreen(); if (screen === 'night') return nightScreen(); if (screen === 'visit') return visit(); if (screen === 'king') return kingScreen(); if (screen === 'shelf') return shelfScreen(); if (screen === 'league') return leagueScreen(); if (screen === 'board') return boardScreen(); if (screen === 'relay') return relayScreen(); if (screen === 'tie') return tieScreen();
+  if (screen === 'gym') return gym(); if (screen === 'title') return title(); if (screen === 'intro') return introScreen(); if (screen === 'ladder') return ladderScreen(); if (screen === 'hands') return handScreen(); if (screen === 'ledger') return ledger(); if (screen === 'decor') return decorScreen(); if (screen === 'guide') return guideScreen(); if (screen === 'note') return noteScreen(); if (screen === 'night') return nightScreen(); if (screen === 'visit') return visit(); if (screen === 'king') return kingScreen(); if (screen === 'shelf') return shelfScreen(); if (screen === 'league') return leagueScreen(); if (screen === 'board') return boardScreen(); if (screen === 'relay') return relayScreen(); if (screen === 'tie') return tieScreen();
   if (shake > 0.3 && !paused) { tilt = [0, 0].map(() => Math.round((Math.random() - 0.5) * shake * 2)); base(); if (hd) hd.shift = tilt; }
   matchCam(); const ink = court(); tilt = [0, 0]; front(); base(); if (!ink) hud(); drawPops();
   if (drill?.done) { if (TECH[drill.name]) text(q, `${TECH[drill.name].name}, 내 기술!`, ox, oy + 150, { font: 'b', align: 0.5, line: 'k', color: 'y', k: 1 }); }

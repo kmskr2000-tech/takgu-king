@@ -1,8 +1,8 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=19';
-import { ART, person } from './art.js?v=19';
-import { FONT } from './font.js?v=19';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=19';
+import { board } from './ui.js?v=20';
+import { ART, person, small } from './art.js?v=20';
+import { FONT } from './font.js?v=20';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=20';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;
@@ -23,9 +23,10 @@ function glyph(ch, font, color) {
 }
 export const textW = (s, font = 'r', k = 1) => [...s].reduce((a, ch) => a + (ch === ' ' ? 4 : FONT[font][ch]?.[0] ?? 6), 0) * k;
 /** 정수 좌표에만 찍는다. align: 0 왼쪽, 0.5 가운데, 1 오른쪽 */
+const ONCARD = { k: '#f4ead2', R: 'y', B: '#b9c6ee', m: 'M' }; // 남색 카드 위에서는 짙은 글자를 밝게
 const LIT = { l: '#e6dcc6', G: '#d6c8ae', g: '#c2b49c' }; // 나무 판 위에서 읽히는 옅은 글자색
 export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = null, k = 1 } = {}) {
-  if (ART.on) color = LIT[color] ?? color;
+  if (ART.on) color = (ONCARD[color] && HDS.cards.some((c) => x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) ? ONCARD : LIT)[color] ?? color;
   x = Math.round(x - textW(s, font, k) * align); y = Math.round(y);
   const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += 4 * k; continue; } const g = glyph(ch, font, c); if (!g) { px += 6 * k; continue; } q.drawImage(g.c, px + g.x * k + dx, y + g.top * k + dy, g.c.width * k, g.c.height * k); px += g.adv * k; } };
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) run(a * Math.min(k, 2), b * Math.min(k, 2), line);
@@ -35,12 +36,12 @@ export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = nu
 export const rect = (q, x, y, w, h, c) => { q.fillStyle = c === 'k' && q === HDS.layer ? '#1b1220' : col(c); q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 /** 입체 화면 상태. on 이면 인물을 2배 도트로 굽고, 인물 층(layer)에 그린 자리를 shade 로 알린다 */
 const DARK = ['k', 'n', 'N', 'R', 'B', 'b', 'm', 'r'];
-export const HDS = { on: false, layer: null, cast: null };
+export const HDS = { on: false, layer: null, cast: null, cards: [] };
 const TONE = { k: '#0b0c16', n: '#141828', N: '#1c2338', g: '#3a4562', G: '#5d6a88', r: '#a5302f', c: '#f0e6cf', b: '#3a2622' };
 /** 각진 판: 어두운 테두리, 위는 밝은 선, 아래는 두께 */
-export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k', depth = 2 } = {}) {
+export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k', depth = 2, note = false } = {}) {
   if (HDS.on && ART.on && (fill === 'n' || fill === 'N' || fill === 'g')) { board(q, Math.round(x), Math.round(y), Math.round(w), Math.round(h), 'dark', { depth: 1, plain: true }); return; }
-  if (HDS.on && ART.on && fill === 'c' && h > 30) { board(q, x - 1, y - 3, w + 2, h + 5, 'paper', { depth: 1 }); return; }
+  if (HDS.on && ART.on && fill === 'c' && h > 30) { board(q, x - 1, y - 3, w + 2, h + 5, note ? 'paper' : 'card', { depth: 1 }); if (!note) HDS.cards.push([x, y - 3, x + w, y + h + 2]); return; }
   if (HDS.on) { // 얇은 금빛 테와 은은한 색 변화
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const f = TONE[fill] ?? col(fill), dark = 'knNgGbB'.includes(fill), F = (a, b, c, d, s, al = 1) => { q.globalAlpha = al; q.fillStyle = s; q.fillRect(a, b, c, d); };
     F(x + 1, y + 1.5, w - 1, h, '#05060c', 0.38); const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, mix(f, '#ffffff', dark ? 0.09 : 0.16)); g.addColorStop(0.5, f); g.addColorStop(1, mix(f, '#0b0818', dark ? 0.35 : fill === 'c' ? 0.1 : 0.32)); F(x + 0.5, y, w - 1, h, g, fill === 'n' || fill === 'N' ? 0.9 : 1); F(x, y + 0.5, w, h - 1, g, fill === 'n' || fill === 'N' ? 0.9 : 1);
@@ -60,8 +61,8 @@ export function sprite(who, anim, f, face = null, variant = null) {
   for (let y = 0; y < FH * u; y++) for (let x = 0; x < FW * u; x++) { const p = g.get(x, y); if (p === '.') continue; q.fillStyle = variant === 'ink' ? PAL.k : variant === 'white' ? PAL.c : PAL[p] ?? p; q.fillRect(x, y, 1, 1); }
   bank.set(key, c); return c;
 }
-export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null, float = false } = {}) {
-  const c = sprite(who, anim, Math.min(f, POSES[anim].length - 1), face, variant); x = Math.round(x); y = Math.round(y);
+export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null, float = false, far = false } = {}) {
+  let c = sprite(who, anim, Math.min(f, POSES[anim].length - 1), face, variant); if (far && ART.on) c = small(c); x = Math.round(x); y = Math.round(y);
   if (HDS.on && q === HDS.layer && !float) HDS.cast(x, y);
   if (!flip) { q.drawImage(c, x - FW / 2, y - FOOT, FW, FH); return; }
   q.save(); q.translate(x + FW / 2, y - FOOT); q.scale(-1, 1); q.drawImage(c, 0, 0, FW, FH); q.restore();

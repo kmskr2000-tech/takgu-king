@@ -15,7 +15,7 @@ export class Cam {
   /** 방 밖이 보이지 않게 잡은 지금 모습 */
   get view() {
     const z = Math.max(1, this.p.z + this.punch), hw = this.W / 2 / z, hh = this.H / 2 / z, room = (this.W / 2 - hw) * 0.7, t = Math.max(-room, Math.min(room, this.p.t)), pad = Math.abs(t) / 0.7;
-    const lim = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v))); return { z, x: lim(this.p.x, hw + pad, this.W - hw - pad), y: lim(this.p.y, hh, this.H - hh), t };
+    const lim = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v))); return { z, x: lim(this.p.x, hw + pad, this.W - hw - pad), y: lim(this.p.y, hh, this.H - hh + (this.low ?? 0)), t }; // low: 아래를 판으로 가린 화면에서 그만큼 더 내려가 본다
   }
   depth(y) { const k = y - this.oy + HORIZON; return k > 0 ? Math.max(0.7, Math.min(this.dw, NEAR / k)) : this.dw; }
   /** 방의 자리 → 화면의 자리 */
