@@ -1,11 +1,14 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, rngOf, DT } from './sim.js?v=10';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=11';
+import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=11';
+import { LADDER } from './flow.js?v=11';
 
-export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null }) {
-  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score });
+export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false }) {
+  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands });
   const r = rngOf(seed * 7919 + 13);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
   let plan = null, lastBall = null, need = [];
+  const want = (id) => adapt && hands.includes(id);
   while (!m.over && m.t < maxT) {
     const inp = {};
     if (!idle) {
@@ -19,6 +22,10 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
           const pr = rival === 'yuna' && r() < readBook ? m.predict() : null, best = pr != null && !(m.streak >= 4) ? (pr === 0 ? 2 : pr === 2 ? 0 : far > 0 ? 2 : 0) : rival === 'xeno' ? (m.last ? 2 - m.last.lane || 0 : 2) : far > 0 ? 2 : 0, any = Math.floor(r() * 3);
           plan = { x: m.ball.x1 + (m.ball.kind === 'jam' ? (dodge ? (m.ball.x1 > 50 ? -11.5 : 11.5) + gauss() * posErr * 0.6 : 0) : gauss() * posErr), lane: aim && r() >= slip ? best : any, at: m.ball.T + gauss() * sigma * Math.max(0.85, Math.min(1.5, 0.9 / m.ball.T)), // 빠른 공일수록 사람의 오차도 커진다
             shot: cut ? 'cut' : drive ? 'drive' : 'wall' };
+          // 고른 한 수에 맞춰 치는 사람: 몸쪽으로, 둘 쌓고 반대로, 타구를 바꿔 가며
+          if (want('jab') && !['yuna', 'xeno'].includes(rival) && plan.lane === best) plan.lane = m.oppX < 32 ? 0 : m.oppX > 68 ? 2 : 1;
+          if (want('feint') && !m.chance) { const [a, b] = m.mine.slice(-2); if (b != null) plan.lane = a === b ? (b === 0 ? 2 : 0) : b; }
+          if (want('beat') && m.last?.shot === plan.shot && !m.chance) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') && m.ball.kind !== 'cut' ? 'cut' : 'wall';
         }
         inp.held = true; if (m.ball.t > react) inp.target = plan.x; inp.lane = plan.lane;
         if (m.ball.t >= plan.at) { inp.held = false; inp.release = plan.shot; }
@@ -39,4 +46,15 @@ export function kingRun(seed, o, hung = ['sunja']) {
   let balls = KING.balls, n = 0, t = 0, i = 0, reach = true;
   for (; balls > 0 && i < 80; i++) { const m = playBot({ ...o, ...kingMatch(i, hung), seed: seed * 100 + i }); t += m.t + 4; reach &&= m.reachable; if (m.winner === 'me') n++; else balls--; }
   return { n, t, i, reach };
+}
+
+/** 밤 한 번. pick(세 장, 노트) 이 고른 수를 적는다(null 이면 안 적는다) */
+export function nightRun(seed, o, pick = () => null) {
+  let balls = NIGHTS[0].balls, i = 0, t = 0, hits = 0, n = 0; const st = { hands: [], gone: [], seen: [] };
+  for (let k = 0; balls > 0 && i < LADDER.length; k++) {
+    const rival = LADDER[i], m = playBot({ ...o, rival, hands: st.hands, tune: nightTune(0, rival, st.hands), seed: seed * 100 + k }); t += m.t; for (const x of m.rallyHits) { hits += x; n++; }
+    if (m.winner !== 'me') { balls--; continue; } if (++i >= LADDER.length) break;
+    const ids = deal(seed, i, rival, st), id = pick(ids, st.hands, seed * 31 + i); st.seen = ids; if (id) { if (st.hands.length >= SLOTS) st.gone.push(st.hands.shift()); st.hands.push(id); }
+  }
+  return { win: i >= LADDER.length, i, balls, t, hits: hits / n, hands: st.hands };
 }
