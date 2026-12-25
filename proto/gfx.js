@@ -1,8 +1,8 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=15';
-import { ART, person } from './art.js?v=15';
-import { FONT } from './font.js?v=15';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=15';
+import { board } from './ui.js?v=16';
+import { ART, person } from './art.js?v=16';
+import { FONT } from './font.js?v=16';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=16';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;
@@ -23,14 +23,14 @@ function glyph(ch, font, color) {
 }
 export const textW = (s, font = 'r', k = 1) => [...s].reduce((a, ch) => a + (ch === ' ' ? 4 : FONT[font][ch]?.[0] ?? 6), 0) * k;
 /** 정수 좌표에만 찍는다. align: 0 왼쪽, 0.5 가운데, 1 오른쪽 */
-const LIT = { l: '#d8ccb4', G: '#b5a58e', g: '#a39583' }; // 나무 판 위에서 읽히는 옅은 글자색
+const LIT = { l: '#e6dcc6', G: '#d6c8ae', g: '#c2b49c' }; // 나무 판 위에서 읽히는 옅은 글자색
 export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = null, k = 1 } = {}) {
   if (ART.on) color = LIT[color] ?? color;
   x = Math.round(x - textW(s, font, k) * align); y = Math.round(y);
   const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += 4 * k; continue; } const g = glyph(ch, font, c); if (!g) { px += 6 * k; continue; } q.drawImage(g.c, px + g.x * k + dx, y + g.top * k + dy, g.c.width * k, g.c.height * k); px += g.adv * k; } };
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) run(a * Math.min(k, 2), b * Math.min(k, 2), line);
   else if (ART.on && q === HDS.ui && !DARK.includes(color)) { q.globalAlpha *= 0.55; run(0.5, 0.5, '#0b0610'); q.globalAlpha /= 0.55; } // 얇은 글자가 바탕에서 떨어져 보이게
-  run(0, 0, color);
+  run(0, 0, color); if (ART.on && font !== 'b' && k === 1) run(0.5, 0, color); // 본문 획을 한 점 굵게
 }
 export const rect = (q, x, y, w, h, c) => { q.fillStyle = c === 'k' && q === HDS.layer ? '#1b1220' : col(c); q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 /** 입체 화면 상태. on 이면 인물을 2배 도트로 굽고, 인물 층(layer)에 그린 자리를 shade 로 알린다 */
