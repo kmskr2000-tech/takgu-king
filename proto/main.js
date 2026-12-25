@@ -42,7 +42,7 @@ function matchCam() {
   const b = m.ball, live = b && m.phase !== 'point', px = m.R.wall ? ox : ox + project(m.oppX, 1.08)[0], hx = ox + project(m.heroX, HIT_Y)[0], t = (m.heroX - 50) * 0.055 + (live ? (b.x0 + (b.x1 - b.x0) * Math.min(1, b.t / b.T) - 50) * 0.03 : 0), id = `m${mode.serial}`, from = m.R.wall || introT > 0 ? null : { z: 1.75, x: px, y: oy + 96 };
   if (introT > 0) return aim('card', {}, 9, {});
   if (m.over) return overT < 1.1 ? aim(id, m.winner === 'me' ? { z: 1.55, x: hx - 6, y: oy + 250 } : { z: 1.6, x: px, y: oy + 108 }, 5) : aim('end', {}, 9, {});
-  if (m.phase === 'point' && !m.R.wall && m.timer < 1.36 && m.timer > 0.42) return aim(id, mode.took === 'me' ? { z: 1.3, x: hx * 0.6 + ox * 0.4, y: oy + 236 } : { z: 1.34, x: px * 0.6 + ox * 0.4, y: oy + 112 }, 5.5);
+  if (m.phase === 'point' && !m.R.wall && m.timer < 1.36 && m.timer > 0.42) return aim(id, mode.took === 'me' ? { z: 1.15, x: hx * 0.5 + ox * 0.5, y: oy + 188 } : { z: 1.34, x: px * 0.6 + ox * 0.4, y: oy + 112 }, 5.5);
   if (m.chance && !m.R.wall) return aim(id, { z: 1.15, x: px * 0.3 + ox * 0.7, y: oy + 158, t: t * 1.2 }, 6);
   const close = m.to && Math.max(m.score.me, m.score.opp) >= m.to - 1 && !m.R.wall ? 0.025 : 0;
   aim(id, { z: (m.phase === 'out' ? 1.085 : 1.055) + close, y: oy + 160 + (m.phase === 'out' ? -5 : 4), t }, 4.2, from);
