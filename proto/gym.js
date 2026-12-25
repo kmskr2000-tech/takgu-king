@@ -1,5 +1,5 @@
 // 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
-import { atDoor, kingOpen, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=14';
+import { atDoor, kingOpen, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=15';
 
 const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });
 export const ITEMS = { // 이름, 값, 한 줄, 180×320 탁구장에서의 자리. 맨 위 14칸과 맨 아래 60칸은 로비의 띠가 쓴다

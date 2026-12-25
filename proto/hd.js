@@ -1,8 +1,10 @@
 // 입체 도트 화면(WebGL2): 도트 재질을 입힌 방에 등불을 켜고, 인물 층에 빛과 그림자를 얹고, 초점과 빛 번짐을 준다.
 // 방은 물체 몇 개라 화소마다 광선을 계산한다. 움직이지 않는 방은 한 번만 굽고, 매 장면에는 인물과 빛만 더한다.
-import { canvasOf } from './gfx.js?v=14';
-import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=14';
+import { ART } from './art.js?v=15';
+import { canvasOf } from './gfx.js?v=15';
+import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=15';
 
+const WALL_END = '.4833'; // 그려 온 방에서 벽이 끝나는 높이
 const VS = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = vec2(a.x, 1.0 - a.y); gl_Position = vec4(a * 2.0 - 1.0, 0.0, 1.0); }`;
 const HEAD = `#version 300 es
@@ -39,6 +41,12 @@ void main(){
   c += al * em * .5;
   o = vec4(sqrt(clamp(c * .5, 0., 1.)), id);
 }`;
+// 그려 온 방(img/room.png). 벽과 바닥의 경계(uB)를 게임 자리에 맞추고, 벽은 위로 바닥은 아래로 늘려 화면을 채운다
+const PAINT = HEAD + `
+uniform sampler2D uImg; uniform float uB, uGain;
+void main(){ vec2 p = v * uRes, ts = vec2(textureSize(uImg, 0)); const float B = ${WALL_END}; float s = uRes.x / ts.x, wall = max(B * ts.y * s, uB), low = max((1. - B) * ts.y * s, uRes.y - uB);
+  vec2 uv = vec2(p.x / uRes.x, p.y < uB ? B * (1. - (uB - p.y) / wall) : B + (1. - B) * (p.y - uB) / low), t = uv * ts, i = floor(t), f = clamp((fract(t) - .5) * max(1., uGain * s) + .5, 0., 1.);
+  vec3 c = texture(uImg, (i + f) / ts).rgb; o = vec4(c * .74, p.y > uB && uv.x < .985 - .22 * smoothstep(.62, .48, uv.y) ? .5 : 0.); }`;
 const FOCUS = HEAD + `
 uniform sampler2D uT; uniform float uDw, uTable, uSoft; uniform vec2 uPx;
 void main(){ vec4 c = texture(uT, vec2(v.x, 1. - v.y)); float k = v.y * uRes.y - uO.y + 80., d = min(354. / max(k, 1.), uDw);
@@ -69,12 +77,16 @@ void main(){
   float sh = 0.; for (int i = 0; i < 2; i++) { vec2 e = p - uLamp[i] + vec2(0., 128.); float y = max(e.y, 0.), w = 12. + y * .42; sh += smoothstep(1., 0., abs(e.x + sin(uTime * .2) * 1.5) / w) * exp(-y / 130.) * step(0., e.y); }
   c += uKey * sh * uHaze; float mt = mote(p, 26., uTime) + mote(p + 90., 41., uTime * .7); c += uKey * mt * (.05 + sh * .55) * (uHaze > 0. ? 1. : 0.);
   if (uSpot > 0.) { vec2 e = (p - uLamp[0] - vec2(0., 0.)) / 74.; c *= mix(1., .10 + 1.1 * exp(-dot(e, e) * 1.1), uSpot); }
-  o = vec4(sqrt(clamp(c * uTint * uExp * .5, 0., 1.)), 1.); }`;
+  o = vec4(sqrt(clamp(c * uTint * uExp * .5, 0., 1.)), 1. - a.a); }`;
 const DOWN = HEAD + `uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; void main(){ vec2 u = vec2(v.x, 1. - v.y); vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 t = texture(uT, u + (vec2(i & 1, i >> 1) - .5) * uPx * 2.).rgb; c += t * t * 2.; } c *= .25; float l = max(c.r, max(c.g, c.b)); o = vec4(sqrt(c * mix(1., smoothstep(uCut, uCut + .7, l), step(.001, uCut)) * .5), 1.); }`;
 const BLUR = HEAD + `uniform sampler2D uT; uniform vec2 uDir; void main(){ vec2 u = vec2(v.x, 1. - v.y); vec3 c = vec3(0.); float w = 0.; for (int i = -6; i <= 6; i++) { float g = exp(-float(i * i) / 14.); vec3 t = texture(uT, u + uDir * float(i)).rgb; c += t * t * g; w += g; } o = vec4(sqrt(c / w), 1.); }`;
-const LAST = HEAD + `uniform sampler2D uT, uG, uS; uniform float uDim, uInk, uVig, uDw; uniform vec4 uCam; void main(){ vec2 w = (v - .5) * uRes / uCam.x + uCam.yz; float k = w.y - uO.y + 80.; w.x += uCam.w / (k > 0. ? clamp(310. / k, .7, uDw) : uDw); vec2 u = vec2(w.x / uRes.x, 1. - w.y / uRes.y); vec3 c = texture(uT, u).rgb; if (uInk > .5) { o = vec4(c, 1.); return; } c = c * c * 2.; vec3 g = texture(uG, u).rgb, s = texture(uS, u).rgb; g = g * g * 2.; s = s * s * 2.;
-  c = mix(c, s, uDim); c = c * mix(1., .34, uDim) + g * .55 * (1. - uDim * .6); vec2 e = (v - vec2(.5, .47)) * vec2(1.05, .92); c *= 1. - uVig * smoothstep(.12, .62, dot(e, e) * 1.7);
+const LAST = HEAD + `uniform sampler2D uT, uG, uS; uniform float uDim, uInk, uVig, uDw, uGrid, uTop1; uniform vec4 uCam;
+const float BAY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); float bayer(vec2 p){ ivec2 i = ivec2(p) & 3; return (BAY[i.y * 4 + i.x] + .5) / 16. - .5; }
+void main(){ vec2 w = (v - .5) * uRes / uCam.x + uCam.yz; float k = w.y - uO.y + 80.; w.x += uCam.w / (k > 0. ? clamp(310. / k, .7, uDw) : uDw); vec2 cell = floor(w * 2.), vv = v; if (uGrid > 0.) { vec2 f = fract(w * 2.); float g = uGrid * uCam.x; f = clamp(f * g, 0., .5) + clamp((f - 1.) * g + .5, 0., .5); w = (cell + f) * .5; }
+  vec2 u = vec2(w.x / uRes.x, 1. - w.y / uRes.y); vec4 full = texture(uT, u); vec3 c = full.rgb; if (uGrid > 0.) { w = (cell + .5) * .5; u = vec2(w.x / uRes.x, 1. - w.y / uRes.y); vv = floor(v * uRes * 2.) / uRes / 2.; } if (uInk > .5) { o = vec4(c, 1.); return; } c = c * c * 2.; vec3 g = texture(uG, u).rgb, s = texture(uS, u).rgb; g = g * g * 2.; s = s * s * 2.; if (uGrid > 0.) { s = c; float gl = dot(s, vec3(.3, .59, .11)); s = mix(s, vec3(gl) * vec3(1.05, .9, .95), .35 * uDim); }
+  c = mix(c, s, uDim); c = c * mix(1., .34, uDim) + g * .55 * (1. - uDim * .6); vec2 e = (vv - vec2(.5, .47)) * vec2(1.05, .92); c *= 1. - uVig * smoothstep(.12, .62, dot(e, e) * 1.7);
   c = c * (1. + c * .18) / (1. + c * .62); c = pow(max(c, 0.), vec3(1. / 2.1)); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.08); c = mix(c, c * c * (3. - 2. * c), .42); c += mix(vec3(-.004, .008, .032), vec3(.022, .006, -.022), smoothstep(.1, .8, l)); 
+  if (uGrid > 0.) { float n = uTop1; vec3 qz = floor(c * n + .5 + bayer(cell) * .85) / n; o = vec4(mix(qz, c, (1. - full.a) * (1. - uDim)), 1.); return; }
   o = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5) - .5) / 160., 1.); }`;
 
 /** 방마다: 벽까지의 깊이, 탁자색, 등 셋(X, 높이, 깊이)과 빛깔, 바탕빛, 바닥 윤기, 화면에서 등이 비추는 자리 */
@@ -82,8 +94,8 @@ const W1 = [2.5, 1.95, 1.2], W2 = [1.9, 1.5, .95];
 const ROOMS = {
   hall: { dw: 1.924, top: [.030, .115, .125], L: [[-44, 205, 1.2], [44, 205, 1.2], [0, 230, 1.75]], C: [W1, W1, [.75, .62, .44]], amb: [.13, .17, .25], gloss: .30, key: [1.15, .93, .66], fill: [.20, .25, .36], haze: .050 },
   gym: { dw: 1.924, top: [.030, .085, .24], L: [[-60, 230, 1.15], [60, 230, 1.3], [0, 230, 1.75]], C: [[2.1, 1.95, 1.6], [2.1, 1.95, 1.6], [.8, .72, .56]], amb: [.17, .18, .22], gloss: .55, key: [1.08, .98, .80], fill: [.24, .26, .33], haze: .035 },
-  arena: { dw: 1.924, top: [.035, .075, .19], L: [[-70, 230, 1.1], [70, 230, 1.35], [0, 210, 1.8]], C: [[1.8, 1.2, 2.6], [2.6, 1.5, 1.9], [.45, .3, .8]], amb: [.13, .10, .22], gloss: .22, key: [1.1, .90, 1.02], fill: [.24, .20, .40], haze: .060 },
-  world: { dw: 1.924, top: [.030, .038, .065], L: [[-40, 240, 1.15], [40, 240, 1.3], [0, 250, 1.7]], C: [[2.8, 2.5, 1.9], [2.8, 2.5, 1.9], [.5, .55, .8]], amb: [.07, .08, .14], gloss: .8, key: [1.18, 1.06, .84], fill: [.17, .20, .34], haze: .080 },
+  arena: { dw: 1.924, top: [.035, .075, .19], L: [[-70, 230, 1.1], [70, 230, 1.35], [0, 210, 1.8]], C: [[1.8, 1.2, 2.6], [2.6, 1.5, 1.9], [.45, .3, .8]], amb: [.13, .10, .22], gloss: .22, key: [1.08, .74, 1.12], fill: [.27, .15, .48], haze: .060 },
+  world: { dw: 1.924, top: [.030, .038, .065], L: [[-40, 240, 1.15], [40, 240, 1.3], [0, 250, 1.7]], C: [[2.8, 2.5, 1.9], [2.8, 2.5, 1.9], [.5, .55, .8]], amb: [.07, .08, .14], gloss: .8, key: [1.08, 1.0, .88], fill: [.13, .18, .40], haze: .080 },
   brick: { dw: 1.752, top: [.030, .115, .125], L: [[-44, 205, 1.2], [44, 205, 1.2], [0, 220, 1.55]], C: [W1, W1, [.7, .52, .34]], amb: [.13, .15, .22], gloss: .26, key: [1.15, .93, .66], fill: [.20, .24, .34], haze: .050 },
   room: { dw: 1.752, table: 0, top: [0, 0, 0], L: [[-70, 185, 1.32], [62, 185, 1.32], [0, 230, 1.0]], C: [W1, W2, [.9, .75, .55]], amb: [.15, .17, .25], gloss: .28, key: [1.12, .90, .64], fill: [.22, .26, .37], haze: .055 },
 };
@@ -93,7 +105,7 @@ export class HD {
   constructor(cv) {
     const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
     this.cv = cv; const vs = this.sh(gl.VERTEX_SHADER, VS); this.p = {};
-    for (const [k, f] of Object.entries({ room: ROOM, focus: FOCUS, mix: MIX, down: DOWN, blur: BLUR, last: LAST })) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, this.sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(k + gl.getProgramInfoLog(p)); this.p[k] = { p, u: new Map() }; }
+    for (const [k, f] of Object.entries({ room: ROOM, paint: PAINT, focus: FOCUS, mix: MIX, down: DOWN, blur: BLUR, last: LAST })) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, this.sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(k + gl.getProgramInfoLog(p)); this.p[k] = { p, u: new Map() }; }
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.tex = new Map(); this.rooms = new Map(); this.figs = []; this.begin();
   }
@@ -104,7 +116,7 @@ export class HD {
   /** W, H: 도트 화면 크기. k: 도트 하나를 몇 화소로 */
   size(W, H, ox, oy, k) {
     const gl = this.gl; Object.assign(this, { W, H, ox, oy, k }); this.cv.width = Math.round(W * k); this.cv.height = Math.round(H * k); for (const r of this.rooms.values()) this.free(r); this.rooms.clear(); for (const t of this.fb ?? []) this.free(t);
-    const w = this.cv.width, h = this.cv.height, q = (n) => this.target(Math.ceil(w / n), Math.ceil(h / n)); this.fb = [this.full = q(1), this.a4 = q(4), this.b4 = q(4), this.a8 = q(8), this.b8 = q(8)];
+    const w = this.cv.width, h = this.cv.height, g = ART.on ? [W * 2, H * 2] : [w, h], q = (n) => this.target(Math.ceil(g[0] / n), Math.ceil(g[1] / n)); this.grid = g; this.fb = [this.full = q(1), this.a4 = q(4), this.b4 = q(4), this.a8 = q(8), this.b8 = q(8)];
     this.layer = canvasOf(W * 2, H * 2); this.q = this.layer.getContext('2d'); this.q.imageSmoothingEnabled = false; if (this.at) gl.deleteTexture(this.at);
     this.at = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.at); gl.texStorage2D(gl.TEXTURE_2D, 6, gl.RGBA8, W * 2, H * 2); this.param(gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR);
   }
@@ -118,9 +130,10 @@ export class HD {
   }
   /** 방 하나를 굽는다 */
   room(kind, look) {
-    const key = kind + look; let r = this.rooms.get(key); if (r) return r; const R = ROOMS[kind], t = this.target(this.cv.width, this.cv.height); r = this.target(this.cv.width, this.cv.height);
+    const key = kind + look; let r = this.rooms.get(key); if (r) return r; const R = ROOMS[kind], t = this.target(...this.grid); r = this.target(...this.grid);
+    if (kind === 'room' && ART.on) { this.free(t); let i = this.tex.get('paint'); if (!i) { const gl = this.gl; i = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ART.img.room); this.param(gl.LINEAR); this.tex.set('paint', i); } this.pass('paint', r, { uImg: i }, { uB: this.oy + 142 + look, uGain: ART.on ? 2 : this.k }); this.rooms.set(key, r); return r; }
     this.pass('room', t, { uWall: this.image('w' + kind, () => wallTex(kind)), uFloor: this.image('f' + kind, () => floorTex(kind)) }, { uDw: R.dw, uTable: R.table ?? 1, uLook: look, uGloss: R.gloss, uTop: R.top, uAmb: R.amb, uL: R.L.map(([x, y, d]) => [x, y, d * 445]), uC: R.C });
-    this.pass('focus', r, { uT: t.t }, { uDw: R.dw, uTable: R.table ?? 1, uSoft: kind === 'room' || kind === 'brick' ? 0.35 : kind === 'hall' ? 0.9 : 1.25 }); this.free(t);
+    this.pass('focus', r, { uT: t.t }, { uDw: R.dw, uTable: R.table ?? 1, uSoft: ART.on ? 0 : kind === 'room' || kind === 'brick' ? 0.35 : kind === 'hall' ? 0.9 : 1.25 }); this.free(t);
     if (look && this.last) { this.free(this.rooms.get(this.last)); this.rooms.delete(this.last); } if (look) this.last = key; else if (kind !== 'room') for (const [k2, v] of this.rooms) if (k2 !== 'room0' && k2 !== this.last) { this.free(v); this.rooms.delete(k2); } this.rooms.set(key, r); return r;
   }
   /** 장면 시작: 지난 장면의 설정을 비운다 */
@@ -132,6 +145,6 @@ export class HD {
     this.pass('mix', this.full, { uT: room.t, uA: this.at }, { uTime: t % 1000, uInk: this.ink ? 1 : 0, uExp: V.exp ?? 1, uTint: V.tint ?? [1, 1, 1], uSpot: V.spot ?? 0, uHaze: R.haze * (V.haze ?? 1), uShift: this.shift, uLamp: lamps, uKey: R.key, uFill: R.fill, uBall: this.ball ? [this.ball.x, this.ball.y, 1] : [0, 0, 0], uBallC: this.ball?.c ?? [0, 0, 0], uFig: f, n });
     this.pass('down', this.a4, { uT: this.full.t }, { uPx: [1 / this.full.w, 1 / this.full.h], uCut: this.dim ? 0 : .62 }); const bl = (a, b, k) => { this.pass('blur', b, { uT: a.t }, { uDir: [k / a.w, 0] }); this.pass('blur', a, { uT: b.t }, { uDir: [0, k / a.h] }); };
     bl(this.a4, this.b4, 1); this.pass('down', this.a8, { uT: this.a4.t }, { uPx: [1 / this.a4.w, 1 / this.a4.h], uCut: 0 }); bl(this.a8, this.b8, 1.4);
-    this.pass('last', null, { uT: this.full.t, uG: this.a8.t, uS: this.a4.t }, { uDim: this.dim, uInk: this.ink ? 1 : 0, uVig: .75, uDw: R.dw, uCam: [this.cam.z, this.cam.x, this.cam.y, this.cam.t] });
+    this.pass('last', null, { uT: this.full.t, uG: this.a8.t, uS: this.a4.t }, { uTop1: this.kind === 'room' ? 34 : 24, uGrid: ART.on ? this.k / 2 : 0, uDim: this.dim, uInk: this.ink ? 1 : 0, uVig: .75, uDw: R.dw, uCam: [this.cam.z, this.cam.x, this.cam.y, this.cam.t] });
   }
 }

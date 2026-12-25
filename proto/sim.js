@@ -198,7 +198,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
     if (s.chance && gi <= (H.has('finish') ? 0 : 1)) {
-      emit('hit', { shot, grade: gi, off, finish: true, x: b.x1 });
+      emit('hit', { shot, grade: gi, off, finish: true, x: b.x1, tag: b.tag });
       s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: lanes[s.lane], t: 0, T: 0.34, bounced: false };
       s.shots += 1; s.myHits += 1; s.phase = 'finish'; return;
     }
@@ -208,7 +208,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     const land = lanes[s.lane];
     s.streak = gi === 0 ? s.streak + 1 : 0; s.best = Math.max(s.best, s.streak);
     if (shot === 'cut' && mu !== 'weak') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
-    emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu });
+    emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu, tag: b.tag });
     heroShot(shot, gi, land, b.x1, b.floated && shot !== 'cut');
     s.ball.mu = mu; if (H.has('riposte') && b.kind === 'kill' && gi === 0) s.ball.back = 30;
   }
