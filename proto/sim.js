@@ -71,7 +71,18 @@ export const RIVALS = {
   },
 };
 
-export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null } = {}) {
+// 밤에 "진심"으로 나오는 라이벌: 원판 값을 덮어쓴다
+export const SERIOUS = {
+  sunja: {
+    title: '코치 오여사', poise: 120, seq: ['cut', 'drive', 'cut', 'push', 'drive', 'cut', 'cut', 'drive'],
+    balls: { cut: { T: 1.03, wide: 32 }, push: { T: 0.83, wide: 36 }, drive: { T: 0.74, wide: 38 } },
+  },
+};
+// 밤: 다섯 명 연속, 공이 목숨
+export const NIGHTS = [{ name: '첫째 밤', serious: ['sunja'], balls: 3, guest: 'sunja' }];
+
+/** base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
+export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
   const rnd = rngOf(seed);
   const s = {
@@ -82,6 +93,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = RIVALS
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
     next: null, taps: 0, hist: [], last: null, soft: false,
   };
+  if (score) { s.score = { me: score[0], opp: score[1] }; s.points = score[0] + score[1]; }
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
   const accel = () => Math.max(PACE.floor, PACE.rate ** Math.max(0, Math.floor((s.shots - s.accelFrom - PACE.from) / 2)));
 
@@ -162,7 +174,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = RIVALS
 
   // fromX: 튕기기 시작한 자리. 튕기는 손놀림에 민구가 딸려가 공을 놓치지 않게, 공에 더 가까운 쪽을 쓴다
   function swing(tech, fromX) {
-    const shot = tech !== 'wall' && s.techs.has(tech) ? tech : 'wall';
+    const shot = tech !== 'wall' && s.techs.has(tech) ? tech : base;
     const b = s.ball, off = b.t - b.T, S = SHOTS[shot];
     if (off < -STOP_BEFORE) { emit('stop'); return; }
     if (fromX != null && b.kind !== 'jam' && Math.abs(b.x1 - fromX) < Math.abs(b.x1 - s.heroX)) s.heroX = fromX;

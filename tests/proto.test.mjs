@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playBot, series } from '../proto/bot.js';
 import { createMatch, LANES, matchOf } from '../proto/sim.js';
+import { SERIOUS } from '../proto/sim.js';
 import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
 
 const N = 200, MID = { sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28 };
@@ -60,6 +61,16 @@ test('마도철의 발 구르기는 다음 공과 늘 맞는다', () => {
   while (!m.over && m.t < 60) { m.step({}); for (const e of m.drain()) { if (e.type === 'tap') n = e.n; if (e.type === 'oppHit') { assert.equal(n, { drive: 1, cut: 3 }[e.kind] ?? 2); n = 0; seen++; } } }
   assert.ok(seen >= 7);
 });
+test('진심 오순자는 색을 보고 두 기술을 바꿔 써야 이긴다', () => {
+  const o = { rival: 'sunja', tune: SERIOUS.sunja, techs: ['cut', 'drive', 'jab', 'read'], ...MID }, both = series(N, { ...o, ...ALL }), one = series(N, { ...o, useDrive: true });
+  assert.ok(both.win >= one.win + 0.25, `${both.win} 대 ${one.win}`); assert.ok(both.reach);
+});
+test('하늘의 라켓은 치는 법을 바꾸지만 못 이기는 상대는 없다', () => {
+  const o = { techs: ['cut', 'drive', 'jab', 'read'], ...ALL }, GOOD = { sigma: 0.045, posErr: 4, slip: 0.05 };
+  for (const rival of ['sunja', 'haneul', 'docheol', 'yuna', 'xeno']) assert.ok(series(80, { ...o, ...GOOD, rival, base: 'drive' }).win >= 0.85, rival);
+  assert.ok(series(80, { ...o, ...MID, rival: 'haneul' }).win - series(80, { ...o, ...MID, rival: 'haneul', base: 'drive' }).win > 0.15);
+});
+test('밤은 점수를 이어 받는다', () => { const m = createMatch({ rival: 'sunja', score: [3, 5] }); assert.deepEqual([m.score, m.points], [{ me: 3, opp: 5 }, 8]); });
 test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
 test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
   for (const who of ['minku', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
