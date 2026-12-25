@@ -1,8 +1,8 @@
 // 입체 도트 화면(WebGL2): 도트 재질을 입힌 방에 등불을 켜고, 인물 층에 빛과 그림자를 얹고, 초점과 빛 번짐을 준다.
 // 방은 물체 몇 개라 화소마다 광선을 계산한다. 움직이지 않는 방은 한 번만 굽고, 매 장면에는 인물과 빛만 더한다.
-import { ART } from './art.js?v=15';
-import { canvasOf } from './gfx.js?v=15';
-import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=15';
+import { ART } from './art.js?v=17';
+import { canvasOf } from './gfx.js?v=17';
+import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=17';
 
 const WALL_END = '.4833'; // 그려 온 방에서 벽이 끝나는 높이
 const VS = `#version 300 es

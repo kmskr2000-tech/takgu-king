@@ -93,7 +93,7 @@ def props():
 def room():
     """방: 주황빛을 누르고 아래로 갈수록 어둡게 해서 인물과 단추가 떠 보이게 한다"""
     a = np.asarray(Image.open(f'{SRC}/bg.png').convert('RGB')).astype(float); o, _ = shrink(a); h, w = o.shape[:2]; y, x = np.mgrid[0:h, 0:w]; y = y / h; x = x / w
-    blue = (o[..., 2] > o[..., 0])[..., None]; g = o.mean(2, keepdims=True); warm = (g + (o - g) * .80) * np.array([.86, .80, .92]); o = np.where(blue, o * .95, warm)
+    blue = (o[..., 2] > o[..., 0])[..., None]; g = o.mean(2, keepdims=True); warm = (g + (o - g) * .70) * np.array([.74, .69, .84]); o = np.where(blue, o * .95, warm)
     o *= (1 - .42 * np.clip((y - .60) / .40, 0, 1) ** 1.2 - .22 * np.clip((.16 - y) / .16, 0, 1))[..., None]; o = np.clip(o, 0, 255).astype(np.uint8)
     o = np.asarray(Image.fromarray(o).quantize(72, dither=0).convert('RGBA')); o = scale2x(o)[..., :3]
     Image.fromarray(o).quantize(72, dither=0).save(f'{OUT}/room.png', optimize=True); print('room', o.shape)

@@ -1,6 +1,6 @@
 // 입체 도트 방의 재질: 벽과 바닥을 화면보다 촘촘한 도트로 한 번 굽는다. 명암은 hd.js 의 등불이 넣는다
-import { canvasOf, text } from './gfx.js?v=15';
-import { rngOf } from './sim.js?v=15';
+import { canvasOf, text } from './gfx.js?v=17';
+import { rngOf } from './sim.js?v=17';
 
 export const WALL_W = 512, WALL_H = 480; // 벽 1칸 = 방의 1. 아래 끝이 바닥
 const FLOOR_W = 768, FLOOR_H = 960;
@@ -43,7 +43,7 @@ function bricks({ q, R }, r) {
 function slab(k, x, y, w, h, base, { sh = 5, line = 0.3 } = {}) { const b = hex(base); k.q.globalAlpha = 0.34; k.R(x + 2, y + 3, w, h + sh - 2, '#05060c'); k.q.globalAlpha = 1; k.R(x, y, w, h, mixc(b, [12, 10, 20], 0.55)); k.R(x + 1, y + 1, w - 2, h - 2, b); k.R(x + 1, y + 1, w - 2, 1, mixc(b, [255, 240, 210], line)); k.R(x + 1, y + h - 2, w - 2, 1, mixc(b, [12, 10, 20], 0.35)); }
 function cloth(k, s, cx, y, w, h, base, ink) { const b = hex(base), x = Math.round(cx - w / 2); k.q.globalAlpha = 0.35; k.R(x + 3, y + 5, w, h, '#05060c'); k.q.globalAlpha = 1; for (let i = 0; i < w; i++) { const f = Math.sin(i * 0.11) * 0.09 + Math.sin(i * 0.043 + 1) * 0.08, d = Math.round(Math.sin((i / w) * Math.PI) * 3); k.R(x + i, y + d, 1, h, mixc(b, f > 0 ? [255, 210, 170] : [20, 6, 20], Math.abs(f) * 1.5)); k.R(x + i, y + d + 2, 1, 1, mixc(b, [255, 214, 140], 0.55)); k.R(x + i, y + d + h - 3, 1, 1, mixc(b, [255, 214, 140], 0.55)); } text(k.q, s, cx, y + Math.round(h / 2) - 8, { font: 'b', k: 2, align: 0.5, color: ink }); for (const e of [x + 3, x + w - 5]) k.R(e, y - 90, 1, 91, '#1a1820'); }
 function folk(k, y0, rows, r, cols, x0 = 0, x1 = WALL_W) {
-  for (let j = 0; j < rows; j++) for (let x = x0 - 8 + (j % 2) * 8; x < x1; x += 16) { const c = hex(cols[Math.floor(r() * cols.length)]), y = y0 + j * 19 + Math.floor(r() * 4), hue = mixc([112, 78, 70], [168, 122, 98], r()), dim = 0.45 - j * 0.1, D = [8, 8, 18], X = x + Math.floor(r() * 3);
+  for (let j = 0; j < rows; j++) for (let x = x0 - 8 + (j % 2) * 8; x < x1; x += 16) { const c = hex(cols[Math.floor(r() * cols.length)]), y = y0 + j * 19 + Math.floor(r() * 4), hue = mixc([112, 78, 70], [168, 122, 98], r()), dim = 0.66 - j * 0.07, D = [8, 8, 18], X = x + Math.floor(r() * 3);
     k.R(X, y + 10, 14, 14, mixc(c, D, dim)); k.R(X + 1, y + 10, 12, 1, mixc(c, [255, 230, 220], 0.2)); k.R(X + 3, y, 8, 10, mixc(hue, D, dim)); k.R(X + 2, y - 1, 10, 4, mixc([[36, 26, 34], [70, 44, 34], [24, 24, 38]][Math.floor(r() * 3)], D, dim * 0.6)); k.R(X + 3, y - 2, 8, 1, mixc([90, 80, 100], D, dim)); if (r() < 0.14) { k.R(X + 12, y - 4, 2, 12, mixc(hue, D, dim)); k.R(X + 11, y - 8, 5, 5, r() < 0.5 ? '#ffe9b0' : '#9fd0ff'); } }
 }
 function panels(k, y0, w, base, r) { const b = hex(base); for (let x = -6; x < WALL_W; x += w) { const c = mixc(b, [20, 12, 24], r() * 0.18); k.R(x, y0, w, WALL_H - y0, c); for (let g = 0; g < 5; g++) k.R(x + 2 + r() * (w - 5), y0 + 4 + r() * 20, 1, 20 + r() * 60, mixc(c, [10, 6, 14], 0.16)); k.R(x, y0, 1, WALL_H - y0, mixc(c, [255, 230, 190], 0.16)); k.R(x + w - 1, y0, 1, WALL_H - y0, mixc(c, [6, 6, 14], 0.6)); } k.R(0, y0 - 5, WALL_W, 6, mixc(b, [255, 230, 190], 0.16)); k.R(0, y0 - 5, WALL_W, 1, mixc(b, [255, 236, 205], 0.5)); k.R(0, y0 + 1, WALL_W, 2, mixc(b, [6, 6, 14], 0.6)); k.R(0, WALL_H - 11, WALL_W, 11, mixc(b, [12, 8, 14], 0.45)); k.R(0, WALL_H - 11, WALL_W, 1, mixc(b, [255, 230, 190], 0.3)); }
@@ -67,7 +67,7 @@ export function wallTex(kind) {
     [x, y] = at(-94, 90); slab(k, x, y, 66, 5, '#8a5f42'); for (const e of [6, 54]) R(x + e, y + 5, 4, 22, '#2b2430'); [x, y] = at(54, 76); slab(k, x, y, 66, 5, '#8a5f42'); for (const a of [8, 24, 40]) { R(x + a, y - 11, 10, 11, '#ece4d2'); R(x + a, y - 11, 10, 3, '#5a3b2c'); R(x + a + 10, y - 8, 3, 5, '#ece4d2'); }
   } else { const W = kind === 'world';
     R(0, 0, WALL_W, WALL_H, W ? '#11131f' : '#1d1733'); for (let j = 0; j < WALL_H; j += 2) R(0, j, WALL_W, 2, mixc(W ? [16, 18, 32] : [30, 22, 56], W ? [30, 34, 58] : [66, 40, 96], j / WALL_H)); const y0 = WALL_H - 168; folk(k, y0, 6, r, W ? ['#3a4470', '#2e3658', '#54496a', '#6a5a3c'] : ['#7a4cc0', '#3b67c4', '#b44d86', '#5a6796', '#c98a3c']);
-    panels(k, WALL_H - 52, 64, W ? '#171a2c' : '#3a1f4e', r); for (let x = 10; x < WALL_W; x += 128) { R(x, WALL_H - 44, 108, 26, W ? '#0c0e18' : '#241238'); text(q, W ? '세계 결승' : '전국 대회', x + 54, WALL_H - 40, { font: 'b', align: 0.5, color: W ? '#e8b84a' : '#e58ad0' }); }
+    panels(k, WALL_H - 52, 64, W ? '#171a2c' : '#3a1f4e', r); for (let x = 10; x < WALL_W; x += 128) { R(x, WALL_H - 44, 108, 26, W ? '#0c0e18' : '#241238'); for (let i = 0; i < 7; i++) for (let j = 0; j < 14; j++) R(x + 8 + i * 14 + j * 0.5, WALL_H - 38 + j, 6, 1, W ? (i % 2 ? '#8a6a2c' : '#3a3f5c') : i % 2 ? '#8a4a86' : '#40306a'); }
     if (!W) for (const e of [-76, 76]) { const [x, y] = at(e, 24); slab(k, x - 34, y, 68, 48, '#1a1c34'); R(x - 31, y + 3, 62, 42, '#101a3c'); for (let i = 0; i < 8; i++) { const h = [12, 24, 17, 30, 9, 21, 34, 15][i]; R(x - 27 + i * 7, y + 41 - h, 5, h, i === 6 ? '#ff6fb0' : '#5aa2ff'); } }
     for (let i = 0; i < 9; i++) { const x = 24 + i * 58; R(x - 5, 246, 10, 7, '#07080f'); R(x - 4, 252, 8, 3, W ? '#fff2cc' : '#f2c8ff'); }
   }
