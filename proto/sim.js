@@ -3,6 +3,8 @@
 export const DT = 1 / 120;
 export const HERO_SPEED = 220;
 export const REACH = 18;
+export const PACE = { from: 2, rate: 0.93, floor: 0.68, runK: 1.2, runRegen: 0 }; // 랠리 빨라짐, 멀리 뛰게 했을 때의 추가 피해·회복 비율
+export const RUN = 34; // 상대가 이만큼 뛰면 흔들린다
 export const STOP_BEFORE = 0.30; // 공이 이보다 멀면 떼도 스윙하지 않는다
 export const LANES = [14, 50, 86];
 
@@ -38,10 +40,10 @@ export const RIVALS = {
   sunja: {
     name: '오순자', title: '철벽', poise: 100, regen: 8, speed: 55, sig: 'cut',
     seq: ['cut', 'cut', 'push', 'cut', 'push', 'cut', 'cut', 'push'],
-    balls: { cut: { T: 1.10, wide: 30 }, push: { T: 0.88, wide: 34 } },
+    balls: { cut: { T: 1.03, wide: 32 }, push: { T: 0.83, wide: 36 } },
   },
   haneul: {
-    name: '차하늘', title: '광속', poise: 65, regen: 4, speed: 120, sig: 'drive',
+    name: '차하늘', title: '광속', poise: 75, regen: 4, speed: 120, sig: 'drive',
     seq: ['drive', 'drive', 'push', 'drive', 'drive', 'drive', 'push'],
     balls: { drive: { T: 0.62, wide: 44 }, push: { T: 0.80, wide: 30 } },
   },
@@ -62,7 +64,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
   };
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
-  const accel = () => Math.max(0.8, 0.97 ** Math.max(0, Math.floor((s.shots - s.accelFrom - 6) / 2)));
+  const accel = () => Math.max(PACE.floor, PACE.rate ** Math.max(0, Math.floor((s.shots - s.accelFrom - PACE.from) / 2)));
 
   function point(who, cause) {
     s.score[who] += 1; s.points += 1; s.cause = { who, ...cause };
@@ -146,9 +148,10 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     if (b.grade === 2) return oppShot({ kill: true });
     const dmg = (SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
-    s.poise = Math.max(0, s.poise - dmg * k);
-    emit('poise', { v: s.poise, dmg: dmg * k, run: dmg > 0 && dist >= 34 });
-    if (s.poise <= 0) { s.chance = true; emit('chance'); } else s.poise = Math.min(R.poise, s.poise + R.regen);
+    const run = dmg > 0 && dist >= RUN;
+    s.poise = Math.max(0, s.poise - dmg * k * (run ? PACE.runK : 1));
+    emit('poise', { v: s.poise, dmg: dmg * k, run });
+    if (s.poise <= 0) { s.chance = true; emit('chance'); } else s.poise = Math.min(R.poise, s.poise + R.regen * (run ? PACE.runRegen : 1));
     oppShot();
   }
 

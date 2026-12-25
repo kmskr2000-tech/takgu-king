@@ -14,7 +14,7 @@ test('정확하면 이기고 서툴면 진다', () => {
   assert.ok(series(N, { rival: 'sunja', sigma: 0, slip: 0, posErr: 0 }).win >= 0.95);
   assert.ok(series(N, { rival: 'sunja', sigma: 0.095, posErr: 8, aim: false }).win <= 0.2);
 });
-test('중간 실력은 오순자와 반반, 한 판 2~4분', () => { const r = series(N, { rival: 'sunja', ...MID }); assert.ok(r.win >= 0.3 && r.win <= 0.7, `승률 ${r.win}`); assert.ok(r.time >= 100 && r.time <= 240, `${r.time}s`); assert.ok(r.reach, '받을 수 없는 공이 있다'); });
+test('중간 실력은 오순자와 반반, 한 판 2~4분', () => { const r = series(N, { rival: 'sunja', ...MID }); assert.ok(r.win >= 0.3 && r.win <= 0.7, `승률 ${r.win}`); assert.ok(r.time >= 80 && r.time <= 240, `${r.time}s`); assert.ok(r.reach, '받을 수 없는 공이 있다'); });
 test('차하늘은 베낀 커트가 열쇠다', () => {
   const o = { rival: 'haneul', sigma: 0.07, posErr: 8, slip: 0.15, react: 0.28 };
   const no = series(N, o), cut = series(N, { ...o, useCut: true, techs: ['cut'] });
@@ -37,6 +37,10 @@ test('조준은 세 칸, 상성은 커트와 드라이브', () => {
 test('빈 곳으로 보내면 가운데로만 칠 때보다 훨씬 유리하다', () => {
   const o = { rival: 'sunja', sigma: 0.08, posErr: 5, slip: 0.15, react: 0.28 };
   const a = series(N, o).win, c = series(N, { ...o, aim: false }).win; assert.ok(a >= c + 0.2, `${a} 대 ${c}`);
+});
+test('랠리가 늘어지지 않는다: 내 타구 평균 6번, 열에 아홉은 8번 안에 끝난다', () => {
+  const h = []; for (let i = 1; i <= N; i++) h.push(...playBot({ rival: 'sunja', ...MID, seed: i }).rallyHits);
+  h.sort((a, b) => a - b); assert.ok(h.reduce((a, b) => a + b) / h.length <= 6); assert.ok(h[Math.floor(h.length * 0.9)] <= 8, `${h[Math.floor(h.length * 0.9)]}`);
 });
 test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
 test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
