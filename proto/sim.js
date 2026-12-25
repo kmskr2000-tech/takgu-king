@@ -81,12 +81,21 @@ export const SERIOUS = {
 // 밤: 다섯 명 연속, 공이 목숨
 export const NIGHTS = [{ name: '첫째 밤', serious: ['sunja'], balls: 3, guest: 'sunja' }];
 
+// 왕 자리(무한모드): 다섯 명이 돌아가며 도전한다. 바퀴마다 상대가 앞선 채 시작하고 공이 빨라진다
+export const KING = { order: ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'], balls: 3, to: 3, lead: 2, rate: 0.95, floor: 0.8 };
+/** i번째 도전자(0부터)의 경기 설정. hung: 벽에 라켓을 건 사람. 둘째 바퀴부터 진심으로 온다 */
+export function kingMatch(i, hung = []) {
+  const n = KING.order.length, lap = Math.floor(i / n), rival = KING.order[i % n], deep = lap > 0 && hung.includes(rival) ? SERIOUS[rival] : null;
+  const k = Math.max(KING.floor, KING.rate ** lap), balls = { ...RIVALS[rival].balls, ...deep?.balls };
+  return { rival, lap, deep: !!deep, to: KING.to, cap: KING.to, score: [0, Math.min(lap, KING.lead)], tune: { ...deep, balls: Object.fromEntries(Object.entries(balls).map(([a, b]) => [a, { ...b, T: b.T * k }])) } };
+}
+
 /** base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
 export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
   const rnd = rngOf(seed);
   const s = {
-    rival, R, t: 0, phase: 'ready', timer: 0.6, score: { me: 0, opp: 0 }, points: 0, server: first,
+    rival, R, to, t: 0, phase: 'ready', timer: 0.6, score: { me: 0, opp: 0 }, points: 0, server: first,
     heroX: 50, heroV: 0, held: false, lane: 1,
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,

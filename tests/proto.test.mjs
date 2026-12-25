@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { playBot, series } from '../proto/bot.js';
+import { kingRun, playBot, series } from '../proto/bot.js';
 import { createMatch, LANES, matchOf } from '../proto/sim.js';
-import { SERIOUS } from '../proto/sim.js';
+import { kingMatch, RIVALS, SERIOUS } from '../proto/sim.js';
 import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
 
 const N = 200, MID = { sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28 };
@@ -73,10 +73,17 @@ test('하늘의 라켓은 치는 법을 바꾸지만 못 이기는 상대는 없
 test('밤은 점수를 이어 받는다', () => { const m = createMatch({ rival: 'sunja', score: [3, 5] }); assert.deepEqual([m.score, m.points], [{ me: 3, opp: 5 }, 8]); });
 test('배우지 않은 기술은 나가지 않는다', () => { const m = playBot({ rival: 'sunja', seed: 3, useCut: true }); assert.equal(m.cuts, 0); });
 test('도트 프레임: 팔레트 안의 색, 테두리 안 잘림, 발 기준선', () => {
-  for (const who of ['minku', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
+  for (const who of ['minku', 'minku:white:gold:gold', 'minku:purple', 'minku:blue', 'minku:red', 'minku:pink', 'sunja', 'haneul', 'docheol', 'yuna', 'xeno']) { let base = null; for (const [name, frames] of Object.entries(POSES)) frames.forEach((p, i) => {
     const g = figure(who, p); let low = 0;
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const c = g.get(x, y); assert.ok(c in PAL, c); if (c !== '.') { low = Math.max(low, y); assert.ok(x > 0 && x < FW - 1 && y > 0 && y < FH - 1, `${who} ${name} ${i} 잘림`); } }
     base ??= low; // 대기 첫 프레임의 발바닥이 기준
     if (['idle', 'ready', 'wall', 'cut'].includes(name)) assert.ok(Math.abs(low - base) <= 1 && Math.abs(base - FOOT) <= 2, `${who} ${name} ${i} 발 ${low}`);
   }); }
+});
+test('왕 자리: 바퀴마다 어려워지고, 실력만큼 오래 버티고, 늘어지지 않고, 받을 수 없는 공은 없다', () => {
+  assert.deepEqual([0, 5, 10, 15].map((i) => kingMatch(i, ['sunja'])).map((k) => [k.rival, k.deep, k.score[1]]), [['sunja', false, 0], ['sunja', true, 1], ['sunja', true, 2], ['sunja', true, 2]]);
+  assert.equal(kingMatch(5, []).deep, false); assert.ok(kingMatch(40).tune.balls.cut.T >= RIVALS.sunja.balls.cut.T * 0.8 - 1e-9);
+  const o = { ...ALL, techs: ['cut', 'drive', 'jab', 'read'] }, med = (b) => { const r = Array.from({ length: 40 }, (_, i) => kingRun(i + 1, { ...o, ...b })).sort((a, c) => a.n - c.n); assert.ok(r.every((x) => x.reach && x.n <= 60)); return [r[20].n, r.reduce((a, x) => a + x.t, 0) / 2400]; };
+  const [a, ta] = med(MID), [b, tb] = med({ sigma: 0.06, posErr: 6, slip: 0.1, react: 0.25 }), [c, tc] = med({ sigma: 0.045, posErr: 4, slip: 0.05 });
+  assert.ok(a >= 3 && a <= 6, `중간 ${a}`); assert.ok(b >= 9 && b <= 13, `숙련 ${b}`); assert.ok(c >= 16 && c <= 25, `정밀 ${c}`); assert.ok(ta <= 6 && tb <= 9 && tc <= 14, `${ta} ${tb} ${tc}분`);
 });

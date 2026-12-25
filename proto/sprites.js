@@ -11,7 +11,7 @@ export const PAL = {
 // 재질 = [어두움, 중간, 밝음]
 const MAT = {
   skin: ['S', 's', 'h'], hood: ['g', 'G', 'l'], pants: ['n', 'N', 'g'], shoe: ['G', 'w', 'c'], red: ['R', 'r', 'O'], rubber: ['R', 'r', 'r'],
-  pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
+  gold: ['o', 'y', 'c'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
 };
 
 export class Grid {
@@ -181,6 +181,12 @@ const LOOK = {
   xeno: { top: 'white', sleeve: 'white', legs: 'white', shoe: 'black', wide: 0.96, scale: 1.04 },
 };
 
+// 민구의 차림. 열쇠 'minku:옷:머리띠:라켓' 으로 그린다. 모양은 같고 색만 다르다
+export const OUTFIT = {
+  purple: { top: 'purple', sleeve: 'hood' }, blue: { top: 'blue', sleeve: 'white' }, red: { top: 'red', sleeve: 'red', legs: 'black' },
+  pink: { top: 'pink', sleeve: 'pink', legs: 'black' }, white: { top: 'white', sleeve: 'white', legs: 'white', shoe: 'black' },
+};
+
 // ── 자세 ─────────────────────────────────────────────
 // 원점 = 발 가운데. x 는 화면 오른쪽, y 는 위가 음수. racket 은 손에서 라켓이 향하는 각(도).
 const P = (o) => ({ hip: [0, -19], chest: [0, -31], head: [0, -43], rs: 7, rh: [12, -24], re: [11, -29], lh: [-10, -23], le: [-10, -29], rf: [6, 0], lf: [-6, 0], rk: [6.5, -10], lk: [-6.5, -10], racket: -60, ...o });
@@ -247,8 +253,8 @@ export const POSES = {
 export const FW = 88, FH = 88, FOOT = 74;
 
 /** 한 프레임을 도트 격자로 굽는다. mirror: 상대(마주 보는 사람)는 라켓 손이 화면 왼쪽에 온다 */
-export function figure(who, pose, face = null) {
-  const K = LOOK[who], z = K.scale, cx = FW / 2, W = K.wide ?? 1;
+export function figure(key, pose, face = null) {
+  const [who, wearTop, band, rubber] = key.split(':'), K = { ...LOOK[who], ...OUTFIT[wearTop] }, z = K.scale, cx = FW / 2, W = K.wide ?? 1;
   const at = ([x, y], r) => [cx + x * z, FOOT + y * z, r * z];
   const g = new Grid(FW, FH);
   const c = pose.chest, h = pose.hip, tilt = (c[0] - h[0]) * 0.25;
@@ -263,8 +269,8 @@ export function figure(who, pose, face = null) {
       const a = (pose.racket * Math.PI) / 180, u = [Math.cos(a), Math.sin(a)];
       const bx = [ha[0] + u[0] * 7.5, ha[1] + u[1] * 7.5];
       limb(g, [at(ha, 1.1), at([ha[0] + u[0] * 4, ha[1] + u[1] * 4], 1.1)], 'brown');
-      limb(g, [at(bx, 5), at([bx[0] + u[0] * 1.6, bx[1] + u[1] * 1.6], 5)], 'rubber');
-      const [px, py] = at(bx, 1).map(Math.round); g.set(px - 2, py - 2, 'q'); g.set(px - 1, py - 3, 'q');
+      limb(g, [at(bx, 5), at([bx[0] + u[0] * 1.6, bx[1] + u[1] * 1.6], 5)], rubber ? 'gold' : 'rubber');
+      const [px, py] = at(bx, 1).map(Math.round); g.set(px - 2, py - 2, rubber ? 'w' : 'q'); g.set(px - 1, py - 3, rubber ? 'w' : 'q');
     }
     limb(g, [at(el, 2.5), at(ha, 2.2)], K.skinLeg ? 'skin' : K.sleeve);
     limb(g, [at(sh, 3.6), at(el, 3)], K.sleeve);
@@ -277,7 +283,7 @@ export function figure(who, pose, face = null) {
   limb(g, [at([c[0], c[1] + 0.5], 7.6 * W), at([(c[0] + h[0]) / 2, (c[1] + h[1]) / 2], 7 * W), at([h[0], h[1] - 1.5], 6.6 * W)], K.top);
   // 옷 디테일
   const mid = at([c[0], c[1]], 1), dx = Math.round(mid[0]), dy = Math.round(mid[1]);
-  if (who === 'minku') { limb(g, [at([c[0] - 4, c[1] - 5], 3.1), at([c[0] + 4, c[1] - 5], 3.1)], 'hood'); for (let i = -3; i <= 3; i++) g.set(dx + i, dy + 4 + (Math.abs(i) === 3 ? 0 : 0), 'g'); }
+  if (who === 'minku') { limb(g, [at([c[0] - 4, c[1] - 5], 3.1), at([c[0] + 4, c[1] - 5], 3.1)], K.top); for (let i = -3; i <= 3; i++) g.set(dx + i, dy + 4 + (Math.abs(i) === 3 ? 0 : 0), 'g'); }
   if (who === 'sunja') { for (let i = -5; i < 13; i++) g.set(dx, dy + i, i % 3 ? 'P' : 'y'); g.set(dx - 4, dy + 1, 'q'); g.set(dx - 5, dy + 2, 'q'); g.set(dx - 4, dy + 2, 'y'); g.set(dx - 3, dy + 2, 'q'); g.set(dx - 4, dy + 3, 'q'); }
   if (who === 'haneul') { for (let i = -5; i <= 5; i++) { g.set(dx + i, dy + 2, 'w'); g.set(dx + i, dy + 3, 'v'); } g.set(dx - 1, dy - 6, 's'); g.set(dx, dy - 6, 's'); g.set(dx + 1, dy - 6, 's'); g.set(dx, dy - 5, 's'); }
   if (who === 'docheol') { for (let i = -7; i < 13; i++) g.set(dx, dy + i, i % 2 ? 'w' : 'l'); for (const e of [-5, 5]) for (let i = -3; i < 11; i++) g.set(dx + e, dy + i, 'w'); g.set(dx - 1, dy + 1, 'y'); g.set(dx - 1, dy + 2, 'O'); g.set(dx - 2, dy + 2, 'y'); }
@@ -285,10 +291,10 @@ export function figure(who, pose, face = null) {
   if (who === 'xeno') { for (let i = -6; i < 12; i++) { g.set(dx, dy + i, 'y'); if (i > -4) { g.set(dx - 5, dy + i, 'o'); g.set(dx + 5, dy + i, 'o'); } } for (let i = -5; i <= 5; i++) g.set(dx + i, dy + 11, 'k'); g.set(dx, dy + 11, 'y'); g.set(dx + 3, dy, 'y'); g.set(dx + 2, dy + 1, 'y'); g.set(dx + 3, dy + 1, 'O'); g.set(dx + 4, dy + 1, 'y'); g.set(dx + 3, dy + 2, 'y'); }
   if (!near) { arm(shR, pose.re, pose.rh, 1); arm(shL, pose.le, pose.lh, -1); }
   const H = HEADS[who], hx = Math.round(cx + pose.head[0] * z - H[0].length / 2), hy = Math.round(FOOT + pose.head[1] * z - 8);
-  const rows = H.map((r) => [...r]);
+  const gold = { r: 'y', R: 'o', O: 'c' }, rows = H.map((r) => [...r].map((ch) => (band && gold[ch]) || ch));
   for (const [x, y, t] of FACES[who]?.[face] ?? []) [...t].forEach((ch, i) => { rows[y][x + i] = ch; });
   stamp(g, rows.map((r) => r.join('')), hx, hy);
-  if (who === 'minku') { const s = pose.head[0] > 2 ? -1 : 1; [[0, 0], [1, 1], [2, 1], [3, 2], [1, 2], [2, 3], [2, 4]].forEach(([x, y], i) => g.set(hx + (s > 0 ? 16 : 0) + s * x, hy + 8 + y, i % 2 ? 'R' : 'r')); }
+  if (who === 'minku') { const s = pose.head[0] > 2 ? -1 : 1; [[0, 0], [1, 1], [2, 1], [3, 2], [1, 2], [2, 3], [2, 4]].forEach(([x, y], i) => g.set(hx + (s > 0 ? 16 : 0) + s * x, hy + 8 + y, i % 2 ? (band ? 'o' : 'R') : band ? 'y' : 'r')); }
   if (pose.ballHand) { const [bx, by] = at([pose.lh[0], pose.lh[1] - 4], 1); limb(g, [[bx, by, 1.8], [bx, by + 0.1, 1.8]], 'red'); g.set(bx, by, 'O'); }
   g.outline('k');
   return g;
