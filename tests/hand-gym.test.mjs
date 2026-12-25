@@ -47,3 +47,9 @@ test('탁구장: 첫 물건은 첫 승 뒤 바로, 관원은 물건 수만큼까
 test('탁구장: 이미 많이 친 저장은 그동안의 몫을 한 번 받는다', () => {
   const g = G.newGym(save({ wins: all, hung: ['sunja'], king: 5 })); assert.ok(g.dues > 300 && g.dues <= 1500); assert.equal(G.newGym(save()).dues, 0);
 });
+test('로비의 빨간 점: 살 수 있거나 새로 열린 것이 있을 때만 켜진다', () => {
+  const g = (dues) => ({ dues, own: [], mem: 0 }), base = { seen: ['dues'], note: {}, tech: [], wins: { ...all }, hung: Object.keys(all) }, id = G.goal(save({ ...base, gym: g(0) }));
+  assert.equal(G.news(save({ ...base, gym: g(0) })).ledger, false); assert.equal(G.news(save({ ...base, gym: g(G.ITEMS[id].cost) })).ledger, true);
+  assert.equal(G.news(save({ ...base, seen: [], gym: g(9999) })).ledger, false);
+  assert.equal(G.news(save({ ...base, balls: ['wall'], gym: g(0) })).shelf, true); assert.equal(G.news(save({ ...base, balls: ['wall'], sawBalls: 1, gym: g(0) })).shelf, false);
+});
