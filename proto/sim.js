@@ -90,21 +90,22 @@ export function kingMatch(i, hung = []) {
   return { rival, lap, deep: !!deep, to: KING.to, cap: KING.to, score: [0, Math.min(lap, KING.lead)], tune: { ...deep, balls: Object.fromEntries(Object.entries(balls).map(([a, b]) => [a, { ...b, T: b.T * k }])) } };
 }
 
-/** base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
-export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null } = {}) {
+/** hands: 밤에 고른 한 수(hands.js). 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
+export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [] } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
-  const rnd = rngOf(seed);
+  const rnd = rngOf(seed), H = new Set(hands);
+  const lanes = H.has('corner') ? [6, 50, 94] : LANES, pace = H.has('rush') ? { from: 0, rate: 0.86, floor: 0.55 } : PACE, runAt = H.has('shake') ? 26 : RUN, runK = H.has('shake') ? 1.5 : PACE.runK;
   const s = {
     rival, R, to, t: 0, phase: 'ready', timer: 0.6, score: { me: 0, opp: 0 }, points: 0, server: first,
     heroX: 50, heroV: 0, held: false, lane: 1,
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
-    next: null, taps: 0, hist: [], last: null, soft: false,
+    next: null, taps: 0, hist: [], last: null, soft: false, mine: [],
   };
   if (score) { s.score = { me: score[0], opp: score[1] }; s.points = score[0] + score[1]; }
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
-  const accel = () => Math.max(PACE.floor, PACE.rate ** Math.max(0, Math.floor((s.shots - s.accelFrom - PACE.from) / 2)));
+  const fast = (p) => Math.max(p.floor, p.rate ** Math.max(0, Math.floor((s.shots - s.accelFrom - p.from) / 2))), accel = () => fast(PACE) * (H.has('rush') ? 0.98 : 1);
 
   function point(who, cause) {
     s.score[who] += 1; s.points += 1; s.cause = { who, ...cause };
@@ -120,7 +121,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     s.server = Math.floor(s.points / 2) % 2 === 0 ? first : (first === 'me' ? 'opp' : 'me');
     s.shots = 0; s.myHits = 0; s.accelFrom = 0; s.slow = 1; s.poise = R.poise; s.chance = false; s.ball = null; s.toss = 0;
     s.oppTo = 50; s.phase = R.wall || s.server === 'opp' ? 'oppServe' : 'myServe'; s.timer = s.phase === 'oppServe' ? 0.75 : 5;
-    s.next = null; s.last = null; s.soft = false; s.taps = 0; if (s.phase === 'oppServe') plan();
+    s.next = null; s.last = null; s.mine = []; s.soft = false; s.taps = 0; if (s.phase === 'oppServe') plan();
     emit('ready', { server: s.server });
   }
 
@@ -147,7 +148,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     if (!s.next) plan();
     let { kind, x } = s.next, { T } = R.balls[kind], tag = kind;
     if (s.chance) { kind = tag = 'chance'; T = 1.2; x = 50 + (s.oppX - 50) * 0.3; } else if (kill || read) {
-      kind = 'kill'; tag = read ? 'read' : R.sig; T = R.balls[R.sig].T * (read ? 0.95 : 0.8); x = s.heroX > 50 ? 12 : 88;
+      kind = 'kill'; tag = read ? 'read' : R.sig; T = R.balls[R.sig].T * (read ? 0.95 : 0.8) * (H.has('riposte') ? 0.9 : 1); x = s.heroX > 50 ? 12 : 88;
     } else if (kind === 'jam') { tag = 'jab'; x = clamp(s.heroX, 14, 86); } else if (R.rule === 'mirror' && s.last) {
       kind = tag = s.last.shot === 'wall' ? 'push' : s.last.shot; T = R.balls[kind].T;
       if (s.last.lane !== 1) x = 50 + (s.last.lane - 1) * R.balls[kind].wide;
@@ -169,14 +170,16 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   function heroShot(shot, gi, land, x0, floated = false) {
     const S = SHOTS[shot];
     s.shots += 1; s.myHits += 1;
-    const T = S.fly[gi] * accel();
+    const T = S.fly[gi] * fast(pace);
     s.ball = { from: 'me', kind: shot, grade: gi, floated, x0, x1: land, t: 0, T, bounced: false };
+    if (H.has('beat') && s.last) s.ball.alt = s.last.shot !== shot;
+    if (H.has('feint')) { const [a, b] = s.mine.slice(-2); s.mine.push(s.lane); if (b != null && a === b) { if (s.lane === a) s.ball.read = true; else s.ball.feint = true; } }
     s.oppTo = land; s.phase = 'out'; s.last = { shot, lane: s.lane };
     if (!R.wall || s.techs.has('read')) plan();
     if (R.rule === 'data' && x0 != null && s.ball && s.shots > 1) {
       const p = s.predict(), off = shot === 'wall' && s.streak >= 5; // 벽 연속 5부터는 노트에 없는 공
       s.hist.push(s.lane); if (s.hist.length > 5) s.hist.shift();
-      if (!off) { s.ball.lure = LANES[p]; s.ball.read = p === s.lane; s.ball.dist = Math.abs(land - LANES[p]); }
+      if (!off) { s.ball.lure = LANES[p]; s.ball.read ||= p === s.lane; s.ball.dist = Math.abs(land - LANES[p]); }
       emit('guess', { lane: p, hit: s.ball.read, off });
     }
   }
@@ -190,46 +193,57 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     const d = b.x1 - s.heroX, late = Math.abs(off);
     const mu = matchOf(shot, b.kind);
     const wk = clamp(b.T / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
-    let gi = S.win.findIndex((w) => late <= w * wk * MATCH[mu].win + 1e-9);
+    const narrow = (mu === 'weak' && H.has('color') ? 0.65 : MATCH[mu].win) * (H.has('corner') && s.lane !== 1 ? 0.97 : 1);
+    let gi = S.win.findIndex((w) => late <= w * wk * narrow + 1e-9);
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
-    if (s.chance && gi <= 1) {
+    if (s.chance && gi <= (H.has('finish') ? 0 : 1)) {
       emit('hit', { shot, grade: gi, off, finish: true, x: b.x1 });
-      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: LANES[s.lane], t: 0, T: 0.34, bounced: false };
+      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: lanes[s.lane], t: 0, T: 0.34, bounced: false };
       s.shots += 1; s.myHits += 1; s.phase = 'finish'; return;
     }
     if (s.chance) { s.chance = false; s.poise = R.poise * 0.4; }
     const jam = b.kind === 'jam' && Math.abs(d) < JAM; // 몸에 붙은 공은 제대로 못 친다
     if (jam) { gi = 2; s.poise = Math.min(R.poise, s.poise + 25); emit('jammed'); }
-    const land = LANES[s.lane];
+    const land = lanes[s.lane];
     s.streak = gi === 0 ? s.streak + 1 : 0; s.best = Math.max(s.best, s.streak);
     if (shot === 'cut' && mu !== 'weak') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
     emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu });
     heroShot(shot, gi, land, b.x1, b.floated && shot !== 'cut');
-    s.ball.mu = mu;
+    s.ball.mu = mu; if (H.has('riposte') && b.kind === 'kill' && gi === 0) s.ball.back = 30;
   }
 
+  /** 한 수가 이 공에 붙이는 배율. 곱은 3배까지 */
+  function handK(b, run) {
+    if (!H.size) return 1; let k = 1; const on = (id, x) => { if (!H.has(id)) return; k *= x; if (x > 1 && !b.hand) b.hand = id; };
+    if (b.back) b.hand = 'riposte'; if (b.serve && b.grade === 0) on('serve', 3); if (b.feint) on('feint', 2.2); if (b.jabbed) on('jab', 2.2);
+    if (b.floated) on('float', 2.6 / 1.8); if (b.mu === 'strong') on('color', 1.8 / 1.5); if (b.alt != null) on('beat', b.alt ? 1.2 : 0.6);
+    if (s.streak >= 3) on('chain', Math.min(3, 1 + 0.2 * s.streak) / Math.min(2, 1 + 0.1 * s.streak)); if (b.grade === 1) on('chain', 0.85); if (!run) on('shake', 0.75);
+    return Math.min(3, k);
+  }
   // 내 공이 상대에게 닿았다
   function arrive() {
-    const b = s.ball, dist = b.dist;
+    const b = s.ball, dist = b.dist, early = H.has('finish') ? R.poise * 0.27 : 0;
     if (!R.wall && dist > REACH + R.speed * b.T) return point('me', { why: 'noTouch' });
     s.oppX = clamp(b.x1, 6, 94);
     if (R.wall) return oppShot();
     if (R.rule === 'mirror') {
-      const gain = b.serve ? 0 : b.grade === 2 ? -1 : (b.grade === 0 ? 1 : 0) + (b.mu === 'strong' ? 1 : 0);
+      handK(b, true); const plus = b.hand && b.grade === 0 && !['color', 'beat'].includes(b.hand) ? 1 : 0; // 제노에게는 피해 대신 템포로 먹힌다
+      const gain = b.serve ? plus : b.grade === 2 || b.read ? -1 : Math.max(0, (b.grade === 0 ? 1 : 0) + (b.mu === 'strong' ? 1 : 0) + plus); if (plus && gain > 0) emit('hand', { id: b.hand });
       s.poise = clamp(s.poise - gain, 0, R.poise); if (gain) emit('tempo', { v: R.poise - s.poise, gain });
-      if (s.poise <= 0) { s.chance = true; emit('chance'); }
-      return oppShot({ kill: b.grade === 2 });
+      if (s.poise <= early) { s.chance = true; emit('chance'); if (s.poise > 0) emit('hand', { id: 'finish' }); }
+      return oppShot({ kill: b.grade === 2 || !!b.read });
     }
     if (b.read) { s.poise = Math.min(R.poise, s.poise + 25); emit('read'); return oppShot({ read: true }); }
     if (b.grade === 2) return oppShot({ kill: true });
+    if (b.grade < 2 && H.has('jab') && dist <= 24) b.jabbed = true;
     if (b.grade === 0 && dist <= 14 && s.techs.has('jab')) { s.soft = true; emit('jab'); }
-    const dmg = (SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
+    const dmg = (b.kind === 'cut' && H.has('float') ? 0 : SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
-    const run = dmg > 0 && dist >= RUN;
-    s.poise = Math.max(0, s.poise - dmg * k * (run ? PACE.runK : 1));
-    emit('poise', { v: s.poise, dmg: dmg * k, run });
-    if (s.poise <= 0) { s.chance = true; emit('chance'); } else s.poise = Math.min(R.poise, s.poise + R.regen * (run ? PACE.runRegen : 1));
+    const run = dmg > 0 && dist >= runAt && !H.has('jab'), hurt = dmg * k * handK(b, run) + (b.back ?? 0);
+    s.poise = Math.max(0, s.poise - hurt * (run ? runK : 1));
+    emit('poise', { v: s.poise, dmg: hurt, run }); if (b.hand && hurt > 0) emit('hand', { id: b.hand });
+    if (s.poise <= early) { s.chance = true; emit('chance'); if (s.poise > 0) emit('hand', { id: 'finish' }); } else s.poise = Math.min(R.poise, s.poise + R.regen * (run ? PACE.runRegen : 1));
     oppShot();
   }
 
@@ -258,8 +272,8 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
       const off = Math.abs(s.toss - 0.55);
       const auto = s.timer <= -0.8;
       if (input.release || auto) {
-        const gi = auto ? 1 : off <= 0.06 ? 0 : off <= 0.2 ? 1 : -1;
-        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', gi, LANES[s.lane], s.heroX); s.ball.serve = true; s.ball.dist = Math.abs(s.ball.x1 - s.oppX); } else { s.toss = 0; emit('retoss'); }
+        const gi = auto ? 1 : off <= 0.06 ? 0 : off <= 0.2 ? 1 : -1, late_ = gi === 1 && H.has('serve') ? 2 : gi;
+        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', late_, lanes[s.lane], s.heroX); s.ball.serve = true; s.ball.dist = Math.abs(s.ball.x1 - s.oppX); } else { s.toss = 0; emit('retoss'); }
       } else if (s.toss > 1.1) s.toss = 0;
       return;
     }

@@ -1,0 +1,41 @@
+// 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
+import { nightOpen, kingOpen, leagueOpen } from './flow.js?v=11';
+
+const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });
+export const ITEMS = { // 이름, 값, 한 줄, 180×320 탁구장에서의 자리
+  score: it('점수판', 30, '왜 졌는지 센다', 124, 6, 28, 20),
+  plant: it('화분', 80, '누가 물을 줬다', 164, 248, 12, 18),
+  basket: it('공 바구니', 150, '벽 공을 골라 친다', 2, 176, 14, 16),
+  coffee: it('커피 자판기', 300, '한 수를 다시 뽑는다', 62, 130, 20, 42, nightOpen, '밤이 열리면'),
+  chair: it('접이식 의자', 450, '한 수 후보가 넷', 4, 212, 16, 20, nightOpen, '밤이 열리면'),
+  bag: it('라켓 가방', 750, '지면 라켓을 바꾼다', 2, 112, 14, 18, nightOpen, '밤이 열리면'),
+  photo: it('단체 사진', 400, '다 같이 찍었다', 37, 4, 20, 16, kingOpen, '왕 자리가 열리면'),
+  lamp: it('스탠드 등', 900, '진심과 연습 한 판', 24, 200, 10, 38, kingOpen, '왕 자리가 열리면'),
+  stove: it('난로', 700, '주전자가 끓는다', 82, 260, 16, 18, leagueOpen, '리그가 열리면'),
+};
+export const ITEM_IDS = Object.keys(ITEMS);
+/** 새 탁구장. 이미 많이 친 저장에는 그동안의 몫을 한 번 준다 */
+export function newGym(s) {
+  const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0), w = sum(s.wins), l = sum(s.losses);
+  const dues = s.tut && w + l > 0 ? Math.min(1500, 30 * w + 5 * l + 150 * s.hung.length + 10 * s.king + 30 * s.balls.length + 200 * s.flags) : 0;
+  return { dues, total: dues, mem: dues > 300 ? 4 : 0, gauge: 0, own: [], want: null, feed: 0 };
+}
+export const memCap = (g) => 4 + 2 * g.own.length;
+export const rateOf = (g) => 1 + g.mem / 20;
+export const owns = (g, id) => !!g?.own.includes(id);
+/** 다음에 놓을 물건: 고른 것, 없으면 살 수 있는 것 중 가장 싼 것 */
+export function goal(s) { const g = s.gym, free = ITEM_IDS.filter((id) => !g.own.includes(id) && ITEMS[id].open(s)); return free.includes(g.want) ? g.want : free.sort((a, b) => ITEMS[a].cost - ITEMS[b].cost)[0] ?? null; }
+/** 회비의 바탕값. 진 판은 딴 점수만큼, 한 점도 못 따도 조금은 받는다. 이미 이긴 상대를 되풀이하는 것은 벌이가 되지 않는다 */
+export function baseDues({ kind, win, my, first = false, lap = 0, clear = false, firstClear = false, record = false, tie = false, champion = false }) {
+  if (kind === 'ladder') return first ? (win ? 30 : Math.min(18, Math.max(3, 3 * my))) : win ? 10 : Math.min(6, Math.max(1, my));
+  if (kind === 'night') return (win ? 40 : Math.min(24, Math.max(4, 4 * my))) + (clear ? 100 : 0) + (firstClear ? 200 : 0);
+  if (kind === 'king') return (win ? Math.min(21, 12 + 3 * lap) : Math.min(6, Math.max(1, 3 * my))) + (record ? 30 : 0);
+  if (kind === 'league') return (win ? 40 : Math.min(24, Math.max(4, 4 * my))) + (tie ? 30 : 0) + (champion ? 150 : 0);
+  return 0;
+}
+export function earn(s, r) {
+  const g = s.gym, base = baseDues(r), gain = Math.round(base * rateOf(g)), before = g.dues, was = g.mem; g.dues += gain; g.total += gain;
+  if (base) { g.gauge += r.win ? 2 : r.my >= 3 ? 1 : 0; let up = (r.clear || r.champion ? 2 : 0) + (r.record ? 1 : 0); while (g.gauge >= 5) { g.gauge -= 5; up += 1; } g.mem = Math.min(memCap(g), g.mem + up); }
+  return { gain, before, joined: g.mem - was };
+}
+export function buy(s, id) { const g = s.gym, i = ITEMS[id]; if (!i || g.own.includes(id) || !i.open(s) || g.dues < i.cost) return false; g.dues -= i.cost; g.own.push(id); if (g.want === id) g.want = null; return true; }

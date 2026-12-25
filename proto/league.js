@@ -1,6 +1,6 @@
 // 동네 단체 리그: 화면과 분리된 규칙. 상대가 한 명씩 나오고, 그때마다 우리 셋 중 누가 받을지 고른다.
 // 내 경기만 직접 치고, 나머지는 미리 보이는 구질 상성으로 갈린다. 운은 "반반"에만 있고 시즌 시드로 고정된다.
-import { RIVALS, rngOf } from './sim.js?v=10';
+import { RIVALS, rngOf } from './sim.js?v=11';
 
 export const STYLE = { cut: '커트', fast: '속공', tempo: '변박', read: '읽기', mirror: '거울' };
 export const BEATS = { cut: 'fast', fast: 'tempo', tempo: 'read', read: 'cut' };
