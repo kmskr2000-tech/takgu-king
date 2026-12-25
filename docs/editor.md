@@ -8,7 +8,7 @@
 - 승률은 `bot.js` 로 재는 자동 선수의 값이다. 바뀐 방향을 보는 용도다.
 
 ## 게임 쪽에서 지켜야 하는 것
-`main.js` 의 `window.__p`(start, startDrill, go, enterGym, save, m, screen, buttons, run), `index.html` 의 `main.js?v=판`, `sim.js` 의 `export const REACH = 숫자` 꼴, `art.js` 의 `ART.img`, `person()`, `const bank = new Map()`, `const CELL`. 저장 이름 `takgu.wall.hand` 와 주소 `?hand=1&hd=1` 이 바뀌면 `editor.js` 도 고친다.
+`main.js` 의 `window.__p`(start, startDrill, go, enterGym, save, m, screen, buttons, run), `index.html` 의 `main.js?v=판`, `sim.js` 의 `export const REACH = 숫자` 꼴, `NIGHTS`·`SERIOUS`, `main.js` 의 `PACES`(에디터의 `EASE` 와 같은 값), `art.js` 의 `ART.img`, `person()`, `const bank = new Map()`, `const CELL`. 저장 이름 `takgu.wall.hand` 와 주소 `?hand=1&hd=1` 이 바뀌면 `editor.js` 도 고친다.
 
 ## 받은 설정을 게임에 넣기
 내보낸 글의 마지막 줄 JSON 에서 `tune` 의 열쇠는 `모듈.이름.길` 이다(`sim.$REACH` 는 상수). 값을 해당 파일에 옮기고 테스트를 돌린 뒤 `?v=` 를 올린다. 파일로 받은 `img` 는 `proto/img` 에 넣을 PNG, `adj` 는 `image.js` 의 `adjust()` 로 구워 넣을 색 보정, `look` 은 `post.js` 의 값이다.
