@@ -30,7 +30,7 @@ export function racket(q, x, y, [c, d], on, k = 1) {
 }
 export const signed = (q, id, x, y, c, on) => { if (!on) { q.globalAlpha = 0.3; put(q, bake('nob', 20, (r, o) => o(10, 10, 6, '#1b1220')), x, y); q.globalAlpha = 1; return; } put(q, bake(`b${c}`, 20, (r, o) => { o(10, 10, 7, mix(c, '#3a1a30', 0.35)); o(9, 9, 6, c); o(7, 7, 2, mix(c, '#ffffff', 0.6)); r(7, 13, 2, 1, LINE); r(9, 11, 1, 2, LINE); r(10, 12, 4, 1, LINE); }), x, y); };
 const F = (q, x, y, w, h, s, a = 1) => { q.globalAlpha = a; q.fillStyle = s; q.fillRect(x, y, w, h); q.globalAlpha = 1; };
-const SKIN = { wood: ['#7d4a2c', '#5a3222', '#3a1f1a', '#d99a5b'], dark: ['#3d466c', '#262c4b', '#161a31', '#8f9ccb'], red: ['#e2503c', '#bb2f2f', '#7d1c2b', '#ffb36b'], paper: ['#fff4dc', '#f2dfba', '#d3b487', '#ffffff'] };
+const SKIN = { wood: ['#7d4a2c', '#5a3222', '#3a1f1a', '#d99a5b'], dark: ['#3d466c', '#262c4b', '#161a31', '#8f9ccb'], red: ['#e2503c', '#bb2f2f', '#7d1c2b', '#ffb36b'], paper: ['#f1dfba', '#dfc595', '#b8935f', '#fff1cf'] };
 const slabs = new Map();
 /** 명판: 어두운 둘레, 테(놋쇠·나무), 안쪽 판, 아래 두께. 크기마다 한 번만 굽는다 */
 function slab(w, h, skin, z, gold, plain, quiet) {
@@ -44,7 +44,7 @@ function slab(w, h, skin, z, gold, plain, quiet) {
     box(6, 6, P - 12, T - 12, LINE, 2); const x = 7, y = 7, a = P - 14, b = T - 14; fill(x, y, a, b, [mix(hi, '#ffffff', 0.1), hi, mid, mix(mid, lo, 0.5)]); R(x + 1, y, a - 2, 1, '#ff9c84'); R(x, y + b - 1, a, 1, lo); R(x + 3, y + 3, Math.min(26, a / 4), 2, '#ffb9a2'); R(x + 5 + Math.min(26, a / 4), y + 3, 4, 2, '#ffb9a2'); R(x + 3, y + 6, 6, 1, '#f58a72');
     for (const X of [9, P - 14]) for (const Y of [9, T - 14]) { R(X, Y, 5, 5, mix(lo, LINE, 0.3)); R(X, Y, 4, 4, '#c98a2c'); R(X, Y, 3, 2, '#ffe08a'); R(X + 3, Y + 3, 1, 1, '#74400f'); }
   } else if (skin === 'paper') { // 가죽 테에 끼운 종이
-    box(2, 2, P - 4, T - 4, '#7a4526'); R(5, 2, P - 10, 1, '#c98a58'); R(2, 5, 1, T - 10, '#a8683a'); R(P - 3, 5, 1, T - 10, '#4a2918'); R(5, T - 3, P - 10, 1, '#4a2918'); box(5, 5, P - 10, T - 10, '#3a1f1a', 1); fill(6, 6, P - 12, T - 12, ['#fff4dc', '#fbeccb', '#f1dcb4']); R(6, 6, P - 12, 1, '#d3b487'); R(6, 7, 1, T - 14, '#e6cfa2');
+    box(2, 2, P - 4, T - 4, '#7a4526'); R(5, 2, P - 10, 1, '#c98a58'); R(2, 5, 1, T - 10, '#a8683a'); R(P - 3, 5, 1, T - 10, '#4a2918'); R(5, T - 3, P - 10, 1, '#4a2918'); box(5, 5, P - 10, T - 10, '#3a1f1a', 1); fill(6, 6, P - 12, T - 12, ['#eddab2', '#e4cda0', '#d6b98a']); R(6, 6, P - 12, 1, '#b8935f'); R(6, 7, 1, T - 14, '#cdaf7e');
     for (const [X, Y, a, b] of [[2, 2, 1, 1], [P - 3, 2, -1, 1], [2, T - 3, 1, -1], [P - 3, T - 3, -1, -1]]) for (let i = 0; i < 9; i++) { q.fillStyle = i < 2 ? '#ffe08a' : i < 6 ? '#e0a53c' : '#a8681e'; for (let k = i < 3 ? 3 - i : 0; k < 9 - i; k++) q.fillRect(X + a * k, Y + b * i, 1, 1); }
   } else { const k = plain ? 0 : 3; box(2, 2, P - 4, T - 4, mid, Math.max(1, cut - 1)); if (k) { R(4, 2, P - 8, 1, edge); R(2, 4, 1, T - 8, hi); R(3, 3, P - 6, 1, hi); R(P - 3, 4, 1, T - 8, lo); R(4, T - 3, P - 8, 1, lo); box(5, 5, P - 10, T - 10, mix(lo, LINE, 0.35), 1); }
     const x = 2 + (k && 4), y = x, a = P - x * 2, b = T - y * 2; fill(x, y, a, b, skin === 'dark' ? [mix(mid, hi, 0.35), mid, mix(mid, lo, 0.4)] : [mix(mid, hi, 0.75), mix(mid, hi, 0.35), mid]); R(x, y, a, 1, plain ? mix(hi, edge, 0.4) : hi);
@@ -58,15 +58,15 @@ export function board(q, x, y, w, h, skin = 'wood', { down = false, depth = 3, g
 }
 /** 탁구대. 뒤가 좁은 사다리꼴을 점 단위로 굽는다. x: 가운데, y: 뒤 모서리 */
 export function table(q, x, y, crown) {
-  q.globalAlpha = 0.16; q.fillStyle = '#0b0610'; for (let i = 0; i < 3; i++) q.fillRect(x - 50 + i * 3, y + 36 + i, 100 - i * 6, 9 - i * 2); q.globalAlpha = 1;
-  const im = bake(`table${crown ? 1 : 0}`, 200, (r) => {
-    const leg = (X, h) => { r(X, 52, 7, h, '#4a5578'); r(X, 52, 2, h, '#8b98bd'); r(X + 5, 52, 2, h, '#2b3350'); r(X - 1, 50 + h, 9, 3, '#1f2438'); }; leg(33, 24); leg(160, 24); leg(14, 34); leg(179, 34); r(21, 66, 158, 2, '#39425f');
-    for (let j = 0; j < 48; j++) { const w = 66 + Math.round(j * 0.62), k = j / 47; r(100 - w, j + 2, w * 2 + 1, 1, mix('#3fa28c', '#256b62', k)); r(100 - w, j + 2, 2, 1, '#eaf5e6'); r(99 + w, j + 2, 2, 1, '#eaf5e6'); r(100, j + 2, 1, 1, '#bfe6d2'); if (j > 3 && j < 15 && j % 2) r(100 - w + 14 + j * 2, j + 2, 26, 1, '#56b8a0'); }
-    r(34, 2, 133, 1, '#eaf5e6'); r(5, 48, 191, 2, '#ffffff'); r(5, 50, 191, 4, '#17484a'); r(5, 54, 191, 1, '#0e2c33');
-    r(15, 13, 3, 17, '#39425f'); r(183, 13, 3, 17, '#39425f'); r(18, 14, 165, 14, '#2b5f63'); for (let i = 0; i < 83; i++) r(18 + i * 2, 14, 1, 14, '#1d3d4a'); for (let j = 0; j < 5; j++) r(18, 16 + j * 3, 165, 1, '#1d3d4a'); r(16, 12, 169, 2, '#ffffff'); r(16, 14, 169, 1, '#b9c7cf'); r(99, 14, 3, 14, '#dfe9ea');
-    if (crown) { const c = '#ffd65a', d = '#c98a25', h = '#fff3c4'; for (const [a, b, w, t, s] of [[-13, 7, 27, 4, d], [-13, 5, 27, 3, c], [-11, 2, 23, 3, c], [-14, -3, 3, 9, c], [12, -3, 3, 9, c], [-2, -6, 5, 11, c], [-9, 0, 4, 5, c], [6, 0, 4, 5, c], [-15, -5, 4, 3, h], [12, -5, 4, 3, h], [-2, -8, 5, 3, h], [-6, 6, 3, 2, '#e2503c'], [4, 6, 3, 2, '#5aa9f0'], [-1, 6, 3, 2, '#e2503c']]) r(100 + a, 38 + b - 2, w, t, s); }
+  q.globalAlpha = 0.2; q.fillStyle = '#0b0610'; for (let i = 0; i < 3; i++) q.fillRect(x - 30 + i * 2, y + 47 + i, 60 - i * 4, 7 - i * 2); q.globalAlpha = 1;
+  const C = 70, im = bake(`table${crown ? 1 : 0}`, 140, (r) => {
+    const leg = (X, w, h) => { r(X, 62, w, h, '#4a5578'); r(X, 62, 2, h, '#8b98bd'); r(X + w - 2, 62, 2, h, '#2b3350'); r(X - 1, 60 + h, w + 2, 3, '#1f2438'); }; leg(C - 46, 6, 30); leg(C + 40, 6, 30); r(C - 44, 80, 88, 2, '#39425f'); leg(C - 62, 7, 44); leg(C + 55, 7, 44);
+    for (let j = 0; j < 56; j++) { const w = 50 + Math.round(j * 16 / 55); r(C - w, j + 2, w * 2 + 1, 1, mix('#3fa28c', '#256b62', j / 55)); r(C - w, j + 2, 2, 1, '#eaf5e6'); r(C + w - 1, j + 2, 2, 1, '#eaf5e6'); r(C, j + 2, 1, 1, '#bfe6d2'); if (j > 3 && j < 12 && j % 2) r(C - w + 12 + j * 2, j + 2, 22, 1, '#56b8a0'); }
+    r(C - 49, 2, 99, 1, '#eaf5e6'); r(C - 66, 56, 133, 2, '#ffffff'); r(C - 66, 58, 133, 4, '#17484a'); r(C - 66, 62, 133, 1, '#0e2c33');
+    r(C - 61, 13, 3, 17, '#39425f'); r(C + 58, 13, 3, 17, '#39425f'); r(C - 58, 14, 116, 14, '#2b5f63'); for (let i = 0; i < 58; i++) r(C - 58 + i * 2, 14, 1, 14, '#1d3d4a'); for (let j = 0; j < 5; j++) r(C - 58, 16 + j * 3, 116, 1, '#1d3d4a'); r(C - 60, 12, 121, 2, '#ffffff'); r(C - 60, 14, 121, 1, '#b9c7cf'); r(C - 1, 14, 3, 14, '#dfe9ea');
+    if (crown) { const c = '#ffd65a', d = '#c98a25', h = '#fff3c4'; for (const [a, b, w, t, s] of [[-13, 7, 27, 4, d], [-13, 5, 27, 3, c], [-11, 2, 23, 3, c], [-14, -3, 3, 9, c], [12, -3, 3, 9, c], [-2, -6, 5, 11, c], [-9, 0, 4, 5, c], [6, 0, 4, 5, c], [-15, -5, 4, 3, h], [12, -5, 4, 3, h], [-2, -8, 5, 3, h], [-6, 6, 3, 2, '#e2503c'], [4, 6, 3, 2, '#5aa9f0'], [-1, 6, 3, 2, '#e2503c']]) r(C + a, 42 + b - 2, w, t, s); }
   });
-  q.drawImage(im, Math.round(x) - 50, y - 1, 100, 100);
+  q.drawImage(im, Math.round(x) - 35, y - 1, 70, 70);
 }
 /** 벽 앞에서 튀는 공 */
 export const pingpong = (q, x, y, R = 4, c = '#ff9a3c') => put(q, bake(`pp${R}${c}`, 18, (r, o) => { o(9, 9, R, mix(c, '#5a1a20', 0.42)); o(8, 8, R - 1, c); o(7, 7, Math.max(1, R - 3), mix(c, '#ffffff', 0.45)); r(7, 6, 2, 1, '#ffffff'); }), x, y);
@@ -80,13 +80,13 @@ export function backdrop(q, x, y, w, h, c) {
 export function howto(q, x, y, id, on = true) {
   const key = `how${id}${on}`; let c = bank.get(key); if (!c) {
     c = document.createElement('canvas'); c.width = 84; c.height = 76; const g = c.getContext('2d'), r = (a, b, w, h, s) => { g.fillStyle = s; g.fillRect(a, b, w, h); }, I = '#5a3a2c';
-    r(1, 0, 82, 76, I); r(0, 1, 84, 74, I); r(2, 2, 80, 72, '#f3e3bd'); r(2, 2, 80, 1, '#fff9e8');
+    r(1, 0, 82, 76, I); r(0, 1, 84, 74, I); r(2, 2, 80, 72, '#262c4b'); r(2, 2, 80, 1, '#3d466c');
     if (!on) { r(38, 24, 10, 4, I); r(46, 28, 4, 10, I); r(40, 36, 8, 4, I); r(40, 38, 4, 8, I); r(40, 50, 4, 4, I); } else {
-      const path = (f, s) => { for (let i = 0; i <= 26; i++) { const [a, b] = f(i / 26); if (i % 3 !== 2) r(Math.round(a), Math.round(b), 2, 2, s); } }, ball = (a, b, s, hi) => { r(a - 2, b - 3, 5, 7, I); r(a - 3, b - 2, 7, 5, I); r(a - 2, b - 2, 5, 5, s); r(a - 1, b - 2, 2, 2, hi); }, head = (a, b, up, s) => { for (let i = 0; i < 5; i++) r(a - i, b + (up ? i : -i), i * 2 + 1, 1, s); };
+      const path = (f, s) => { for (let i = 0; i <= 26; i++) { const [a, b] = f(i / 26); if (i % 3 !== 2) r(Math.round(a) - 1, Math.round(b) - 1, 3, 3, s); } }, ball = (a, b, s, hi) => { r(a - 2, b - 3, 5, 7, I); r(a - 3, b - 2, 7, 5, I); r(a - 2, b - 2, 5, 5, s); r(a - 1, b - 2, 2, 2, hi); }, head = (a, b, up, s) => { for (let i = 0; i < 5; i++) r(a - i, b + (up ? i : -i), i * 2 + 1, 1, s); };
       const side = () => { r(8, 56, 68, 3, '#2f8a6a'); r(8, 56, 68, 1, '#8fd9b6'); r(8, 59, 68, 1, I); r(14, 60, 3, 9, I); r(67, 60, 3, 9, I); r(41, 46, 2, 10, I); };
-      if (id === 'cut') { side(); path((t) => [70 - 58 * t, 40 - Math.sin(t * 2.6) * 14 + t * 14], '#7b4bb7'); ball(18, 50, '#b98be0', '#ffffff'); r(72, 14, 3, 14, '#a8322f'); head(73, 32, false, '#a8322f'); }
-      if (id === 'drive') { side(); path((t) => [70 - 56 * t, 46 - Math.sin(t * 3.1) * 30], '#24478f'); ball(17, 44, '#5aa9f0', '#ffffff'); head(73, 14, true, '#a8322f'); r(72, 18, 3, 14, '#a8322f'); }
-      if (id === 'jab') { r(33, 10, 18, 14, I); r(35, 12, 14, 10, '#f2c9a0'); r(33, 8, 18, 6, '#2a2d3d'); r(28, 24, 28, 26, I); r(30, 26, 24, 22, '#e23d3d'); r(41, 26, 2, 22, '#ffb0a0'); for (const [a, s] of [[11, '#a8322f'], [7, '#fff4dc'], [3, '#a8322f']]) for (let j = -a; j <= a; j++) { const w = Math.round(Math.sqrt(a * a - j * j)); r(42 - w, 38 + j, w * 2, 1, s); } path((t) => [42, 72 - 20 * t], '#24478f'); }
+      if (id === 'cut') { side(); path((t) => [70 - 58 * t, 40 - Math.sin(t * 2.6) * 14 + t * 14], '#c79bff'); ball(18, 50, '#b98be0', '#ffffff'); r(71, 12, 5, 16, '#ff6a52'); head(73, 33, false, '#ff6a52'); }
+      if (id === 'drive') { side(); path((t) => [70 - 56 * t, 46 - Math.sin(t * 3.1) * 30], '#5aa9f0'); ball(17, 44, '#5aa9f0', '#ffffff'); head(73, 12, true, '#ff6a52'); r(71, 17, 5, 16, '#ff6a52'); }
+      if (id === 'jab') { r(33, 10, 18, 14, I); r(35, 12, 14, 10, '#f2c9a0'); r(33, 8, 18, 6, '#2a2d3d'); r(28, 24, 28, 26, I); r(30, 26, 24, 22, '#e23d3d'); r(41, 26, 2, 22, '#ffb0a0'); for (const [a, s] of [[11, '#a8322f'], [7, '#fff4dc'], [3, '#a8322f']]) for (let j = -a; j <= a; j++) { const w = Math.round(Math.sqrt(a * a - j * j)); r(42 - w, 38 + j, w * 2, 1, s); } path((t) => [42, 72 - 20 * t], '#5aa9f0'); }
       if (id === 'read') { for (let j = 0; j < 46; j++) { const w = 18 + j * 0.36; r(Math.round(42 - w), 14 + j, Math.round(w * 2), 1, '#2f8a6a'); r(Math.round(42 - w), 14 + j, 1, 1, '#eaf5e6'); r(Math.round(42 + w), 14 + j, 1, 1, '#eaf5e6'); r(42, 14 + j, 1, 1, '#8fd9b6'); } r(16, 34, 52, 2, '#fff4dc'); for (let j = 0; j < 16; j++) for (let i = 0; i < 18; i++) if (!((i + j) & 3) || !j || j === 15 || !i || i === 17) r(48 + i, 41 + j, 1, 1, '#ffd23f'); path((t) => [36 + 20 * t, 18 + 30 * t], '#fff4dc'); ball(57, 49, '#ff9a3c', '#ffffff'); }
     }
     bank.set(key, c);
