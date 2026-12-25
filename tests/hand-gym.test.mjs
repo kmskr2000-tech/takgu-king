@@ -53,3 +53,18 @@ test('로비의 빨간 점: 살 수 있거나 새로 열린 것이 있을 때만
   assert.equal(G.news(save({ ...base, seen: [], gym: g(9999) })).ledger, false);
   assert.equal(G.news(save({ ...base, balls: ['wall'], gym: g(0) })).shelf, true); assert.equal(G.news(save({ ...base, balls: ['wall'], sawBalls: 1, gym: g(0) })).shelf, false);
 });
+test('꾸미기: 처음 것은 거저, 나머지는 회비로 한 번 사면 언제든 바꾼다', () => {
+  const s = save({ gym: { dues: 130, own: ['plant'], mem: 0 } }), g = s.gym; assert.equal(G.lookOf(g, 'rug'), 'wine'); assert.equal(G.lookOf(undefined, 'light'), 'bulb');
+  assert.ok(G.dress(s, 'table', 'blue')); assert.equal(g.dues, 30); assert.equal(G.lookOf(g, 'table'), 'blue');
+  assert.equal(G.dress(s, 'rug', 'navy'), false); assert.equal(G.lookOf(g, 'rug'), 'wine'); assert.equal(g.dues, 30);
+  assert.ok(G.dress(s, 'table', 'green') && G.dress(s, 'table', 'blue')); assert.equal(g.dues, 30); assert.equal(G.dress(s, 'table', 'zzz'), false);
+  for (const [k, d] of Object.entries(G.DECOR)) assert.equal(d.list[G.lookOf(g, k)] !== undefined, true, k);
+});
+test('물건은 치워도 쓰임새가 남고, 다시 놓을 수 있다', () => {
+  const s = save({ gym: { dues: 0, own: ['coffee'], mem: 0 } }), cap = G.memCap(s.gym); G.stow(s, 'coffee'); assert.equal(G.shown(s.gym, 'coffee'), false); assert.ok(G.owns(s.gym, 'coffee')); assert.equal(G.memCap(s.gym), cap);
+  G.stow(s, 'coffee'); assert.ok(G.shown(s.gym, 'coffee')); G.stow(s, 'lamp'); assert.equal(G.shown(s.gym, 'lamp'), false);
+});
+test('공 빠르기: 느리게 해도 판정 폭은 그대로다', () => {
+  const T = (ease) => { const m = createMatch({ rival: 'sunja', seed: 3, first: 'opp', ease }); for (let i = 0; i < 600 && m.ball?.from !== 'opp'; i++) m.step({}); return m.ball.T; };
+  assert.ok(Math.abs(T(1.08) / T(1) - 1.08) < 1e-6);
+});

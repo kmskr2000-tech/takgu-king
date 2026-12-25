@@ -90,8 +90,8 @@ export function kingMatch(i, hung = []) {
   return { rival, lap, deep: !!deep, to: KING.to, cap: KING.to, score: [0, Math.min(lap, KING.lead)], tune: { ...deep, balls: Object.fromEntries(Object.entries(balls).map(([a, b]) => [a, { ...b, T: b.T * k }])) } };
 }
 
-/** hands: 밤에 고른 한 수(hands.js). 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
-export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [] } = {}) {
+/** ease: 상대 공이 날아오는 시간의 배율(1.08 이면 8% 느리다). hands: 밤에 고른 한 수(hands.js). 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
+export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [], ease = 1 } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
   const rnd = rngOf(seed), H = new Set(hands);
   const lanes = H.has('corner') ? [6, 50, 94] : LANES, pace = H.has('rush') ? { from: 0, rate: 0.86, floor: 0.55 } : PACE, runAt = H.has('shake') ? 26 : RUN, runK = H.has('shake') ? 1.5 : PACE.runK;
@@ -159,6 +159,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     s.soft = false; s.next = null;
     const floated = s.slow > 1 && !s.chance;
     T *= s.slow * (s.chance ? 1 : accel()); s.slow = 1;
+    T *= ease; // 공 빠르기 설정. 판정 폭은 원래 빠르기로 잰다
     T = Math.max(T, (Math.abs(x - s.heroX) - REACH) / (HERO_SPEED * 0.7)); // 받을 수 없는 공은 없다
     s.shots += 1;
     s.ball = { from: 'opp', kind, tag, veil, floated, x0: s.oppX, x1: x, t: 0, T, bounced: false };
@@ -192,7 +193,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     if (fromX != null && b.kind !== 'jam' && Math.abs(b.x1 - fromX) < Math.abs(b.x1 - s.heroX)) s.heroX = fromX;
     const d = b.x1 - s.heroX, late = Math.abs(off);
     const mu = matchOf(shot, b.kind);
-    const wk = clamp(b.T / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
+    const wk = clamp(b.T / ease / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
     const narrow = (mu === 'weak' && H.has('color') ? 0.65 : MATCH[mu].win) * (H.has('corner') && s.lane !== 1 ? 0.97 : 1);
     let gi = S.win.findIndex((w) => late <= w * wk * narrow + 1e-9);
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }

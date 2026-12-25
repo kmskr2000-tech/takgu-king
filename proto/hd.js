@@ -1,8 +1,8 @@
 // 입체 도트 화면(WebGL2): 도트 재질을 입힌 방에 등불을 켜고, 인물 층에 빛과 그림자를 얹고, 초점과 빛 번짐을 준다.
 // 방은 물체 몇 개라 화소마다 광선을 계산한다. 움직이지 않는 방은 한 번만 굽고, 매 장면에는 인물과 빛만 더한다.
-import { ART } from './art.js?v=19';
-import { canvasOf } from './gfx.js?v=19';
-import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=19';
+import { ART } from './art.js?v=20';
+import { canvasOf } from './gfx.js?v=20';
+import { floorTex, wallTex, WALL_W, WALL_H } from './rooms.js?v=20';
 
 const WALL_END = '.4833'; // 그려 온 방에서 벽이 끝나는 높이
 const VS = `#version 300 es
@@ -58,6 +58,8 @@ const MIX = HEAD + `
 uniform sampler2D uT, uA, uB; uniform float uTime, uInk, uExp, uHaze, uSpot; uniform vec2 uShift, uLamp[2]; uniform vec3 uTint, uKey, uFill, uBallC; uniform vec3 uBall; uniform vec4 uFig[10]; uniform int uN;
 vec4 A(vec2 p){ if (p.x < 0. || p.y < 0. || p.x >= uRes.x || p.y >= uRes.y) return vec4(0.); return texelFetch(uA, ivec2(p * 2.), 0); }
 vec4 As(vec2 p, float l){ return textureLod(uA, p / uRes, l); }
+const float BY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); uniform float uStep;
+float st(float x, float n){ if (uStep < .5) return x; ivec2 i = ivec2(v * uRes * 2.) & 3; return floor(x * n + .5 + ((BY[i.y * 4 + i.x] + .5) / 16. - .5) * .3) / n; } // 빛과 그림자를 몇 단으로 끊는다
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float mote(vec2 p, float s, float t){ p.y += t * (2. + s * .2); p.x += sin(t * .3 + p.y * .02) * 5.; vec2 g = floor(p / s), f = fract(p / s), c = .2 + .6 * vec2(h(g), h(g + 7.)); float d = length(f - c) * s; return smoothstep(.75, .15, d) * step(.62, h(g + 3.)) * (.5 + .5 * sin(t * .9 + h(g) * 20.)); }
 void main(){
@@ -67,7 +69,7 @@ void main(){
     if (f.w < .5) { if (fl < .5) continue; float w = f.z; dark = max(dark, .72 * smoothstep(1., .25, length(q / vec2(w, w * .24)))); if (w > 15. || q.y < 0.) continue; 
       float hh = q.y / .55; dark = max(dark, As(vec2(p.x - q.y * .16, f.y - hh), 1.2 + q.y * .06).a * .62 * smoothstep(44., 2., q.y)); vec4 m = As(vec2(p.x, f.y - q.y - 1.), .8 + q.y * .05); rf += m.rgb * m.rgb * .30 * smoothstep(46., 0., q.y); }
     else if (tb > .5) { float ln = f.z; vec4 m = As(vec2(p.x, 2. * ln - p.y), 1.6); rf += m.rgb * m.rgb * .26 * smoothstep(40., 0., p.y - ln); } }
-  c = c * (1. - dark) + rf;
+  dark = st(dark, 4.); if (uStep > .5) rf *= .4; c = c * (1. - dark) + rf;
   vec2 bd = (p - uBall.xy) / vec2(1., .75); c += uBallC * uBall.z * exp(-dot(bd, bd) / 260.) * (.10 + c * 1.6);
   vec4 a = A(p); float lk = 0.; for (int i = 0; i < 2; i++) { vec2 e = (p - uLamp[i]) / vec2(78., 128.); lk += exp(-dot(e, e)); }
   vec2 bl = p - uBall.xy; if (a.a > .01 && uBall.z > 0. && dot(bl, bl) < 20.) { vec3 s = a.rgb / a.a; c = mix(c, s * s * 1.55, a.a); }
@@ -75,8 +77,8 @@ void main(){
     vec3 lit = s * (uFill + uKey * (.42 + .62 * min(lk, 1.3))); lit += (s * .9 + .05) * uKey * clamp(max(up, up2 * .55), 0., 1.) * (.45 + lk * .8); lit += (s * .5 + .04) * vec3(.35, .55, 1.) * max(le, le2 * .5) * .8; lit *= 1. - .28 * max(dn, ri * .5);
     c = mix(c, lit, a.a); }
   float sh = 0.; for (int i = 0; i < 2; i++) { vec2 e = p - uLamp[i] + vec2(0., 128.); float y = max(e.y, 0.), w = 12. + y * .42; sh += smoothstep(1., 0., abs(e.x + sin(uTime * .2) * 1.5) / w) * exp(-y / 130.) * step(0., e.y); }
-  c += uKey * sh * uHaze; float mt = mote(p, 26., uTime) + mote(p + 90., 41., uTime * .7); c += uKey * mt * (.05 + sh * .55) * (uHaze > 0. ? 1. : 0.);
-  if (uSpot > 0.) { vec2 e = (p - uLamp[0] - vec2(0., 0.)) / 74.; c *= mix(1., .10 + 1.1 * exp(-dot(e, e) * 1.1), uSpot); }
+  sh = st(min(sh, 1.2) * 1.2, 3.); c += uKey * sh * uHaze; float mt = mote(p, 26., uTime) + mote(p + 90., 41., uTime * .7); c += uKey * mt * (.05 + sh * .55) * (uHaze > 0. ? 1. : 0.);
+  if (uSpot > 0.) { vec2 e = (p - uLamp[0] - vec2(0., 0.)) / 74.; c *= mix(1., .10 + 1.1 * st(exp(-dot(e, e) * 1.1), 4.), uSpot); }
   o = vec4(sqrt(clamp(c * uTint * uExp * .5, 0., 1.)), 1. - a.a); }`;
 const DOWN = HEAD + `uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; void main(){ vec2 u = vec2(v.x, 1. - v.y); vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 t = texture(uT, u + (vec2(i & 1, i >> 1) - .5) * uPx * 2.).rgb; c += t * t * 2.; } c *= .25; float l = max(c.r, max(c.g, c.b)); o = vec4(sqrt(c * mix(1., smoothstep(uCut, uCut + .7, l), step(.001, uCut)) * .5), 1.); }`;
 const BLUR = HEAD + `uniform sampler2D uT; uniform vec2 uDir; void main(){ vec2 u = vec2(v.x, 1. - v.y); vec3 c = vec3(0.); float w = 0.; for (int i = -6; i <= 6; i++) { float g = exp(-float(i * i) / 14.); vec3 t = texture(uT, u + uDir * float(i)).rgb; c += t * t * g; w += g; } o = vec4(sqrt(c / w), 1.); }`;
@@ -84,7 +86,7 @@ const LAST = HEAD + `uniform sampler2D uT, uG, uS; uniform float uDim, uInk, uVi
 const float BAY[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); float bayer(vec2 p){ ivec2 i = ivec2(p) & 3; return (BAY[i.y * 4 + i.x] + .5) / 16. - .5; }
 void main(){ vec2 w = (v - .5) * uRes / uCam.x + uCam.yz; float k = w.y - uO.y + 80.; w.x += uCam.w / (k > 0. ? clamp(310. / k, .7, uDw) : uDw); vec2 cell = floor(w * 2.), vv = v; if (uGrid > 0.) { vec2 f = fract(w * 2.); float g = uGrid * uCam.x; f = clamp(f * g, 0., .5) + clamp((f - 1.) * g + .5, 0., .5); w = (cell + f) * .5; }
   vec2 u = vec2(w.x / uRes.x, 1. - w.y / uRes.y); vec4 full = texture(uT, u); vec3 c = full.rgb; if (uGrid > 0.) { w = (cell + .5) * .5; u = vec2(w.x / uRes.x, 1. - w.y / uRes.y); vv = floor(v * uRes * 2.) / uRes / 2.; } if (uInk > .5) { o = vec4(c, 1.); return; } c = c * c * 2.; vec3 g = texture(uG, u).rgb, s = texture(uS, u).rgb; g = g * g * 2.; s = s * s * 2.; if (uGrid > 0.) { s = c; float gl = dot(s, vec3(.3, .59, .11)); s = mix(s, vec3(gl) * vec3(1.05, .9, .95), .35 * uDim); }
-  c = mix(c, s, uDim); c = c * mix(1., .34, uDim) + g * .55 * (1. - uDim * .6); vec2 e = (vv - vec2(.5, .47)) * vec2(1.05, .92); c *= 1. - uVig * smoothstep(.12, .62, dot(e, e) * 1.7);
+  c = mix(c, s, uDim); c = c * mix(1., .34, uDim) + g * .55 * (1. - uDim * .6); vec2 e = (vv - vec2(.5, .47)) * vec2(1.05, .92); float vg = smoothstep(.12, .62, dot(e, e) * 1.7); if (uGrid > 0.) vg = floor(vg * 4. + .5 + bayer(cell) * .35) / 4.; c *= 1. - uVig * vg;
   c = c * (1. + c * .18) / (1. + c * .62); c = pow(max(c, 0.), vec3(1. / 2.1)); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.08); c = mix(c, c * c * (3. - 2. * c), .42); c += mix(vec3(-.004, .008, .032), vec3(.022, .006, -.022), smoothstep(.1, .8, l)); 
   if (uGrid > 0.) { float n = uTop1; vec3 qz = floor(c * n + .5 + bayer(cell) * .85) / n; o = vec4(mix(qz, c, (1. - full.a) * (1. - uDim)), 1.); return; }
   o = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5) - .5) / 160., 1.); }`;
@@ -100,6 +102,8 @@ const ROOMS = {
   room: { dw: 1.752, table: 0, top: [0, 0, 0], L: [[-70, 185, 1.32], [62, 185, 1.32], [0, 230, 1.0]], C: [W1, W2, [.9, .75, .55]], amb: [.15, .17, .25], gloss: .28, key: [1.12, .90, .64], fill: [.22, .26, .37], haze: .055 },
 };
 const VEIL = { off: { tint: [.62, .74, 1.05], exp: .85, spot: 1, haze: 1.4 }, half: { tint: [.86, .92, 1.05], exp: .72 }, title: { tint: [.95, .96, 1.05], exp: .62 }, night: { tint: [.44, .60, 1.28], exp: .74 }, dusk: { tint: [1.25, .84, .62], exp: .95 } };
+/** 꾸미기에서 고른 조명. 탁구장(room)에만 쓴다 */
+const GLOW = { white: { tint: [.88, 1.02, 1.22], exp: 1.06 }, dusk: { tint: [1.22, .84, .74] }, moon: { tint: [.62, .80, 1.42], exp: 1.02 }, neon: { tint: [1.14, .74, 1.44], exp: 1.02 } };
 
 export class HD {
   constructor(cv) {
@@ -139,12 +143,12 @@ export class HD {
   /** 장면 시작: 지난 장면의 설정을 비운다 */
   begin() { Object.assign(this, { kind: null, look: 0, dim: 0, cam: { z: 1, x: this.W / 2, y: this.H / 2, t: 0 }, ink: false, mood: null, shift: [0, 0], ball: null }); this.figs.length = 0; }
   draw(t) {
-    if (!this.kind) return; const gl = this.gl, R = ROOMS[this.kind], V = VEIL[this.mood] ?? {}, room = this.room(this.kind, this.look), n = Math.min(10, this.figs.length), f = this.figs.slice(0, 10); while (f.length < 10) f.push([0, 0, 0, 0]);
+    if (!this.kind) return; const gl = this.gl, R = ROOMS[this.kind], V = VEIL[this.mood] ?? {}, G = this.kind === 'room' && GLOW[this.glow] || {}, tint = (V.tint ?? [1, 1, 1]).map((v, i) => v * (this.mood === 'night' ? 1 : G.tint?.[i] ?? 1)), room = this.room(this.kind, this.look), n = Math.min(10, this.figs.length), f = this.figs.slice(0, 10); while (f.length < 10) f.push([0, 0, 0, 0]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.at); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.layer); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
     const lamps = this.kind === 'room' ? [[this.ox - 44, this.oy + 150], [this.ox + 40, this.oy + 150]] : [[this.ox - 38, this.oy + 170], [this.ox + 38, this.oy + 170]];
-    this.pass('mix', this.full, { uT: room.t, uA: this.at }, { uTime: t % 1000, uInk: this.ink ? 1 : 0, uExp: V.exp ?? 1, uTint: V.tint ?? [1, 1, 1], uSpot: V.spot ?? 0, uHaze: R.haze * (V.haze ?? 1), uShift: this.shift, uLamp: lamps, uKey: R.key, uFill: R.fill, uBall: this.ball ? [this.ball.x, this.ball.y, 1] : [0, 0, 0], uBallC: this.ball?.c ?? [0, 0, 0], uFig: f, n });
+    this.pass('mix', this.full, { uT: room.t, uA: this.at }, { uStep: ART.on ? 1 : 0, uTime: t % 1000, uInk: this.ink ? 1 : 0, uExp: (V.exp ?? 1) * (G.exp ?? 1), uTint: tint, uSpot: V.spot ?? 0, uHaze: R.haze * (V.haze ?? 1), uShift: this.shift, uLamp: lamps, uKey: R.key, uFill: R.fill, uBall: this.ball ? [this.ball.x, this.ball.y, 1] : [0, 0, 0], uBallC: this.ball?.c ?? [0, 0, 0], uFig: f, n });
     this.pass('down', this.a4, { uT: this.full.t }, { uPx: [1 / this.full.w, 1 / this.full.h], uCut: this.dim ? 0 : .62 }); const bl = (a, b, k) => { this.pass('blur', b, { uT: a.t }, { uDir: [k / a.w, 0] }); this.pass('blur', a, { uT: b.t }, { uDir: [0, k / a.h] }); };
     bl(this.a4, this.b4, 1); this.pass('down', this.a8, { uT: this.a4.t }, { uPx: [1 / this.a4.w, 1 / this.a4.h], uCut: 0 }); bl(this.a8, this.b8, 1.4);
-    this.pass('last', null, { uT: this.full.t, uG: this.a8.t, uS: this.a4.t }, { uTop1: this.kind === 'room' ? 34 : 24, uGrid: ART.on ? this.k / 2 : 0, uDim: this.dim, uInk: this.ink ? 1 : 0, uVig: .75, uDw: R.dw, uCam: [this.cam.z, this.cam.x, this.cam.y, this.cam.t] });
+    this.pass('last', null, { uT: this.full.t, uG: this.a8.t, uS: this.a4.t }, { uTop1: this.kind === 'room' ? 24 : 18, uGrid: ART.on ? this.k / 2 : 0, uDim: this.dim, uInk: this.ink ? 1 : 0, uVig: .75, uDw: R.dw, uCam: [this.cam.z, this.cam.x, this.cam.y, this.cam.t] });
   }
 }

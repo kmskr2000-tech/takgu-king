@@ -1,12 +1,12 @@
 // 그려 온 도트(proto/img). tools/make_sprites.py 가 원본 시트에서 뽑는다. 입체 도트 화면(?hd)에서만 쓴다.
 // 한 점 = 인물 층의 한 점(화면 도트의 절반). 못 불러오면 null 이고, 코드로 그린 인물이 대신 나온다.
-import { PAL, OUTFIT } from './sprites.js?v=19';
+import { PAL, OUTFIT } from './sprites.js?v=20';
 const CELL = 176, FOOT = 148; // 인물 한 칸과 발 기준선
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const PROPS = { coffee: [0, 54, 89], chair: [56, 50, 73], lamp: [108, 32, 89], stove: [142, 46, 84], plant: [190, 49, 72], basket: [241, 46, 52], bag: [289, 58, 69], desk: [349, 72, 60], bench: [423, 126, 41], board: [551, 92, 60], score: [645, 68, 48], photo: [715, 69, 59] };
-// 동작 → 시트의 칸. 0 서기 1 준비 2 달리기 3 휘두르기 4 낮은 커트 5 휘청 6 주먹 7 무릎(민구는 숙이기)
-const POSE = { idle: [0, 0], ready: [1, 1], step: [2, 1, 2, 1], wall: [1, 3, 3], drive: [4, 3, 3, 3], cut: [1, 4, 4, 4], whiff: [5, 5, 5], again: [7, 7, 7, 0], fist: [6, 6, 6], shake: [5, 5, 5], flail: [5, 5, 5, 5], kneel: [1, 7, 7] };
-const DIP = { idle: [0, 1], ready: [0, 1], step: [0, 1, 0, 1], fist: [1, 0, 1] }; // 숨 쉬듯 윗몸이 한 점 내려가는 프레임
+// 동작 → 시트의 칸. 0 서기 1 준비 2 달리기 3 휘두르기 4 낮은 커트 5 휘청 6 주먹 7 무릎(민구는 숙이기). 8번부터는 tools/make_swings.py 가 만든 치는 동작
+const POSE = { idle: [0, 0], ready: [8, 8], back: [9], step: [8, 15, 8, 15], wall: [10, 11, 11], drive: [10, 11, 14, 14], cut: [10, 13, 13, 13], whiff: [10, 13, 5], again: [7, 7, 7, 0], fist: [6, 6, 6], shake: [5, 5, 5], flail: [5, 5, 5, 5], kneel: [1, 7, 7] };
+const DIP = { idle: [0, 1], ready: [0, 1], fist: [1, 0, 1] }; // 숨 쉬듯 윗몸이 한 점 내려가는 프레임
 export const ART = { on: false, img: {} };
 export async function loadArt(v) {
   const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok([n, i]); i.onerror = () => no(new Error(n)); i.src = `img/${n}.png?v=${v}`; });
@@ -46,6 +46,17 @@ export function person(key, anim, f, variant) {
     q.putImageData(im, 0, 0);
   }
   bank.set(id, c); return c;
+}
+const minis = new WeakMap();
+/** 뒤에 선 사람: 같은 도트 격자에서 0.86배로 다시 뽑는다. 점을 넷으로 다듬어 늘린 뒤 고르게 집는다 */
+export function small(src) {
+  let c = minis.get(src); if (c) return c; const N = CELL, K = 0.86, s = new Uint32Array(src.getContext('2d').getImageData(0, 0, N, N).data.buffer), at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : s[y * N + x]);
+  c = canvas(N, N); const q = c.getContext('2d'), im = q.createImageData(N, N), d = new Uint32Array(im.data.buffer);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const X = (x + 0.5 - N / 2) / K + N / 2, Y = (y + 0.5 - FOOT) / K + FOOT, i = Math.floor(X), j = Math.floor(Y), u = at(i, j - 1), v = at(i, j + 1), l = at(i - 1, j), r = at(i + 1, j), L = X - i < 0.5, T = Y - j < 0.5;
+    d[y * N + x] = l !== r && u !== v && (L ? l : r) === (T ? u : v) ? (L ? l : r) : at(i, j);
+  }
+  q.putImageData(im, 0, 0); minis.set(src, c); return c;
 }
 /** 소품. x, y 는 아래 가운데 */
 export function prop(q, name, x, y, k = 1) { const [sx, w, h] = PROPS[name]; q.drawImage(ART.img.props, sx, 0, w, h, Math.round((x - w * k / 4) * 2) / 2, Math.round((y - h * k / 2) * 2) / 2, w * k / 2, h * k / 2); }
