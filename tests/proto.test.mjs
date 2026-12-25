@@ -1,27 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playBot, series } from '../proto/bot.js';
-import { laneOf, matchOf } from '../proto/sim.js';
+import { createMatch, LANES, matchOf } from '../proto/sim.js';
 import { FW, FH, FOOT, PAL, POSES, figure } from '../proto/sprites.js';
 
-const N = 200, MID = { sigma: 0.065, posErr: 3.5 };
+const N = 200, MID = { sigma: 0.075, slip: 0.15, react: 0.3 };
 test('같은 시드와 입력이면 같은 경기', () => {
   const a = playBot({ rival: 'sunja', seed: 7 }), b = playBot({ rival: 'sunja', seed: 7 });
   assert.deepEqual([a.score, a.t, a.rallyHits], [b.score, b.t, b.rallyHits]);
 });
 test('가만히 있으면 0:7, 1분 안에 끝난다', () => { const m = playBot({ rival: 'sunja', seed: 1, idle: true }); assert.deepEqual(m.score, { me: 0, opp: 7 }); assert.ok(m.t < 60, `${m.t}`); });
 test('정확하면 이기고 서툴면 진다', () => {
-  assert.ok(series(N, { rival: 'sunja', sigma: 0, posErr: 0 }).win >= 0.95);
-  assert.ok(series(N, { rival: 'sunja', sigma: 0.09, posErr: 3, aim: false }).win <= 0.2);
+  assert.ok(series(N, { rival: 'sunja', sigma: 0, slip: 0 }).win >= 0.95);
+  assert.ok(series(N, { rival: 'sunja', sigma: 0.09, aim: false }).win <= 0.2);
 });
 test('중간 실력은 오순자와 반반, 한 판 2~4분', () => { const r = series(N, { rival: 'sunja', ...MID }); assert.ok(r.win >= 0.3 && r.win <= 0.7, `승률 ${r.win}`); assert.ok(r.time >= 100 && r.time <= 240, `${r.time}s`); assert.ok(r.reach, '받을 수 없는 공이 있다'); });
 test('차하늘은 베낀 커트가 열쇠다', () => {
-  const o = { rival: 'haneul', sigma: 0.065, posErr: 4 };
+  const o = { rival: 'haneul', sigma: 0.065, slip: 0.15, react: 0.3 };
   const no = series(N, o), cut = series(N, { ...o, useCut: true, techs: ['cut'] });
   assert.ok(no.win <= 0.25, `커트 없이 ${no.win}`); assert.ok(cut.win >= 0.5, `커트로 ${cut.win}`); assert.ok(no.reach && cut.reach);
 });
 test('조준은 세 칸, 상성은 커트와 드라이브', () => {
-  assert.deepEqual([-18, -7, -6, 0, 6, 7, 18].map(laneOf), [0, 0, 1, 1, 1, 2, 2]);
+  for (const lane of [0, 1, 2]) { // 고른 방향이 곧 떨어질 곳이다. 서 있는 자리와 무관하다
+    const m = createMatch({ rival: 'wall', first: 'opp', to: 99, cap: 99 }); while (m.phase !== 'in') m.step({ held: true });
+    while (m.ball.t < m.ball.T) m.step({ held: true, lane });
+    m.step({ release: 'wall', lane }); assert.equal(m.ball.x1, LANES[lane]);
+  }
+  const late = createMatch({ rival: 'haneul', first: 'opp', seed: 2 }); while (!late.points) late.step({ held: false });
+  assert.equal(late.score.opp, 1, '대지 않으면 달려가지 않는다');
   assert.deepEqual([matchOf('drive', 'cut'), matchOf('cut', 'drive'), matchOf('cut', 'cut'), matchOf('drive', 'drive'), matchOf('wall', 'cut'), matchOf('cut', 'push')], ['strong', 'strong', 'weak', 'weak', 'even', 'even']);
   const o = { rival: 'sunja', ...MID }; assert.ok(series(N, { ...o, useDrive: true, techs: ['drive'] }).time < series(N, o).time, '드라이브를 배워 오면 오순자전이 빨리 끝난다');
 });

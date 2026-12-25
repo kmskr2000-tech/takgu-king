@@ -4,10 +4,7 @@ export const DT = 1 / 120;
 export const HERO_SPEED = 220;
 export const REACH = 18;
 export const STOP_BEFORE = 0.30; // 공이 이보다 멀면 떼도 스윙하지 않는다
-export const LANE = 6; // 공이 몸 가운데에서 이만큼 벗어나면 그쪽 구석으로 간다
 export const LANES = [14, 50, 86];
-/** 공을 민구의 왼쪽·가운데·오른쪽 어디에 두었는가 → 0·1·2. d = 공x − 민구x */
-export const laneOf = (d) => (d < -LANE ? 0 : d > LANE ? 2 : 1);
 
 // 상성: 커트 공에는 드라이브, 드라이브 공에는 커트가 강하다. 같은 기술끼리는 먹히지 않는다. 벽 리턴은 늘 보통.
 export const MATCH = { strong: { win: 1.2, dmg: 1.5 }, even: { win: 1, dmg: 1 }, weak: { win: 0.85, dmg: 0.6 } };
@@ -59,7 +56,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
   const rnd = rngOf(seed);
   const s = {
     rival, R, t: 0, phase: 'ready', timer: 0.6, score: { me: 0, opp: 0 }, points: 0, server: first,
-    heroX: 50, heroV: 0, targetX: 50, held: false,
+    heroX: 50, heroV: 0, held: false, lane: 1,
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
@@ -126,11 +123,11 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
     if (s.chance && gi <= 1) {
       emit('hit', { shot, grade: gi, off, finish: true, x: b.x1 });
-      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: LANES[laneOf(d)], t: 0, T: 0.34, bounced: false };
+      s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: LANES[s.lane], t: 0, T: 0.34, bounced: false };
       s.shots += 1; s.myHits += 1; s.phase = 'finish'; return;
     }
     if (s.chance) { s.chance = false; s.poise = R.poise * 0.4; }
-    const land = LANES[laneOf(d)];
+    const land = LANES[s.lane];
     s.streak = gi === 0 ? s.streak + 1 : 0; s.best = Math.max(s.best, s.streak);
     if (shot === 'cut' && mu !== 'weak') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
     emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu });
@@ -153,14 +150,14 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
     oppShot();
   }
 
-  /** input: { held, target(u, 절대 위치), move(-1..1, 키보드), release: null|'wall'|'drive'|'cut' } */
+  /** input: { held(엄지를 대고 있음 = 달린다), lane(0 왼쪽·1 가운데·2 오른쪽), release: null|'wall'|'drive'|'cut' } */
   s.step = (input = {}) => {
     s.t += DT;
     if (s.phase !== 'point' || !s.over) {
-      if (input.held && input.target != null) s.targetX = clamp(input.target, -8, 108);
-      if (input.move) s.targetX = clamp(s.heroX + input.move * HERO_SPEED * 0.75 * DT, -8, 108);
-      else if (!input.held) s.targetX = s.heroX;
-      const dx = clamp(s.targetX - s.heroX, -HERO_SPEED * DT, HERO_SPEED * DT);
+      // 엄지를 대고 있는 동안 민구가 공으로 달려간다. 내 공이 나가 있는 동안은 천천히 가운데로 돌아온다
+      const to = s.phase === 'in' ? (input.held ? s.ball.x1 : s.heroX) : s.phase === 'out' || s.phase === 'myServe' ? 50 : s.heroX;
+      const v = HERO_SPEED * (s.phase === 'in' ? 1 : 0.45) * DT, dx = clamp(to - s.heroX, -v, v);
+      if (input.lane != null) s.lane = input.lane;
       s.heroX += dx; s.heroV = dx / DT;
     }
     s.held = !!input.held;
@@ -178,7 +175,7 @@ export function createMatch({ rival = 'sunja', seed = 1, techs = [], to = 7, cap
       const auto = s.timer <= -0.8;
       if (input.release || auto) {
         const gi = auto ? 1 : off <= 0.06 ? 0 : off <= 0.2 ? 1 : -1;
-        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', gi, clamp(100 - s.heroX, 8, 92), s.heroX); s.ball.dist = Math.abs(s.ball.x1 - s.oppX); } else { s.toss = 0; emit('retoss'); }
+        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', gi, LANES[s.lane], s.heroX); s.ball.dist = Math.abs(s.ball.x1 - s.oppX); } else { s.toss = 0; emit('retoss'); }
       } else if (s.toss > 1.1) s.toss = 0;
       return;
     }
