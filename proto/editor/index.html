@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0d0f1a"><title>탁구왕 에디터</title>
+<link rel="stylesheet" href="style.css?v=1"></head>
+<body>
+<main id="stage"><div id="fit"></div><p id="msg" role="status">게임을 불러오는 중</p></main>
+<nav id="bar" aria-label="게임 조작">
+  <button id="play" aria-label="멈춤">멈춤</button><button id="step" title="멈춘 뒤 한 장면">한 장면</button>
+  <button id="rate">빠르기 1배</button><button id="auto">자동 경기</button><button id="open" class="main">닫기</button>
+</nav>
+<section id="sheet"><div id="tabs" role="tablist"></div><div id="body"></div></section>
+<div id="toast" role="status"></div>
+<script type="module" src="editor.js?v=1"></script>
+</body></html>
