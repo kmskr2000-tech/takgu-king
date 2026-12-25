@@ -1,5 +1,5 @@
 // 한 수: 밤에 한 명을 이길 때마다 셋 중 하나를 노트에 적는다. 그 밤에만 쓰고, 얻는 것과 잃는 것이 함께 있다.
-import { NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=11';
+import { NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=12';
 
 const h = (name, from, plus, minus, pop) => ({ name, from, plus, minus, pop });
 export const HANDS = {
@@ -12,7 +12,7 @@ export const HANDS = {
   jab: h('몸쪽 찌르기', 'docheol', '몸쪽 정타 2.2배', '흔들림이 사라진다', '찔렀다!'),
   beat: h('엇박', 'docheol', '타구 바꾸면 +20%', '같은 타구는 -40%', '엇박!'),
   serve: h('박자 서브', 'docheol', '딱 맞은 서브 3배', '어긋난 서브는 위기', '서브!'),
-  shake: h('흔들기', 'yuna', '쉽게, 크게 흔든다', '안 흔들면 3/4', null),
+  shake: h('흔들기', 'yuna', '덜 뛰어도 흔들린다', '못 흔들면 피해 3/4', null),
   feint: h('쌓고 반대로', 'yuna', '둘 쌓고 반대 2.2배', '같은 쪽 셋은 읽힌다', '속였다!'),
   finish: h('이른 끝', 'yuna', '찬스가 일찍 온다', '찬스는 정타만 끝낸다', '지금!'),
 };

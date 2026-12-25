@@ -1,6 +1,6 @@
 // 새마을 탁구장: 원근 투영과 배경(한 번만 굽는다)
-import { canvasOf, rect, text, shade, col } from './gfx.js?v=11';
-import { rngOf } from './sim.js?v=11';
+import { canvasOf, rect, text, shade, col } from './gfx.js?v=12';
+import { rngOf } from './sim.js?v=12';
 
 export const K = 0.535, HORIZON = -80, SPAN = 310, NEAR = 66;
 /** 탁자 좌표(x 0..100, y 0 앞 .. 1 뒤, z 위로 px) → 화면. ox, oy 는 장면 원점 */
