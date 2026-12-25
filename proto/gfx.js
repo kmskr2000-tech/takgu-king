@@ -1,6 +1,6 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { FONT } from './font.js?v=12';
-import { PAL, POSES, FW, FH, FOOT, figure } from './sprites.js?v=12';
+import { FONT } from './font.js?v=13';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=13';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;
@@ -27,9 +27,17 @@ export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = nu
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) run(a * Math.min(k, 2), b * Math.min(k, 2), line);
   run(0, 0, color);
 }
-export const rect = (q, x, y, w, h, c) => { q.fillStyle = col(c); q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+export const rect = (q, x, y, w, h, c) => { q.fillStyle = c === 'k' && q === HDS.layer ? '#1b1220' : col(c); q.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+/** 입체 화면 상태. on 이면 인물을 2배 도트로 굽고, 인물 층(layer)에 그린 자리를 shade 로 알린다 */
+export const HDS = { on: false, layer: null, cast: null };
+const TONE = { k: '#0b0c16', n: '#141828', N: '#1c2338', g: '#3a4562', G: '#5d6a88', r: '#a5302f', c: '#f0e6cf', b: '#3a2622' };
 /** 각진 판: 어두운 테두리, 위는 밝은 선, 아래는 두께 */
 export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k', depth = 2 } = {}) {
+  if (HDS.on) { // 얇은 금빛 테와 은은한 색 변화
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const f = TONE[fill] ?? col(fill), dark = 'knNgGbB'.includes(fill), F = (a, b, c, d, s, al = 1) => { q.globalAlpha = al; q.fillStyle = s; q.fillRect(a, b, c, d); };
+    F(x + 1, y + 1.5, w - 1, h, '#05060c', 0.38); const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, mix(f, '#ffffff', dark ? 0.09 : 0.16)); g.addColorStop(0.5, f); g.addColorStop(1, mix(f, '#0b0818', dark ? 0.35 : fill === 'c' ? 0.1 : 0.32)); F(x + 0.5, y, w - 1, h, g, fill === 'n' || fill === 'N' ? 0.9 : 1); F(x, y + 0.5, w, h - 1, g, fill === 'n' || fill === 'N' ? 0.9 : 1);
+    const l = fill === 'r' ? '#f0b872' : fill === 'c' ? '#c99a4e' : fill === 'g' ? '#66718f' : '#8a7a5c', a = fill === 'g' ? 0.5 : 0.85; F(x + 1, y, w - 2, 0.5, l, a); F(x + 1, y + h - 0.5, w - 2, 0.5, l, a * 0.6); F(x, y + 1, 0.5, h - 2, l, a * 0.75); F(x + w - 0.5, y + 1, 0.5, h - 2, l, a * 0.75); for (const [X, Y] of [[x + 0.5, y + 0.5], [x + w - 1, y + 0.5], [x + 0.5, y + h - 1], [x + w - 1, y + h - 1]]) F(X, Y, 0.5, 0.5, l, a); F(x + 1.5, y + 1.5, w - 3, 0.5, '#ffffff', 0.13); q.globalAlpha = 1; return;
+  }
   rect(q, x + 1, y, w - 2, h, edge); rect(q, x, y + 1, w, h - 2, edge);
   rect(q, x + 1, y + 1, w - 2, h - 2, lo); rect(q, x + 1, y + 1, w - 2, h - 2 - depth, fill); rect(q, x + 1, y + 1, w - 2, 1, hi);
 }
@@ -37,16 +45,17 @@ export function panel(q, x, y, w, h, { fill = 'N', hi = 'g', lo = 'n', edge = 'k
 const bank = new Map();
 /** who/자세/프레임 → 캔버스. variant: null | 'ink'(실루엣) | 'white' */
 export function sprite(who, anim, f, face = null, variant = null) {
-  const key = `${who}|${anim}|${f}|${face}|${variant}`; let c = bank.get(key);
+  const u = HDS.on ? 2 : 1, key = `${u}${who}|${anim}|${f}|${face}|${variant}`; let c = bank.get(key);
   if (c) return c;
-  const g = figure(who, POSES[anim][f], face); c = canvasOf(FW, FH); const q = c.getContext('2d');
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const p = g.get(x, y); if (p === '.') continue; q.fillStyle = variant === 'ink' ? PAL.k : variant === 'white' ? PAL.c : PAL[p]; q.fillRect(x, y, 1, 1); }
+  const g = figure(who, POSES[anim][f], face, u); c = canvasOf(FW * u, FH * u); const q = c.getContext('2d');
+  for (let y = 0; y < FH * u; y++) for (let x = 0; x < FW * u; x++) { const p = g.get(x, y); if (p === '.') continue; q.fillStyle = variant === 'ink' ? PAL.k : variant === 'white' ? PAL.c : PAL[p] ?? p; q.fillRect(x, y, 1, 1); }
   bank.set(key, c); return c;
 }
-export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null } = {}) {
+export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null, float = false } = {}) {
   const c = sprite(who, anim, Math.min(f, POSES[anim].length - 1), face, variant); x = Math.round(x); y = Math.round(y);
-  if (!flip) { q.drawImage(c, x - FW / 2, y - FOOT); return; }
-  q.save(); q.translate(x + FW / 2, y - FOOT); q.scale(-1, 1); q.drawImage(c, 0, 0); q.restore();
+  if (HDS.on && q === HDS.layer && !float) HDS.cast(x, y);
+  if (!flip) { q.drawImage(c, x - FW / 2, y - FOOT, FW, FH); return; }
+  q.save(); q.translate(x + FW / 2, y - FOOT); q.scale(-1, 1); q.drawImage(c, 0, 0, FW, FH); q.restore();
 }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** 점묘 어둠: amount(x,y) 0..1 만큼 색을 한 단계씩 어둡게 */
