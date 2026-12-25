@@ -1,9 +1,10 @@
 // 소리는 전부 그 자리에서 만든다
-let ac = null, out = null, noise = null;
+let ac = null, out = null, noise = null, on = true;
+export function setSound(v) { on = v; if (out) out.gain.value = on ? 0.5 : 0; }
 export function unlock() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  ac = new C(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
+  ac = new C(); out = ac.createGain(); out.gain.value = on ? 0.5 : 0; out.connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 function tone(f, f2, len, vol, type = 'square', at = 0) {
@@ -27,5 +28,6 @@ export const sfx = {
   finish() { tone(180, 40, 0.5, 0.8, 'triangle'); hiss(0.3, 0.8, 1400); tone(1400, 300, 0.25, 0.2); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 0.13, 'square', i * 0.09)); },
   lose() { tone(330, 311, 0.25, 0.12); tone(247, 220, 0.5, 0.12, 'square', 0.22); },
+  lamp() { hiss(0.03, 0.5, 1200); tone(120, 80, 0.04, 0.4, 'triangle'); },
   ui() { tone(700, 900, 0.05, 0.12); },
 };
