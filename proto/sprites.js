@@ -1,5 +1,7 @@
 // 도트 인물: 관절 자세 → 굵은 팔다리를 도트로 찍고(빛은 왼쪽 위) 부위마다 어두운 테두리를 둘러 한 장의 스프라이트로 굽는다.
 // 그림 파일은 쓰지 않는다. 프레임마다 색과 비율이 같다.
+import { drawBody, makeBody } from './body.js?v=14';
+
 export const PAL = {
   '.': null,
   k: '#0d0f1a', n: '#1b1f33', N: '#2b3350', g: '#3f4a6b', G: '#6b7896', l: '#a7b3c9', w: '#e8ecf2', c: '#fff6d6',
@@ -11,7 +13,7 @@ export const PAL = {
 // 재질 = [어두움, 중간, 밝음]
 const MAT = {
   skin: ['S', 's', 'h'], hood: ['g', 'G', 'l'], pants: ['n', 'N', 'g'], shoe: ['G', 'w', 'c'], red: ['R', 'r', 'O'], rubber: ['R', 'r', 'r'],
-  gold: ['o', 'y', 'c'], green: ['T', 'm', 'M'], orange: ['R', 'O', 'y'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'],
+  gold: ['o', 'y', 'c'], green: ['T', 'm', 'M'], orange: ['R', 'O', 'y'], pink: ['p', 'q', 'h'], purple: ['P', 'p', 'a'], blue: ['U', 'u', 'v'], white: ['l', 'w', 'c'], brown: ['b', 'B', 'o'], black: ['k', 'n', 'N'], sock: ['l', 'w', 'w'], wood: ['B', 'o', 's'],
 };
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mixes = new Map();
@@ -19,7 +21,7 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mixes 
 export function mix(a, b, k) { const key = a + b + k; let c = mixes.get(key); if (!c) { const A = rgb(PAL[a] ?? a), B = rgb(PAL[b] ?? b); c = '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); mixes.set(key, c); } return c; }
 const lum = (h) => { const [r, g, b] = rgb(PAL[h] ?? h); return r * 0.3 + g * 0.6 + b * 0.1; };
 /** 촘촘한 도트(2배)용 다섯 단 명암: 어두운 쪽은 차갑게, 밝은 쪽은 따뜻하게 */
-const RAMP = new Map(); const ramp = (M) => { const k = M.join(''); if (!RAMP.has(k)) RAMP.set(k, [mix(M[0], '#1a1238', 0.34), mix(M[0], M[1], 0.18), mix(M[1], M[0], 0.18), mix(M[1], M[2], 0.42), mix(M[2], '#ffe8c4', 0.22)]); return RAMP.get(k); };
+const RAMP = new Map(); const ramp = (M) => { const k = M.join(''); if (!RAMP.has(k)) { if (M[0] === 'R' && M[1] === 'r') M = [M[0], M[1], '#ff7d5c']; RAMP.set(k, [mix(M[0], '#1a1238', 0.34), mix(M[0], M[1], 0.18), mix(M[1], M[0], 0.18), mix(M[1], M[2], 0.42), mix(M[2], '#ffe8c4', 0.22)]); } return RAMP.get(k); };
 
 export class Grid {
   constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill('.'); }
@@ -27,6 +29,7 @@ export class Grid {
   set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; }
   /** 2배 도트의 테두리: 검은 선 대신 닿은 색을 어둡게 쓴다 */
   dark(x, y, k) { let best = null, l = 999; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = this.get(x + a, y + b); if (c !== '.' && lum(c) < l) { l = lum(c); best = c; } } return best ? mix(best, '#120e22', k) : '#120e22'; }
+  put(x, y, c) { this.d[y * this.w + x] = c; }
   // 다른 그림을 얹되, 이미 그려진 부위와 맞닿는 가장자리에 어두운 선을 남긴다
   over(src, line = 'k') {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
@@ -63,10 +66,10 @@ function twice(rows) {
   const at = (x, y) => rows[y]?.[x] ?? '.', out = [];
   rows.forEach((r, y) => { let a = '', b = ''; [...r].forEach((e, x) => { const B = at(x, y - 1), D = at(x - 1, y), F = at(x + 1, y), H = at(x, y + 1), ok = B !== H && D !== F; a += (ok && D === B ? D : e) + (ok && B === F ? F : e); b += (ok && D === H ? D : e) + (ok && H === F ? F : e); }); out.push(a, b); }); return out;
 }
-function stamp(g, rows, x, y, line = 'k', flip = false) {
+function stamp(g, rows, x, y, line = 'k', flip = false, big = true) {
   const L = new Grid(g.w, g.h);
   if (g.u) { // 둥근 머리에 맞춰 왼쪽 위는 밝게, 오른쪽 아래는 어둡게
-    const T = twice(rows), w = T[0].length, h = T.length; T.forEach((r, j) => [...r].forEach((c, i) => { if (c === '.') return; const li = -((i - w * 0.45) / w) * 0.9 - ((j - h * 0.42) / h) * 1.1, flat = 'kuUrR'.includes(c); L.set(x + i, y + j, flat ? PAL[c] : li > 0.42 ? mix(c, '#ffe8c4', 0.2) : li > 0.12 ? mix(c, '#ffe8c4', 0.07) : li < -0.42 ? mix(c, '#22143c', 0.34) : li < -0.12 ? mix(c, '#22143c', 0.15) : PAL[c]); })); g.over(L, line); return;
+    const T = big ? twice(rows) : rows, w = T[0].length, h = T.length; T.forEach((r, j) => [...r].forEach((c, i) => { if (c === '.') return; const li = -((i - w * 0.45) / w) * 0.9 - ((j - h * 0.42) / h) * 1.1, flat = 'kuUrR'.includes(c); L.set(x + i, y + j, flat ? PAL[c] : li > 0.42 ? mix(c, '#ffe8c4', 0.2) : li > 0.12 ? mix(c, '#ffe8c4', 0.07) : li < -0.42 ? mix(c, '#22143c', 0.34) : li < -0.12 ? mix(c, '#22143c', 0.15) : PAL[c]); })); g.over(L, line); return;
   }
   rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') L.set(x + (flip ? r.length - 1 - i : i), y + j, c); }));
   g.over(L, line);
@@ -281,6 +284,7 @@ export function figure(key, pose, face = null, u = 1) {
   const g = new Grid(FW * u, FH * u); g.u = u > 1; // 2배일 때 옷의 무늬는 2×2 로 찍는다
   const dot = g.set.bind(g); if (g.u) g.set = (x, y, k) => { x = Math.round(x); y = Math.round(y); for (let i = 0; i < 4; i++) { const X = x + (i & 1), Y = y + (i >> 1), o = g.get(X, Y); if (o !== '.') dot(X, Y, i === 3 ? mix(k, '#22143c', 0.22) : k); } };
   const D = (n) => n * u;
+  if (g.u) return figureHD(g, key, pose, face, u, K);
   const c = pose.chest, h = pose.hip, tilt = (c[0] - h[0]) * 0.25;
   const shR = [c[0] + pose.rs * W, c[1] - 1 + tilt], shL = [c[0] - pose.rs * W, c[1] - 1 - tilt];
   const leg = (kn, ft, side) => {
@@ -322,4 +326,24 @@ export function figure(key, pose, face = null, u = 1) {
   if (pose.ballHand) { const [bx, by] = at([pose.lh[0], pose.lh[1] - 4], 1); limb(g, [[bx, by, 1.8], [bx, by + 0.1, 1.8]], 'red'); g.set(bx, by, 'O'); }
   g.outline('k');
   return g;
+}
+
+/** 머리 글자판: 머리띠와 머리색, 표정을 입힌다 */
+function headRows(who, band, hair, face) {
+  const gold = { r: 'y', R: 'o', O: 'c' }, rows = HEADS[who].map((r) => [...r].map((ch) => (band && gold[ch]) || (hair && HAIR[hair][HAIR_OF[who].indexOf(ch)]) || ch));
+  for (const [x, y, t] of FACES[who]?.[face] ?? []) [...t].forEach((ch, i) => { rows[y][x + i] = ch; }); return rows.map((r) => r.join(''));
+}
+/** 2배 도트 인물. 몸은 body.js, 머리는 위의 글자판 */
+const TALL = 1.05;
+function figureHD(g, key, pose, face, u, K) {
+  const [who, , band, rubber, hair, kid] = key.split(':'), hu = kid ? 1 : u, z = K.scale * u * (kid ? 0.54 : 1), // 관원 아이: 몸은 절반, 머리는 1배 도트
+     cx = FW * u / 2, FT = FOOT * u, at = ([x, y], r) => [cx + x * z, FT + y * z * TALL, r * z];
+  const B = makeBody({ g, z, at, MAT, ramp, mix, PAL }), [X, Y] = pose.head, tailMat = hair === 'grey' ? 'hood' : hair || 'black';
+  if (K.tail) B.band([[X + 4, Y - 5, 2.2], [X + 9.5, Y - 5.6, 3.1], [X + 13, Y - 1, 3.2], [X + 13.4, Y + 5, 2.2], [X + 11.6, Y + 9.4, 0.5]], tailMat, { round: true, paint: (a, s) => (Math.abs(((s * 0.9 + 20) % 1) - 0.5) < 0.16 ? 0.4 : a < 2.2 && a > 1 ? 'blue' : 0) });
+  drawBody(B, who, K, pose, rubber);
+  const H = headRows(who, band, hair, face); if (who === 'minku') H.splice(11, 4, 'sSnnNNnnNNNnnNnSS', '.SnNnnNnnNnnNnnS.', '...nnNnnnNnnn....', '....n.nnn.nn.....'); // 목덜미가 턱처럼 보이지 않게 머리카락으로 덮는다
+  const hx = Math.round(cx + X * z - H[0].length * hu / 2), hy = Math.round(FT + Y * z * TALL - 8 * hu); stamp(g, H, hx, hy, 'k', false, !kid);
+  if (who === 'minku') { const s = X > 2 ? -1 : 1, x = (hx + (s > 0 ? 16 : 0) * u - cx) / z, y = (hy + 8.5 * u - FT) / z / TALL, w = Math.sin((pose.rh[0] + pose.chest[0]) * 0.7) * 0.8; for (const [dx, dy] of [[3.6, 1.2 + w], [2.6, 3.8 + w]]) B.band([[x, y, 0.8], [x + s * dx * 0.55, y + dy * 0.35, 0.95], [x + s * dx, y + dy, 0.75]], band ? 'gold' : 'red', { li: dy > 3 ? -0.3 : 0.1 }); }
+  if (pose.ballHand) { const [bx, by] = [pose.lh[0], pose.lh[1] - 3.6]; B.band([[bx, by, 1.8], [bx, by + 0.1, 1.8]], 'orange', { round: true }); }
+  g.outline('k'); return g;
 }
