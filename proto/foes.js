@@ -1,5 +1,5 @@
 // 상대 명단: 치는 방식(TYPES) × 버릇(HABITS) × 부의 체급(DIVS). 한 사람이 createMatch 의 rival 과 tune 한 덩어리가 된다. docs/career-design.md 6절
-import { RIVALS, SERIOUS } from './sim.js?v=26';
+import { RIVALS, SERIOUS } from './sim.js?v=27';
 
 /** 치는 방식. base 는 규칙과 몸놀림의 바탕, tech 는 잘 받아내면 베끼는 기술, rule 두 줄은 처음 만날 때, tip 은 진 뒤와 수첩에 */
 export const TYPES = {

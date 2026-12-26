@@ -1,6 +1,6 @@
 // 커리어: 부마다 리그 한 시즌, 4위 안이면 대회 세 판, 우승하면 윗부. 화면과 분리된 규칙. docs/career-design.md
-import { rngOf } from './sim.js?v=26';
-import { DIVS, FOES, powerOf } from './foes.js?v=26';
+import { rngOf } from './sim.js?v=27';
+import { DIVS, FOES, powerOf } from './foes.js?v=27';
 
 export const CUT = 4, ROUNDS = ['8강', '4강', '결승'], ME = 'me';
 export const BALLS = (rank, no = 1, div = 0) => Math.min(3, ((div > 2 ? { 1: 2 } : { 1: 3, 2: 2 })[rank] ?? 1) + (no > 2 ? 1 : 0)); // 리그 순위가 대회의 공(목숨) 수다. 세 번째 시즌부터는 하나를 더 준다. 위의 두 부는 1위만 둘이다
@@ -34,17 +34,20 @@ export const yearOf = (C) => 10 + Math.max(1, C?.years ?? C?.no ?? 1);
 export const formOf = (S, id) => { const l = S.rows[id].log.slice(-2); return l.length < 2 ? 0 : l.every(Boolean) ? 1 : l.some(Boolean) ? 0 : -1; };
 const left = (S) => S.ids.filter((id) => !S.played.some((p) => p.id === id));
 /** 게시판의 둘. 첫 시즌 첫 판은 쉬운 두 사람 */
-function offer(C) {
+function offer(C, skip = []) {
   const S = C.season, L = left(S); if (!C.div && C.no === 1 && S.r === 0) { S.offer = [...L].sort((a, b) => FOES[a].power - FOES[b].power).slice(0, 2); return; }
-  const r = rngOf(S.seed + 131 * (S.r + 1)), n = C.div > 2 ? 3 : 2, pool = !C.div && C.no === 1 && S.r < 3 ? L.filter((id) => FOES[id].power < 6) : L, out = []; while (out.length < n && pool.length > out.length) { const id = pool[Math.floor(r() * pool.length)]; if (!out.includes(id)) out.push(id); } S.offer = out;
+  const r = rngOf(S.seed + 131 * (S.r + 1) + (skip.length ? 57 : 0)), n = C.div > 2 ? 3 : 2, pool = !C.div && C.no === 1 && S.r < 3 ? L.filter((id) => FOES[id].power < 6) : L, out = []; if (skip.length) { const rest = pool.filter((id) => !skip.includes(id)); out.push(...rest.map((id) => [r(), id]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1])); } while (out.length < n && pool.length > out.length) { const id = pool[Math.floor(r() * pool.length)]; if (!out.includes(id)) out.push(id); } S.offer = out;
 }
+/** 커피 자판기: 시즌에 한 번, 게시판의 상대를 다시 뽑는다. 남은 사람이 더 없으면 못 한다 */
+export const canRedraw = (C) => C.phase === 'league' && !C.cur && !C.season.redrawn && left(C.season).length > C.season.offer.length;
+export function redraw(C) { if (!canRedraw(C)) return false; C.season.redrawn = true; offer(C, C.season.offer); return true; }
 const key = (a, b) => `${a}>${b}`;
 /** 순위: 이긴 수, 둘이 붙은 결과, 그래도 같으면 이름난 쪽이 위(나는 맨 아래) */
 export function rank(S) { const pow = (id) => (id === ME ? 0 : powerOf(id, S.div)); return Object.keys(S.rows).sort((a, b) => S.rows[b].w - S.rows[a].w || S.rows[a].l - S.rows[b].l || (S.met[key(b, a)] ?? 0) - (S.met[key(a, b)] ?? 0) || pow(b) - pow(a)); }
 export const place = (S) => rank(S).indexOf(ME) + 1;
 function put(S, a, b, aWon) { S.rows[a][aWon ? 'w' : 'l'] += 1; S.rows[b][aWon ? 'l' : 'w'] += 1; S.rows[a].log.push(aWon); S.rows[b].log.push(!aWon); S.met[key(a, b)] = (S.met[key(a, b)] ?? 0) + (aWon ? 1 : 0); S.met[key(b, a)] = (S.met[key(b, a)] ?? 0) + (aWon ? 0 : 1); }
 /** 고른 상대와 친다. 도중에 꺼도 그 판은 이어서 친다 */
-export function choose(C, id) { if (!C.season.offer.includes(id)) return false; C.half ??= {}; for (const x of C.season.offer) if (x !== id && !FOES[x].rival) C.half[x] = 1; // 미룬 사람의 경기는 옆에서 본다
+export function choose(C, id, sharp = false) { if (!C.season.offer.includes(id)) return false; C.half ??= {}; for (const x of C.season.offer) if (x !== id && !FOES[x].rival) C.half[x] = Math.max(C.half[x] ?? 0, sharp ? 2 : 1); // 미룬 사람의 경기는 옆에서 본다. 접이식 의자(sharp)가 있으면 버릇을 다 적는다
   C.cur = { id, score: null }; return true; }
 /** 리그 한 판의 결과. 남들도 한 판씩 치고 라운드가 넘어간다 */
 export function record(C, won) {
@@ -87,4 +90,4 @@ export function thaw(C) { if (!C || C.div || !C.trophies.some((t) => t.div === 0
 /** 수첩: 만난 상대마다 이긴 수, 진 수. deep: 진심일 때 이긴 수(d). 처음 이겼으면 true */
 export function note(C, id, won, deep = false) { const b = (C.book[id] ??= { w: 0, l: 0 }), first = won && !b.w; b[won ? 'w' : 'l'] += 1; if (won && deep) b.d = (b.d ?? 0) + 1; return first; }
 /** 버릇을 얼마나 아나: 0 모른다, 1 반쯤(미뤄 두고 옆에서 봤거나 한 번 졌다), 2 다 안다(이겼거나 두 번 졌다). 라이벌은 진심일 때 두 번 이겨야 다 안다 */
-export function known(C, id) { const b = C?.book[id]; if (FOES[id].rival) return !b ? 0 : (b.d ?? 0) >= (id === 'xeno' ? 1 : 2) ? 2 : 1; return b?.w || b?.l > 1 ? 2 : b || C?.half?.[id] ? 1 : 0; }
+export function known(C, id) { const b = C?.book[id]; if (FOES[id].rival) return !b ? 0 : (b.d ?? 0) >= (id === 'xeno' ? 1 : 2) ? 2 : 1; return b?.w || b?.l > 1 ? 2 : C?.half?.[id] ?? (b ? 1 : 0); }

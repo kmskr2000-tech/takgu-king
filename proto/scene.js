@@ -1,6 +1,6 @@
 // 새마을 탁구장: 원근 투영과 배경(한 번만 굽는다)
-import { canvasOf, rect, text, shade, col } from './gfx.js?v=26';
-import { rngOf } from './sim.js?v=26';
+import { canvasOf, rect, text, shade, col } from './gfx.js?v=27';
+import { rngOf } from './sim.js?v=27';
 
 export const K = 0.535, HORIZON = -80, SPAN = 310;
 export let NEAR = 66; // 탁구대 앞 모서리의 반 폭

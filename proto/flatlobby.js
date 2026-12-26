@@ -1,10 +1,11 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=26';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=26';
-import { RUG } from './ui.js?v=26';
-import * as CR from './career.js?v=26';
-import { DIVS, FOES } from './foes.js?v=26';
-import { makeLobby, PART } from './lobby.js?v=26';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=27';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=27';
+import { RUG } from './ui.js?v=27';
+import * as CR from './career.js?v=27';
+import { DIVS, FOES } from './foes.js?v=27';
+import { makeLobby, PART } from './lobby.js?v=27';
+import { levelOf } from './base.js?v=27';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -15,6 +16,17 @@ export function makeFlatLobby(X) {
   const place = () => { const { W, H, ox, oy } = X.view(), top = Math.max(5, Math.min(24, oy - 14)), tab = H - 40, go = tab - 41, card = go - 30, g = Math.min(card - 25, top + 246); return { W, H, ox, oy, top, tab, go, card, g, cut: cutOf(g - top - 40) }; };
   /** 간판 글씨. 2층을 덜어 낸 만큼 내려온다 */
   const sign = (q, ox, g, cut) => text(q, '새마을 탁구장', ox - 4, g + 1 - (354 - cut) / 2 + 5, { font: 'b', align: 0.5, color: CREAM });
+  /** 정찰 기지: 관원이 모일수록 건물에 하나씩 붙는다(base.js). 새로 선 것은 위에서 내려앉는다 */
+  let grown = -9;
+  function base_(q, ox, g, cut, now) {
+    const G = save.gym, lv = levelOf(G?.mem); if (!lv) return; if (lv > (G.saw ?? 0)) { G.saw = lv; grown = now; X.grew(); } const Y = g + 1 - (354 - cut) / 2, t = Math.min(1, (now - grown) / 0.45), fall = (n) => (n === lv ? Math.round((1 - t) * (1 - t) * -24) : 0), blink = Math.floor(now * 1.5) % 2;
+    if (cut < 100) for (const x of [-28.5, -3, 22.5]) { const y = g + 1 - (179 - cut) / 2; oval(q, ox + x, y, 7.5, 7.5, '#f4d38e'); oval(q, ox + x - 2, y - 2, 3, 3, '#fbeac0'); F(q, ox + x - 0.75, y - 7.5, 1.5, 15, PAL.green2); F(q, ox + x - 7.5, y - 0.75, 15, 1.5, PAL.green2); } // 불 켜진 창
+    for (let i = 0; i < 11; i++) for (const y of [1.5, 17.5]) { const on = (i + (y > 9 ? 1 : 0)) % 2 === blink; F(q, ox - 52 + i * 9.7, Y + y, 2, 2, on ? '#fbeac0' : '#e0a95f'); } // 간판 전구
+    if (lv > 1) { const x = ox - 40, y = Y + fall(2); F(q, x - 0.5, y - 17, 1.5, 17, INK); for (const [d, w] of [[-16, 15], [-12, 19], [-8, 13]]) { F(q, x - w / 2, y + d, w, 1.5, INK); for (let i = 0; i <= 3; i++) F(q, x - w / 2 + i * (w - 1) / 3, y + d - 1.5, 1, 4, INK); } F(q, x - 1, y - 19, 2.5, 2.5, blink ? CORAL : INK); } // 빨래 건조대라고 부르는 안테나
+    if (lv > 2) { const x = ox + 36, y = Y + fall(3); poly(q, [[x - 4, y], [x - 1, y - 7], [x + 1, y - 7], [x + 4, y]], INK); for (const [r, c] of [[9.5, INK], [8.5, CREAM]]) { q.save(); q.beginPath(); q.moveTo(x - 13, y - 20); q.lineTo(x + 13, y - 2); q.lineTo(x - 13, y + 2); q.clip(); oval(q, x, y - 11, r, r, c); q.restore(); } poly(q, [[x - 8, y - 17], [x - 7.2, y - 18], [x + 8.2, y - 6], [x + 7.5, y - 5]], INK); poly(q, [[x, y - 11], [x + 1, y - 11], [x + 6, y - 17], [x + 5, y - 17]], INK); oval(q, x + 5.5, y - 17.5, 2, 2, INK); oval(q, x + 5.5, y - 17.5, 1.2, 1.2, blink ? SUN : CORAL); } // 접시
+    if (lv > 3) { const x = ox - 3, y = Y + fall(4); q.save(); q.beginPath(); q.rect(x - 15, y - 20, 30, 17); q.clip(); oval(q, x, y - 4, 13, 13, INK); oval(q, x, y - 4, 12, 12, PAL.lav); oval(q, x - 3, y - 7, 5, 5, '#beb1cf'); F(q, x + 1, y - 17, 4, 13, INK); F(q, x + 1.5, y - 16, 3, 12, SUN); q.restore(); F(q, x - 14, y - 4, 28, 4, INK); F(q, x - 13.5, y - 3.5, 27, 3, NAVY); poly(q, [[x + 2, y - 12], [x + 4, y - 9.5], [x + 13, y - 16], [x + 11.5, y - 18.5]], INK); } // 관측 돔
+    if (lv > 4) { const x = ox + 72, y = Y + 34 + Math.round(Math.sin(now * 1.6) * 2) + fall(5) * 2; q.globalAlpha = 0.28; poly(q, [[x - 5, y + 4], [x + 5, y + 4], [x + 11, y + 30], [x - 11, y + 30]], '#f4d38e'); q.globalAlpha = 1; oval(q, x, y - 3, 7.5, 7, INK); oval(q, x, y - 3, 6.5, 6, '#a9cbd0'); oval(q, x - 2, y - 5, 2, 2, '#e4f1ee'); oval(q, x, y + 1, 15.5, 5, INK); oval(q, x, y + 0.5, 14.5, 4, PAL.green); oval(q, x, y - 0.5, 12, 1.5, '#a9c4ac'); for (let i = -2; i < 3; i++) F(q, x + i * 5 - 1, y + 1.5 - Math.abs(i) * 0.5, 2, 1.5, (i + blink) % 2 ? SUN : CORAL); } // 비행접시
+  }
   const pill = (q, id, x, y, w, run) => { plate(q, x, y, w, 18, X.down(id) ? PAL.cream2 : CREAM, { n: 5 }); push({ id, x: x - 2, y: y - 5, w: w + 4, h: 28, go: run }); };
   function at(id) { if (inside) return base.at(id); const { ox, g } = place(), [x, y] = SHOP[id], [w, h] = X.propSize(id).map((v) => v * SMALL); return [ox + x - w / 2, g - y - h, w, h]; }
 
@@ -22,7 +34,7 @@ export function makeFlatLobby(X) {
   function scene(decor = false) {
     inside = !!decor; if (decor) { base.scene(decor); return; }
     const { W, H, ox, g } = place(); X.go0(`street${g}_${place().cut}`); const { q, now } = X.view(), C = RUG[X.look('rug')], who = X.guests(), L = [...who.sit, who.door].filter(Boolean).slice(0, 2);
-    const cut = place().cut; sign(q, ox, g, cut); X.pegs([-36, -22, -8, 7, 21, 35].map((x) => ox - 4 + x), g - (cut > 99 ? 61 : 108), 0.5); for (const id of ['photo', 'lamp', 'stove', 'score', 'coffee']) X.put(id);
+    const cut = place().cut; base_(q, ox, g, cut, now); push({ id: 'sign', x: ox - 56, y: g - (354 - cut) / 2, w: 104, h: 24, go: X.build }); sign(q, ox, g, cut); X.pegs([-36, -22, -8, 7, 21, 35].map((x) => ox - 4 + x), g - (cut > 99 ? 61 : 108), 0.5); for (const id of ['photo', 'lamp', 'stove', 'score', 'coffee']) X.put(id);
     if (C) rug(q, ox + 6, g - 21, 36, g - 9, 42, C, false); table(q, ox + 6, g - 40, 27, g - 30, 34, 17, X.look('table')); net(q, ox + 6, g - 34, 31, 4); for (const id of ['plant', 'chair', 'bag', 'basket']) X.put(id);
     const spot = [[ox - 58, 0], [ox + 60, 1]], fy = g + 17; if (X.kids() > 0) X.child(0, ox - 34, g + 10); if (X.kids() > 4) X.child(1, ox + 36, g + 10);
     L.forEach((id, i) => { const [x, f] = spot[i]; X.figure(id, x, fy, !f); push({ id: i ? 'folk2' : 'folk', x: x - 20, y: fy - 58, w: 40, h: 60, go: () => { said = { x, y: fy - 60, s: X.word(id), t: now }; } }); });

@@ -1,8 +1,8 @@
 // 카툰 화면의 로비, 점수판, 대진 카드. 그리는 도구와 상태는 main.js 가 X 로 넘긴다. docs/toon-design.md
-import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=26';
-import { RUG } from './ui.js?v=26';
-import * as CR from './career.js?v=26';
-import { DIVS, FOES } from './foes.js?v=26';
+import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=27';
+import { RUG } from './ui.js?v=27';
+import * as CR from './career.js?v=27';
+import { DIVS, FOES } from './foes.js?v=27';
 
 export const PART = ['구', '시', '전국', '아시아', '세계'], SPOT = { photo: [-62, 74], coffee: [-80, -38], lamp: [-50, -40], plant: [82, -30], stove: [60, -40], score: [44, -40], chair: [-84, 6], bag: [84, 12], basket: [-73, 14] }, SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 export function makeLobby(X) {
