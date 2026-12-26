@@ -1,7 +1,7 @@
 // 커리어의 이야기: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면. 화면과 분리된 규칙. docs/career-design.md 8절
-import { formOf, place, READY, ROUNDS } from './career.js?v=23';
-import { DIVS, FOES } from './foes.js?v=23';
-import { RIVALS } from './sim.js?v=23';
+import { formOf, place, READY, ROUNDS } from './career.js?v=24';
+import { DIVS, FOES } from './foes.js?v=24';
+import { RIVALS } from './sim.js?v=24';
 
 export const isCareer = (s) => s.mode === 'career';
 const cupWon = (s) => s.hung.includes('sunja'), shown = (s) => !!s.career?.show.length;

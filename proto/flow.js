@@ -1,7 +1,7 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { NIGHTS, RIVALS, stageOf } from './sim.js?v=23';
-import { foeOf, TEAMS } from './league.js?v=23';
-import * as STORY from './story.js?v=23';
+import { NIGHTS, RIVALS, stageOf } from './sim.js?v=24';
+import { foeOf, TEAMS } from './league.js?v=24';
+import * as STORY from './story.js?v=24';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
 export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다

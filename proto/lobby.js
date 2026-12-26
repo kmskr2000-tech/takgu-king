@@ -1,10 +1,10 @@
 // 카툰 화면의 로비, 점수판, 대진 카드. 그리는 도구와 상태는 main.js 가 X 로 넘긴다. docs/toon-design.md
-import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=23';
-import { RUG } from './ui.js?v=23';
-import * as CR from './career.js?v=23';
-import { DIVS, FOES } from './foes.js?v=23';
+import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=24';
+import { RUG } from './ui.js?v=24';
+import * as CR from './career.js?v=24';
+import { DIVS, FOES } from './foes.js?v=24';
 
-const PART = ['구', '시', '전국', '아시아', '세계'], SPOT = { photo: [-62, 74], coffee: [-80, -38], lamp: [-50, -40], plant: [82, -30], stove: [60, -40], score: [44, -40], chair: [-84, 6], bag: [84, 12], basket: [-73, 14] }, SAYS = ['벽은 웃지 않던데.', '한 판 더 칠까.', '손목이 근질근질하다.', '세계까지 몇 판이더라.'];
+export const PART = ['구', '시', '전국', '아시아', '세계'], SPOT = { photo: [-62, 74], coffee: [-80, -38], lamp: [-50, -40], plant: [82, -30], stove: [60, -40], score: [44, -40], chair: [-84, 6], bag: [84, 12], basket: [-73, 14] }, SAYS = ['벽은 웃지 않던데.', '한 판 더 칠까.', '손목이 근질근질하다.', '세계까지 몇 판이더라.'];
 export function makeLobby(X) {
   const { save, text, textW, btn, push, col } = X; let said = null, press = null;
   const fade = (q, y, h, a, b) => { const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); q.fillStyle = g; q.fillRect(0, y, X.view().W, h); };
@@ -96,5 +96,5 @@ export function makeLobby(X) {
     text(q, title, ox, y + h + 9, { font: 'b', k: 1.3, align: 0.5, color: SUN }); text(q, `“${say}”`, ox, y + h + 26, { align: 0.5 }); text(q, to, ox, y + h + 40, { font: 's', align: 0.5, color: '#9fb4d4' });
     if (rule?.length) { const w = Math.max(...rule.map((l) => textW(l, 's'))) + 20, Y = Math.min(H - 42, y + h + 56); q.fillStyle = '#1b3560'; round(q, ox - w / 2, Y, w, rule.length * 14 + 8, 3); q.fill(); rule.forEach((l, i) => text(q, l, ox, Y + 6 + i * 14, { font: 's', align: 0.5, color: i ? SUN : '#ffffff' })); }
   }
-  return { at, scene, lobby, title, score, versus };
+  return { at, scene, lobby, title, score, versus, next, known, eyebrow };
 }

@@ -1,5 +1,5 @@
 // 로비의 단추, 아이콘, 라켓. 인물과 같은 굵기(화면 도트의 절반)로 그리고, 아이콘은 한 번 구워 두고 쓴다.
-import * as T3 from './toon.js?v=23';
+import * as T3 from './toon.js?v=24';
 const LINE = '#1b1220', bank = new Map();
 const mix = (a, b, k) => { const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return `#${A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 /** n×n 점에 그린 뒤 둘레에 어두운 선을 두른다 */
@@ -63,7 +63,7 @@ export function table(q, x, y, crown, tone = 'green') {
 /** 벽 앞에서 튀는 공 */
 export const pingpong = (q, x, y, R = 4, c = '#ff9a3c') => T3.TOON.on ? T3.ball(q, x, y, R * 0.5 + 0.2, c) : put(q, bake(`pp${R}${c}`, 18, (r, o) => { o(9, 9, R, mix(c, '#5a1a20', 0.42)); o(8, 8, R - 1, c); o(7, 7, Math.max(1, R - 3), mix(c, '#ffffff', 0.45)); r(7, 6, 2, 1, '#ffffff'); }), x, y);
 /** 인물 뒤의 무대: 어두운 벽, 위에서 떨어지는 빛 세 단, 마룻바닥 */
-export function backdrop(q, x, y, w, h, c) {
+export function backdrop(q, x, y, w, h, c) { if (T3.TOON.flat) { F(q, x, y, w, h, '#b4a7bd'); F(q, x, y + h - 20, w, 20, '#d5d0cf'); F(q, x, y + h - 20.5, w, 0.5, T3.INK); return; }
   const fy = y + h - 20, cx = x + w / 2; F(q, x, y, w, h, mix(c, '#1b1220', 0.5)); for (let i = 0; i < w / 14; i++) F(q, x + i * 14, y, 0.5, h, '#1b1220', 0.35);
   [[62, 0.28], [46, 0.3], [30, 0.34]].forEach(([r, a]) => { q.fillStyle = mix(c, '#ffe9b8', 0.35); q.globalAlpha = a; for (let j = 0; j < h; j += 2) { const k = 10 + (r - 10) * j / h; q.fillRect(Math.round(cx - k), y + j, Math.round(k * 2), 2); } q.globalAlpha = 1; });
   F(q, x, fy, w, h, mix('#7d4a2c', '#1b1220', 0.25)); F(q, x, fy, w, 1, '#1b1220'); F(q, x, fy + 1, w, 0.5, '#d99a5b', 0.6); for (let i = -6; i <= 6; i++) for (let j = 0; j < 20; j += 0.5) F(q, Math.round((cx + i * (15 + j * 0.5)) * 2) / 2, fy + 1 + j, 0.5, 0.5, '#1b1220', 0.5);
