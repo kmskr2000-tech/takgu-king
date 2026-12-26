@@ -1,7 +1,7 @@
 // 납작한 도트 화면(?full). 색 몇 가지, 짙은 자두색 테두리, 그늘 없는 면. 화면을 가로 360점쯤으로 그려 점째 키운다. docs/flat-design.md
 // toon.js 의 그리기 도구와 이름과 쓰는 법이 같다. toon.js 가 납작한 화면일 때 이쪽으로 넘긴다. 좌표 한 칸은 점 두 개다.
-import { PATHS } from './cel/icons.js?v=24';
-import { AT } from './flat/set.js?v=24';
+import { PATHS } from './cel/icons.js?v=25';
+import { AT } from './flat/set.js?v=25';
 export const PAL = { plum: '#3a2540', black: '#241a2e', gray: '#8d8c9c', gray2: '#74738a', navy: '#454a6d', navy2: '#383b59', cream: '#f3ead6', cream2: '#d8cdbd', skin: '#f6c9a6', skin2: '#dc9f86', red: '#d8434a', red2: '#a8364a', peach: '#f2b189', mauve: '#9d6680', mauve2: '#7c4c69', lav: '#a596bd', purple: '#6e5490', purple2: '#574274', slate: '#647598', slate2: '#4f5d7e', sage: '#7fa088', green: '#5b8a6b', green2: '#46705a', brown: '#7d5a52', brown2: '#5f4348', tan: '#c69a6e', yellow: '#e9bf62', yellow2: '#c79547', orange: '#e08a52', orange2: '#b86a48', blue: '#5b80b8', blue2: '#47659a', pink: '#e093a8' };
 export const INK = PAL.plum, NAVY = '#5a678a', TEAL = PAL.green, SUN = '#f4d38e', CORAL = '#a8506a', PAPER = '#e2dfdb', CREAM = PAL.cream, MAUVE = PAL.mauve;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -87,18 +87,27 @@ const lab = (r, g, b) => { const f = (c) => ((c /= 255) > 0.04045 ? ((c + 0.055)
 const LABS = RGB.map((c) => lab(...c)), GREY = ['plum', 'black', 'gray', 'gray2', 'navy', 'navy2', 'cream', 'cream2', 'slate2'].map((k) => KEYS.indexOf(k));
 let table15 = null;
 /** 15비트 색 → 팔레트 번호. 처음 한 번만 만든다. 색기가 없는 점은 무채색끼리만 고른다 */
-function lut() { if (table15) return table15; table15 = new Uint8Array(32768); for (let i = 0; i < 32768; i++) { const [l, a, b] = lab((i >> 10) * 8.226, ((i >> 5) & 31) * 8.226, (i & 31) * 8.226), grey = a * a + b * b < 130; let m = 1e9; for (const k of grey ? GREY : LABS.keys()) { const c = LABS[k], d = (l - c[0]) ** 2 * 0.64 + ((a - c[1]) ** 2 + (b - c[2]) ** 2) * 1.56; if (d < m) { m = d; table15[i] = k; } } } return table15; }
+/** 살빛은 살색 안에서만 고른다. 얼굴에 갈색 얼룩이 지지 않게 */
+const FLESH = ['skin', 'skin2', 'peach'].map((k) => KEYS.indexOf(k));
+const EYES = ['plum', 'black', 'navy', 'navy2', 'slate', 'slate2', 'blue', 'blue2'].map((k) => KEYS.indexOf(k));
+function lut() { if (table15) return table15; table15 = new Uint8Array(32768); for (let i = 0; i < 32768; i++) { const [l, a, b] = lab((i >> 10) * 8.226, ((i >> 5) & 31) * 8.226, (i & 31) * 8.226), grey = a * a + b * b < 130, R = (i >> 10) * 8.226, G = ((i >> 5) & 31) * 8.226, B = (i & 31) * 8.226, flesh = R > 165 && G / R > 0.6 && G / R < 0.79 && B / G > 0.55 && B / G < 0.88; let m = 1e9; for (const k of flesh ? FLESH : grey ? GREY : LABS.keys()) { const c = LABS[k], d = (l - c[0]) ** 2 * 0.64 + ((a - c[1]) ** 2 + (b - c[2]) ** 2) * 1.56; if (d < m) { m = d; table15[i] = k; } } } return table15; }
 const muted = new Map();
 /** 어떤 색이든 이 화면의 색으로 */
 export function mute(c) { if (typeof c !== 'string' || c[0] !== '#' || c.length !== 7) return c; let m = muted.get(c); if (!m) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); m = r > 235 && g > 235 && b > 225 ? CREAM : Object.values(PAL).includes(c) || [NAVY, SUN, CORAL, PAPER, '#c3a0e6', '#9cc4f2', '#c8505f'].includes(c) ? c : PAL[KEYS[lut()[(r >> 3) << 10 | (g >> 3) << 5 | b >> 3]]]; muted.set(c, m); } return m; }
+/** 옷의 얼룩을 없앤다: 비슷한 색 속에 섬처럼 뜬 작은 조각을 둘레 색으로 채운다. 눈, 입처럼 둘레와 많이 다른 것은 둔다 */
+function calm(o, w, h, s) {
+  for (const cap of [4, 10, Math.round(14 + 60 * s)]) { const seen = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) { if (seen[i] || o[i] < 0) continue; const k = o[i], isle = [i], near = new Map(); seen[i] = 1; for (let j = 0; j < isle.length; j++) { const p = isle[j], x = p % w; for (const n of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) { if (n < 0 || n >= w * h || o[n] < 0) continue; if (o[n] === k) { if (!seen[n]) { seen[n] = 1; isle.push(n); } } else near.set(o[n], (near.get(o[n]) ?? 0) + 1); } }
+    if (isle.length > cap || !near.size || k < 2) continue; let m = -1, best = 0; for (const [c, n] of near) { const d = (LABS[c][0] - LABS[k][0]) ** 2 * 0.64 + (LABS[c][1] - LABS[k][1]) ** 2 + (LABS[c][2] - LABS[k][2]) ** 2; if (d < (isle.length <= 2 ? 900 : 620) && n > best) { best = n; m = c; } } if (m >= 0) for (const p of isle) o[p] = m; } }
+}
 /** 매끈한 그림을 납작한 도트로: 칸마다 가장 넓은 색 하나를 고르고 둘레에 테두리를 두른다. s: 원본 화소 → 점 */
 export function flatten(src, sx, sy, sw, sh, s, line = true) {
   if (s > 0.9) { const b = canvas(sw * 2, sh * 2), g = b.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, sx, sy, sw, sh, 0, 0, sw * 2, sh * 2); return flatten(b, 0, 0, sw * 2, sh * 2, s / 2, line); } // 그림보다 크게 쓸 때
   const w = Math.max(1, Math.round(sw * s)), h = Math.max(1, Math.round(sh * s)), t = canvas(sw, sh), g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh); const d = g.getImageData(0, 0, sw, sh).data, T = lut(), N = KEYS.length, sum = new Float32Array(w * h * N), all = new Uint16Array(w * h), tot = new Uint16Array(w * h);
   const dark = s < 0.55 ? 1.2 : 0.85; // 작은 얼굴의 눈이 사라지지 않게
   for (let y = 0; y < sh; y++) { const Y = Math.min(h - 1, Math.floor(y * s)) * w; for (let x = 0; x < sw; x++) { const c = Y + Math.min(w - 1, Math.floor(x * s)), i = (y * sw + x) * 4; tot[c]++; if (d[i + 3] < 110) continue; all[c]++; const k = T[(d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | d[i + 2] >> 3]; sum[c * N + k] += k < 2 ? dark : 1; } }
-  const o = new Int8Array(w * h).fill(-1); for (let c = 0; c < w * h; c++) if (all[c] * 2 > tot[c]) { let m = 0; for (let k = 0; k < N; k++) if (sum[c * N + k] > m) { m = sum[c * N + k]; o[c] = k; } }
+  const o = new Int8Array(w * h).fill(-1); for (let c = 0; c < w * h; c++) if (all[c] * 2 > tot[c]) { let m = 0; for (let k = 0; k < N; k++) if (sum[c * N + k] > m) { m = sum[c * N + k]; o[c] = k; } if (s < 0.55 && o[c] >= 2) { const f = FLESH.reduce((a, k) => a + sum[c * N + k], 0), e = EYES.reduce((a, k) => a + sum[c * N + k], 0); if (f > tot[c] * 0.2 && e > tot[c] * 0.24) o[c] = 1; } }
   const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : o[y * w + x]); for (let r = 0; r < 2; r++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y); if (c < 0) continue; const n = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]; if (n.includes(c)) continue; const m = n.filter((v) => v >= 0).sort((a, b) => n.filter((v) => v === b).length - n.filter((v) => v === a).length)[0]; if (m != null) o[y * w + x] = m; }
+  calm(o, w, h, s);
   const c = canvas(w + 2, h + 2), p = c.getContext('2d'), im = p.createImageData(w + 2, h + 2); for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { let k = at(x, y); if (k < 0) { if (!line || (at(x - 1, y) < 0 && at(x + 1, y) < 0 && at(x, y - 1) < 0 && at(x, y + 1) < 0)) continue; k = 0; } const i = ((y + 1) * (w + 2) + x + 1) * 4; im.data.set(RGB[k], i); im.data[i + 3] = 255; } p.putImageData(im, 0, 0); return c;
 }
 
@@ -133,28 +142,26 @@ export function net(q, x, y, w, h, sway = 0) {
 let SET = null; export const setImage = (i) => { SET = i; };
 /** 뽑아 둔 배경 조각. x, y: 왼쪽 위 */
 export const piece = (q, n, x, y) => { const [a, b, w, h] = AT[n]; q.drawImage(SET, a, b, w, h, h2(x), h2(y), w / 2, h / 2); };
+/** 소품. x: 가운데, y: 바닥. k: 자리에 맞춘 배율, 점 크기를 지키려고 크게 다를 때만 쓴다 */
+export function goods(q, n, x, y, k = 1) { const [a, b, w, h] = AT['p_' + n]; q.imageSmoothingEnabled = false; if (k > 0.8 && k < 1.2) k = 1; q.drawImage(SET, a, b, w, h, h2(x - w * k / 4), h2(y - h * k / 2), h2(w * k / 2), h2(h * k / 2)); }
 export const pieceSize = (n) => [AT[n][2] / 2, AT[n][3] / 2];
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const LINES = { hall: 109, gym: 109, arena: 109, world: 109, brick: 118, room: 142 };
 export function bakeRoom(q, kind, { W, H, ox, oy }, table_) {
-  const Y = oy + LINES[kind], wall = { hall: '#b4a7bd', gym: '#b4a7bd', arena: '#8b97b3', world: '#6f5f86', brick: '#d8bfb0', room: '#e4dbcb' }[kind], floor = { arena: '#c9cdd3', world: '#b9b0c2', room: '#c3b3ab' }[kind] ?? '#d5d0cf', r = rnd(77);
+  const Y = oy + LINES[kind], wall = { hall: '#b4a7bd', gym: '#b4a7bd', arena: '#8b97b3', world: '#6f5f86', brick: '#d8bfb0', room: '#e4dbcb' }[kind], floor = { arena: '#d5d0cf', world: '#cdc5d3' }[kind] ?? '#d5d0cf', r = rnd(77);
   F(q, 0, 0, W, Y, wall); F(q, 0, Y, W, H - Y, floor); F(q, 0, Y - 0.5, W, 0.5, INK);
-  if (kind === 'hall' || kind === 'gym') { piece(q, 'flags', ox - 90, oy + 30); piece(q, 'frame1', ox - 47, oy + 59); piece(q, 'frame2', ox + 28, oy + 59); piece(q, 'clock', ox - 10, oy + 49); for (const [n, x] of [['vend', -88], ['bench', 45]]) { const [w, h] = pieceSize(n), b = n === 'vend' ? 114.5 : 113.5; F(q, ox + x - 1, oy + b - 2, w + 3, 3, 'rgba(58,37,64,.14)'); piece(q, n, ox + x, oy + b - h); } }
-  else if (kind === 'brick') { for (let j = 0, y = Y - 8; y > -8; y -= 8, j++) for (let x = -20 + (j % 2) * 9; x < W; x += 18) { const k = r(); if (k < 0.34) F(q, x, y + 1, 17, 6.5, k < 0.2 ? '#cfb0a1' : '#e2ccbe'); } F(q, 0, Y - 12, W, 0.5, INK); F(q, 0, Y - 11.5, W, 11, PAL.sage); piece(q, 'post1', ox - 82, oy + 44); piece(q, 'post2', ox + 63, oy + 44); }
-  else if (kind === 'room') { F(q, 0, Y - 30, W, 0.5, INK); F(q, 0, Y - 29.5, W, 2, CREAM); F(q, 0, Y - 27.5, W, 27, PAL.sage); for (let x = ox % 15; x < W; x += 15) F(q, x, Y - 27, 0.5, 26.5, '#6b8c77'); F(q, 0, Y + 6, W, 0.5, '#b09f98'); F(q, 0, Y + 22, W, 0.5, '#b09f98'); F(q, 0, Y + 48, W, 0.5, '#b09f98'); F(q, 0, Y + 86, W, 0.5, '#b09f98'); piece(q, 'flags', ox - 90, oy + 20); piece(q, 'win', ox - 12, oy + 44); piece(q, 'post1', ox + 40, oy + 46); }
-  else { // 관중석 세 줄과 난간
-    const world = kind === 'world', P = world ? ['#57496c', '#645679', '#7a6a90'] : ['#6f7c9b', '#7d89a6', '#98a4bd'], hair = [PAL.brown2, PAL.plum, PAL.brown, PAL.gray2, PAL.mauve2], top = Y - 74; F(q, 0, top - 1, W, 60, P[0]);
-    for (let j = 0; j < 4; j++) { const y = top + j * 14; F(q, 0, y + 8, W, 6, P[1]); F(q, 0, y + 8, W, 0.5, INK); for (let x = -4 + (j % 2) * 5; x < W; x += 10) { if (r() < 0.12) continue; const h = hair[Math.floor(r() * 5)], s = [PAL.lav, PAL.peach, PAL.sage, PAL.cream2, PAL.mauve, PAL.slate][Math.floor(r() * 6)]; F(q, x + 0.5, y + 4, 8, 4, s); oval(q, x + 4.5, y + 1.5, 3, 3.5, PAL.skin2); F(q, x + 1.5, y - 2, 6, 2.5, h); } }
-    F(q, 0, Y - 19, W, 19, INK); F(q, 0, Y - 18.5, W, 18, world ? PAL.mauve2 : PAL.slate2); for (let x = ox % 46 - 46; x < W; x += 46) { F(q, x, Y - 18.5, 0.5, 18, INK); icon(q, 'bat', x + 23, Y - 9.5, 0.8, world ? SUN : '#8f9cbb'); }
-    if (world) for (const [i, x] of [-66, -22, 22, 66].entries()) { F(q, ox + x, 0, 0.5, oy + 14, INK); lined(q, [[ox + x - 9, oy + 14], [ox + x + 9, oy + 14], [ox + x + 9, oy + 28], [ox + x, oy + 24], [ox + x - 9, oy + 28]], [PAL.red2, PAL.slate, PAL.green, PAL.yellow2][i]); } else piece(q, 'flags', ox - 90, oy + 14);
+  if (kind === 'brick') { for (let j = 0, y = Y - 8; y > -8; y -= 8, j++) for (let x = -20 + (j % 2) * 9; x < W; x += 18) { const k = r(); if (k < 0.34) F(q, x, y + 1, 17, 6.5, k < 0.2 ? '#cfb0a1' : '#e2ccbe'); } F(q, 0, Y - 12, W, 0.5, INK); F(q, 0, Y - 11.5, W, 11, PAL.sage); piece(q, 'post1', ox - 82, oy + 44); piece(q, 'post2', ox + 63, oy + 44); }
+  else if (kind === 'room') { const [a, b, w, h] = AT.room, up = 107, x = ox - w / 2; F(q, 0, 0, W, Y - up + 1, CREAM); F(q, 0, Y, W, H - Y, '#e0cdbe'); q.imageSmoothingEnabled = false; q.drawImage(SET, a, b, w, h, h2(x), Y - up, w, h); }
+  else { // 연습장, 체육관, 전국과 세계 경기장
+    const [a, b, w, h] = AT[kind === 'gym' ? 'hall' : kind], x = ox - w / 2; F(q, 0, 0, W, Y - h + 1, { world: '#4c334d', arena: INK }[kind] ?? wall); q.imageSmoothingEnabled = false; for (const dx of [0, -w, w]) if (x + dx < W && x + dx + w > 0) q.drawImage(SET, a, b, w, h, h2(x + dx), Y - h, w, h);
   }
   if (table_) table(q, ox, oy + 122, 39, oy + 230, 60, 36, table_);
 }
 /** 로비의 거리: 탁구장 건물, 보도, 길. g: 보도가 시작하는 줄 */
 /** 짧은 화면에서는 2층을 줄이거나 뺀다. room: 건물이 설 수 있는 높이(칸) */
-export const cutOf = (room) => { const over = Math.ceil((191.5 - room) * 2); return over <= 0 ? 0 : over <= 12 ? over : 128; };
+export const cutOf = (room) => { const over = Math.ceil((177 - room) * 2); return over <= 0 ? 0 : over <= 16 ? over : 136; };
 export function street(q, { W, H, ox }, g, cut = 0) {
   F(q, 0, 0, W, H, PAPER); F(q, 0, g, W, H - g, '#cbc5c2'); F(q, 0, g - 1.5, W, 0.5, INK); F(q, 0, g + 11, W, 1, INK); F(q, 0, g + 12, W, H - g, '#bdb6b4'); const r = rnd(9); for (let x = ox % 22 - 22; x < W; x += 22) poly(q, [[x + 3, g], [x + 3.5, g], [x + 0.5, g + 11], [x, g + 11]], '#a9a19f'); for (let i = 0; i < 46; i++) F(q, r() * W, g + 14 + Math.floor(r() * 12) * 2.5, 3 + Math.floor(r() * 4), 1, r() < 0.72 ? '#d3cdc8' : '#a39ba1');
-  const [a, b, w, h] = AT.shop, X = ox - 72.5, end = 199, top = end - Math.max(cut, 0), lo = h - end; q.drawImage(SET, a, b + end, w, lo, X, g + 1 - lo / 2, w / 2, lo / 2); q.drawImage(SET, a, b, w, top, X, g + 1 - (lo + top) / 2, w / 2, top / 2); // 1층, 그 위로 2층과 간판
+  const [a, b, w, h] = AT.shop, X = h2(ox - 60), end = 221, top = end - Math.max(cut, 0), lo = h - end; q.drawImage(SET, a, b + end, w, lo, X, g + 1 - lo / 2, w / 2, lo / 2); q.drawImage(SET, a, b, w, top, X, g + 1 - (lo + top) / 2, w / 2, top / 2); // 1층, 그 위로 2층과 간판
 }
 export const DUSK = { night: '#8089b8', dusk: '#f0c3a4', half: '#d8d6e4', title: '#ffffff', off: '#8f93b5' };

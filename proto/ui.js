@@ -1,5 +1,5 @@
 // 로비의 단추, 아이콘, 라켓. 인물과 같은 굵기(화면 도트의 절반)로 그리고, 아이콘은 한 번 구워 두고 쓴다.
-import * as T3 from './toon.js?v=24';
+import * as T3 from './toon.js?v=25';
 const LINE = '#1b1220', bank = new Map();
 const mix = (a, b, k) => { const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return `#${A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 /** n×n 점에 그린 뒤 둘레에 어두운 선을 두른다 */

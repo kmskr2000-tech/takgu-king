@@ -1,10 +1,10 @@
 // 카툰 화면의 로비, 점수판, 대진 카드. 그리는 도구와 상태는 main.js 가 X 로 넘긴다. docs/toon-design.md
-import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=24';
-import { RUG } from './ui.js?v=24';
-import * as CR from './career.js?v=24';
-import { DIVS, FOES } from './foes.js?v=24';
+import { ball, bust, CORAL, hero, icon, INK, lamp, NAVY, net, round, rug, slant, SUN, table, TEAL } from './toon.js?v=25';
+import { RUG } from './ui.js?v=25';
+import * as CR from './career.js?v=25';
+import { DIVS, FOES } from './foes.js?v=25';
 
-export const PART = ['구', '시', '전국', '아시아', '세계'], SPOT = { photo: [-62, 74], coffee: [-80, -38], lamp: [-50, -40], plant: [82, -30], stove: [60, -40], score: [44, -40], chair: [-84, 6], bag: [84, 12], basket: [-73, 14] }, SAYS = ['벽은 웃지 않던데.', '한 판 더 칠까.', '손목이 근질근질하다.', '세계까지 몇 판이더라.'];
+export const PART = ['구', '시', '전국', '아시아', '세계'], SPOT = { photo: [-62, 74], coffee: [-80, -38], lamp: [-50, -40], plant: [82, -30], stove: [60, -40], score: [44, -40], chair: [-84, 6], bag: [84, 12], basket: [-73, 14] }, SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 export function makeLobby(X) {
   const { save, text, textW, btn, push, col } = X; let said = null, press = null;
   const fade = (q, y, h, a, b) => { const g = q.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); q.fillStyle = g; q.fillRect(0, y, X.view().W, h); };
@@ -19,7 +19,7 @@ export function makeLobby(X) {
   /** 다음에 만날 사람: 치다 만 상대, 대회 상대, 아니면 고를 수 있는 사람들 */
   function next() { const C = save.career; if (!C) return save.tut ? ['sunja'] : []; if (C.cur) return [C.cur.id]; if (C.phase === 'cup') return [CR.cupFoe(C)]; if (C.phase === 'champ') return ['xeno']; if (C.phase === 'soon') return ['haneul']; return C.season?.offer ?? []; }
   const known = (id) => id !== 'han' || !!save.career?.book.han;
-  function eyebrow() { const C = save.career; if (!C || !C.season) return '새마을 탁구장'; const D = DIVS[C.div], S = C.season; return C.phase === 'cup' ? D.cup : C.phase === 'soon' ? DIVS[1].name : S.r >= S.rounds ? `${D.name} 끝` : `${D.name} ${S.r + 1}/${S.rounds}경기`; }
+  function eyebrow() { const C = save.career; if (!C || !C.season) return '새마을 탁구장'; const D = DIVS[C.div], S = C.season; return `${CR.yearOf(C)}년차 · ${C.phase === 'cup' ? D.cup : C.phase === 'soon' ? DIVS[1].name : S.r >= S.rounds ? `${D.name} 끝` : `${D.name} ${S.r + 1}/${S.rounds}`}`; }
 
   const place = () => { const { W, H, ox, oy } = X.view(), top = Math.max(5, Math.min(24, oy - 14)), cy = H - 36 - 8 - 80, fy = Math.min(cy - 14, oy + 206), hy = top + 47; return { W, H, ox, oy, top, cy, fy, hy, hh: Math.min(205, H - 36 - hy - 24) }; };
   /** 물건 자리 [왼쪽, 위, 폭, 높이]. 벽 물건은 방 그림을, 바닥 물건은 사람이 선 줄을 기준으로 */
@@ -59,7 +59,7 @@ export function makeLobby(X) {
     table(q, ox, oy + 178, 50, oy + 206, 62, 26, X.look('table')); net(q, ox, oy + 191, 58, 8); hero(q, X.heroKey(), ox, hy, hh, now);
     X.front(); q = X.view().q; fade(q, 0, 70, 'rgba(255,240,210,.8)', 'rgba(255,240,210,0)'); fade(q, H - 150, 90, 'rgba(10,27,51,0)', 'rgba(10,27,51,.86)'); q.fillStyle = 'rgba(10,27,51,.86)'; q.fillRect(0, H - 60, W, 60);
     q.save(); q.translate(ox, y + 24); q.transform(1, -0.07, -0.12, 1, 0, 0); q.scale(1.02 + Math.sin(now * 2) * 0.006, 1.02); text(q, '탁구왕', 0, -26, { font: 'b', k: 6, align: 0.5, color: '#ffffff', line: 'k' }); text(q, '탁구왕', 0, -28, { font: 'b', k: 6, align: 0.5, color: SUN, line: 'k' }); q.restore(); ball(q, ox - 74, y + 8 + Math.abs(Math.sin(now * 3)) * -8, 5);
-    const s = where ?? '십 년째, 벽하고만.', w = textW(s, 'b') + 24; slant(q, ox - w / 2, H - 94, w, 18, where ? TEAL : NAVY, 0.2); text(q, s, ox, H - 90, { font: 'b', align: 0.5 });
+    const s = where ?? '지구 정복, 십 년째 미착수.', w = textW(s, 'b') + 24; slant(q, ox - w / 2, H - 94, w, 18, where ? TEAL : NAVY, 0.2); text(q, s, ox, H - 90, { font: 'b', align: 0.5 });
     btn('go', ox - 80, H - 68, 160, 44, null, run, { main: true }); text(q, where ? '이어 친다' : '시작한다', ox, H - 68 + (X.down('go') ? 1.6 : 0) + 12, { font: 'b', k: 1.8, align: 0.5, color: '#1c2440' }); chip(q, 'gear', W - 27, Math.max(5, Math.min(24, oy - 14)), 22, X.setup); icon(q, 'gear', W - 16, Math.max(5, Math.min(24, oy - 14)) + 9.5, 0.95);
   }
   /** 아래 메뉴 셋. 지금 있는 곳이 청록이다 */

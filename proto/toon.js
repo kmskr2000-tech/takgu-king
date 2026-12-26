@@ -1,7 +1,7 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=24';
-import * as FL from './flat.js?v=24';
+import { PATHS } from './cel/icons.js?v=25';
+import * as FL from './flat.js?v=25';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -13,7 +13,7 @@ const PROPS = { coffee: [0, 168, 267, 50], chair: [170, 182, 258, 33], lamp: [35
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export async function loadToon(v, flat = false) {
-  const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `cel/${n}.webp?v=${v}`; });
+  const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
   const font = async (name, file) => { try { const f = new FontFace(name, `url(cel/${file}.woff2?v=${v})`); await f.load(); document.fonts.add(f); } catch { /* 기기 글꼴로 나온다 */ } };
   if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...Object.keys(SIZE), 'props', 'kids'].map(get).concat(set)); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
   await Promise.all([...Object.keys(SIZE), 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
@@ -123,7 +123,7 @@ export function figure(q, key, anim, f, x, y, { flip = false, variant = null, fa
 }
 /** 얼굴 칸: 색 바탕에 윗몸 */
 export function bust(q, key, x, y, w, h, c, { ink = false, now = 0, anim = null, down = false } = {}) {
-  const who = key.split(':')[0], n = down ? 0 : anim === 'ready' ? 1 : 11, [px] = SIZE[who], z = Math.max(w / 128, h / 175), top = FOOT - px + (n === 1 ? 16 : 0), hid = who === 'minku' ? key : who; if (TOON.flat) return FL.bust(q, `${hid}|${n}|${ink ? 'ink' : null}`, () => cell(hid, n, null), x, y, w, h, c, { z, top, ink, bob: anim === 'ready' && Math.sin(now * 6) > 0 }); round(q, x, y, w, h, 2.5); q.fillStyle = c; q.fill(); q.save(); q.clip(); q.fillStyle = 'rgba(255,255,255,.2)'; q.beginPath(); q.moveTo(x + w * 0.35, y); q.lineTo(x + w, y); q.lineTo(x + w, y + h * 0.75); q.lineTo(x, y + h); q.fill();
+  const who = key.split(':')[0], n = down ? 0 : anim === 'ready' ? 1 : 11, [px] = SIZE[who], z = Math.max(w / 128, h / 175), top = FOOT - px + (n === 1 ? 16 : 0) - (TOON.flat && who === 'minku' ? 26 : 0), hid = who === 'minku' ? key : who; if (TOON.flat) return FL.bust(q, `${hid}|${n}|${ink ? 'ink' : null}`, () => cell(hid, n, null), x, y, w, h, c, { z, top, ink, bob: anim === 'ready' && Math.sin(now * 6) > 0 }); round(q, x, y, w, h, 2.5); q.fillStyle = c; q.fill(); q.save(); q.clip(); q.fillStyle = 'rgba(255,255,255,.2)'; q.beginPath(); q.moveTo(x + w * 0.35, y); q.lineTo(x + w, y); q.lineTo(x + w, y + h * 0.75); q.lineTo(x, y + h); q.fill();
   q.drawImage(cell(who === 'minku' ? key : who, n, ink ? 'ink' : null), x + w / 2 - CW / 2 * z, y + h * 0.06 - top * z + (anim === 'ready' ? Math.sin(now * 6) * 0.5 : 0), CW * z, CH * z); q.restore(); round(q, x, y, w, h, 2.5); q.lineWidth = 0.9; q.strokeStyle = '#ffffff'; q.stroke();
 }
 let heroC = null, heroK = '';
@@ -132,8 +132,8 @@ export function hero(q, key, x, y, h, now) { if (TOON.flat) return figure(q, key
   if (heroK !== key) { heroK = key; const I = IMG.hero; heroC = canvas(I.width, I.height); const c = heroC.getContext('2d'); c.drawImage(I, 0, 0); dye(c, I.width, I.height, I.height, key.split(':')); }
   const w = h * heroC.width / heroC.height, b = 1 + Math.sin(now * 2.2) * 0.006; q.drawImage(heroC, x - w / 2, y + h * (1 - b), w, h * b);
 }
-export const propSize = (n) => { const [, w, h, H] = PROPS[n]; return [w * H / h, H]; };
-export function prop(q, n, x, y, k = 1) { const [sx, w, h, H] = PROPS[n], s = H / h * k; if (TOON.flat) return FL.bit(q, n, IMG.props, sx, 0, w, h, s * 2, x, y); q.drawImage(IMG.props, sx, 0, w, h, x - w * s / 2, y - h * s, w * s, h * s); }
+export const propSize = (n) => { if (TOON.flat) return FL.pieceSize('p_' + n); const [, w, h, H] = PROPS[n]; return [w * H / h, H]; };
+export function prop(q, n, x, y, k = 1) { const [sx, w, h, H] = PROPS[n], s = H / h * k; if (TOON.flat) return FL.goods(q, n, x, y, k); q.drawImage(IMG.props, sx, 0, w, h, x - w * s / 2, y - h * s, w * s, h * s); }
 export function child(q, i, f, x, y, flip) { if (TOON.flat) return FL.bit(q, `kid${i}${f}`, IMG.kids, (i * 2 + f) * 200, 0, 200, 218, 0.4, x, y, flip); q.save(); q.translate(x, y); if (flip) q.scale(-1, 1); q.drawImage(IMG.kids, (i * 2 + f) * 200, 0, 200, 220, -20, -43.6, 40, 44); q.restore(); }
 
 // ── 탁구대, 방 ──────────────────────────────────────

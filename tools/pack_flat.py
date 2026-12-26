@@ -1,65 +1,49 @@
-"""4번 화풍(납작한 도트)의 배경 조각을 시안 그림에서 뽑아 proto/flat/set.png 한 장으로 묶는다.
-사용: python3 tools/pack_flat.py <시안 폴더(lobby.png, match.png)>
-시안을 가로 360점으로 줄이고 색을 묶은 뒤, 건물과 소품을 오려 바탕을 비운다. 자리표는 proto/flat/set.js 로 나온다."""
+"""4번 화풍(납작한 도트)의 배경과 소품을 proto/flat/set.png 한 장으로 묶는다. 전부 제미나이 원본이다.
+사용: python3 tools/pack_flat.py <제미나이 폴더(facade_alpha, hall, arena, world, room, props_alpha)>
+원본은 도트 하나가 4~8화소라, 도트마다 점 하나로 되돌려 담는다. 자리표는 proto/flat/set.js 로 나온다."""
 import json, sys
-from collections import deque
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SRC, OUT = Path(sys.argv[1]), Path(__file__).parent.parent / 'proto/flat'
-W = 360
+OUT = Path(__file__).parent.parent / 'proto/flat'
 
 
-def shrink(name):
-    im = Image.open(SRC / name).convert('RGB'); f = np.array(im); H = round(im.height * W / im.width); out = np.zeros((H, W, 3), np.uint8)
-    for j in range(H):
-        y = int((j + .5) * im.height / H - 1)
-        for i in range(W):
-            x = int((i + .5) * im.width / W - 1); p = f[max(0, y):y + 2, max(0, x):x + 2].reshape(-1, 3); out[j, i] = p[np.argsort(p.astype(int).sum(1))[len(p) // 2 - 1]]
-    return out
+S = {}
+
+# 도트 하나를 점 하나로 되돌려 담고, 게임이 정수 배로 키운다
+GEM = Path(sys.argv[1])
 
 
-def group(a, n, seed=3):
-    """많이 쓴 색에 끌려가지 않게 제곱근 무게로 묶는다"""
-    u, c = np.unique(a.reshape(-1, 3) // 6 * 6 + 3, axis=0, return_counts=True); u = u.astype(float); w = np.sqrt(c); rng = np.random.default_rng(seed); C = [u[c.argmax()]]
-    for _ in range(n - 1): d = np.min([((u - k) ** 2).sum(1) for k in C], 0); C.append(u[(d * w).argmax()])
-    C = np.array(C)
-    for _ in range(12):
-        k = ((u[:, None] - C[None]) ** 2).sum(-1).argmin(1)
-        for i in range(n):
-            if (k == i).any(): C[i] = np.average(u[k == i], axis=0, weights=w[k == i])
-    d = ((a.reshape(-1, 1, 3).astype(float) - C[None]) ** 2).sum(-1).argmin(1); return C[d].round().astype(np.uint8).reshape(a.shape)
+def dots(name, k): im = Image.open(GEM / name).convert('RGBA'); return np.array(im)[k // 2::k, k // 2::k]
 
 
-def cut(a, tol=26, seeds=None):
-    """가장자리에서 이어진 바탕을 비운다"""
-    h, w = a.shape[:2]; bg = {tuple(a[y, x]) for y, x in (seeds or [(0, 0), (0, w - 1), (h - 1, 0), (h - 1, w - 1)])}; B = np.array(list(bg), float); near = (np.abs(a[:, :, None].astype(float) - B).max(-1) <= tol).any(-1)
-    seen = np.zeros((h, w), bool); Q = deque([(y, x) for y in range(h) for x in range(w) if (y in (0, h - 1) or x in (0, w - 1)) and near[y, x]])
-    for p in Q: seen[p] = True
-    while Q:
-        y, x = Q.popleft()
-        for b, c in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-            if 0 <= b < h and 0 <= c < w and near[b, c] and not seen[b, c]: seen[b, c] = True; Q.append((b, c))
-    return np.dstack([a, np.where(seen, 0, 255).astype(np.uint8)])
+def widen(a, n, side):
+    """양옆을 n점씩 잇는다. side: 바깥으로 갈수록 볼 칸들"""
+    return np.concatenate([a[:, [side(i - n)]] for i in range(a.shape[1] + 2 * n)], 1)
 
 
-L, M = shrink('lobby.png'), shrink('match.png')
-L[372:467, 112:267] = L[372:467, 272:273]  # 탁구대와 사람을 지운다. 게임이 그 자리에 직접 그린다
-L = group(L[:470], 26); M = group(M[:236], 24)
-shop = cut(L[81:465, 36:360], 14, [(0, 0), (200, 0)]); shop[(np.abs(shop[..., :3].astype(int) - shop[0, 0, :3]).max(-1) < 24) & (np.arange(324) > 286)[None], 3] = 0  # 가로등과 건물 사이
-shop[376:, :5, 3] = 0; shop[376:, 287:291, 3] = 0; shop[376:, 308:, 3] = 0
-bench = M[194:229, 269:357]; flags = M[60:101].copy(); flags[36:, 150:210] = flags[0, 200]
-bench = cut(bench, 20, [(0, 0), (34, 60), (30, 1)]); bench[(np.abs(bench[..., :3].astype(int) - bench[0, 0, :3]).max(-1) < 24) | (np.abs(bench[..., :3].astype(int) - bench[34, 60, :3]).max(-1) < 24) | (np.abs(bench[..., :3].astype(int) - bench[30, 1, :3]).max(-1) < 24), 3] = 0
-S = {
-    'shop': shop, 'win': cut(L[217:267, 103:152], 14), 'post1': cut(L[325:369, 131:169], 14), 'post2': cut(L[325:369, 198:236], 14),
-    'flags': cut(flags, 20, [(0, 200)]), 'clock': cut(M[97:141, 159:203], 20), 'frame1': cut(M[117:173, 85:127], 20), 'frame2': cut(M[117:173, 236:278], 20), 'vend': cut(M[133:229, 3:67], 20), 'bench': bench,
-}
-x = y = row = 0; at = {}; sheet = Image.new('RGBA', (420, 560))
+def fold(w): return lambda x: -x - 1 if x < 0 else 2 * w - 1 - x if x >= w else x
+
+
+A, B, R = dots('arena.png', 6), dots('world.png', 8), dots('room.png', 8)
+S['arena'] = widen(A[:99], 15, fold(180)); S['world'] = widen(B[:81], 33, fold(144))
+S['room'] = widen(R[:213], 33, lambda x: x if 0 <= x < 144 else (143 - (-x - 1) % 40 if x < 0 else 143 - (x - 144) % 40))
+HALL = dots('hall.png', 8)[:81]; S['hall'] = widen(HALL, 33, lambda x: x if 0 <= x < 144 else 1 if x < 0 else 142)
+S['hall'][:16] = widen(HALL[:16], 33, lambda x: x if 0 <= x < 144 else x % 48)  # 깃발은 마흔여덟 점마다 되풀이된다
+S['shop'] = dots('facade_alpha.png', 4)
+for n, x in (('post1', 21), ('post2', 100)): S[n] = HALL[22:50, x:x + 23].repeat(2, 0).repeat(2, 1)
+print('바닥 색', [tuple(int(v) for v in q[-3, 5, :3]) for q in (A, B, R)], '벽 맨 위', [tuple(int(v) for v in q[0, 60, :3]) for q in (A, B, R)])
+P = dots('props_alpha.png', 8)
+BLOCK = {'coffee': 2, 'chair': 1.5, 'lamp': 2, 'stove': 1.75, 'plant': 1.5, 'basket': 1, 'bag': 1.25, 'desk': 2, 'bench': 2, 'board': 1.5, 'score': 1.25, 'photo': 1.75}  # 원본의 도트 하나가 화면에서 몇 점인가
+for i, n in enumerate(BLOCK):
+    im = Image.fromarray(P[i // 4 * 64:i // 4 * 64 + 64, i % 4 * 64:i % 4 * 64 + 64]); im = im.crop(im.getbbox()); S['p_' + n] = np.array(im.resize((round(im.width * BLOCK[n]), round(im.height * BLOCK[n])), Image.NEAREST))
+
+x = y = row = 0; at = {}; sheet = Image.new('RGBA', (420, 1100))
 for n, a in sorted(S.items(), key=lambda t: -t[1].shape[0]):
     im = Image.fromarray(a); b = im.getbbox(); im = im.crop(b)
     if x + im.width > sheet.width: x, y, row = 0, y + row + 1, 0
     sheet.paste(im, (x, y)); at[n] = [x, y, im.width, im.height]; x += im.width + 1; row = max(row, im.height)
-sheet = sheet.crop((0, 0, 420, y + row)); sheet.quantize(64, Image.FASTOCTREE, dither=0).save(OUT / 'set.png')
+sheet = sheet.crop((0, 0, 420, y + row)); sheet.quantize(128, Image.FASTOCTREE, dither=0).save(OUT / 'set.png')
 (OUT / 'set.js').write_text(f'// 자동 생성(tools/pack_flat.py). set.png 안의 자리 [x, y, 폭, 높이]\nexport const AT = {json.dumps(at)};\n')
 print(at)

@@ -45,3 +45,12 @@ test('난이도: 중간 실력은 구 리그를 한두 시즌에, 서툴러도 �
   const o = (sigma) => ({ sigma, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08 }), run = (g, n = 16) => Array.from({ length: n }, (_, i) => divRun(i + 1, o(g))), avg = (L) => L.reduce((a, r) => a + r.seasons, 0) / L.length;
   const mid = avg(run(0.08)), low = run(0.088).map((r) => r.seasons).sort((a, b) => a - b)[8]; assert.ok(mid >= 1 && mid < 2, `중간 ${mid}`); assert.ok(low <= 4, `서툰 ${low}`);
 });
+
+test('정찰 보고: 전체판 인트로는 30초 이하, 찍히는 줄과 말풍선은 칸을 넘지 않는다', () => {
+  assert.ok(FLOW.SCOUT.reduce((a, c) => a + c.len, 0) <= 30); for (const c of FLOW.SCOUT) for (const [, l] of c.say) assert.ok(l.length <= 16, l);
+  const C = league(5, () => true), s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: C }; for (const c of STORY.SCENES) for (const [who, L] of FLOW.linesOf(c, s)) if (who === '#report') assert.ok(L.length <= 5 && L.every((l) => l.length <= 16), L.join());
+});
+test('연말 보고: 한 시즌이 한 해, 떨어진 해에도 한 번만 나온다', () => {
+  const C = CR.newCareer(3); CR.openSeason(C); assert.equal(CR.yearOf(C), 11); const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: C }; assert.equal(FLOW.yearEnd(s), null); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, false); }
+  assert.equal(C.phase, 'miss'); const y = FLOW.yearEnd(s); assert.equal(y.told, 11); for (const l of y.lines[0][1]) assert.ok(l.length <= 18, l); C.told = 11; assert.equal(FLOW.yearEnd(s), null); CR.openSeason(C, true); assert.equal(CR.yearOf(C), 12); assert.equal(CR.yearOf({ no: 3 }), 13);
+});

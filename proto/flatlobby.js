@@ -1,18 +1,20 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=24';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=24';
-import { RUG } from './ui.js?v=24';
-import * as CR from './career.js?v=24';
-import { DIVS, FOES } from './foes.js?v=24';
-import { makeLobby, PART } from './lobby.js?v=24';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=25';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=25';
+import { RUG } from './ui.js?v=25';
+import * as CR from './career.js?v=25';
+import { DIVS, FOES } from './foes.js?v=25';
+import { makeLobby, PART } from './lobby.js?v=25';
 
-const SAYS = ['벽은 웃지 않던데.', '한 판 더 칠까.', '손목이 근질근질하다.', '세계까지 몇 판이더라.'];
+const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
 const SHOP = { photo: [45, 49], lamp: [-27, 24], stove: [26, 24], score: [41, 24], coffee: [54, 23], plant: [54, 9], chair: [-26, 9], bag: [38, 9], basket: [-12, 9] }, SMALL = 0.6;
 export function makeFlatLobby(X) {
   const base = makeLobby(X), { save, text, textW, btn, push, col } = X; let said = null, press = null, inside = false;
   const F = (q, x, y, w, h, c) => { q.fillStyle = c; q.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, Math.round(w * 2) / 2, Math.round(h * 2) / 2); };
   const place = () => { const { W, H, ox, oy } = X.view(), top = Math.max(5, Math.min(24, oy - 14)), tab = H - 40, go = tab - 41, card = go - 30, g = Math.min(card - 25, top + 246); return { W, H, ox, oy, top, tab, go, card, g, cut: cutOf(g - top - 40) }; };
+  /** 간판 글씨. 2층을 덜어 낸 만큼 내려온다 */
+  const sign = (q, ox, g, cut) => text(q, '새마을 탁구장', ox - 4, g + 1 - (354 - cut) / 2 + 5, { font: 'b', align: 0.5, color: CREAM });
   const pill = (q, id, x, y, w, run) => { plate(q, x, y, w, 18, X.down(id) ? PAL.cream2 : CREAM, { n: 5 }); push({ id, x: x - 2, y: y - 5, w: w + 4, h: 28, go: run }); };
   function at(id) { if (inside) return base.at(id); const { ox, g } = place(), [x, y] = SHOP[id], [w, h] = X.propSize(id).map((v) => v * SMALL); return [ox + x - w / 2, g - y - h, w, h]; }
 
@@ -20,7 +22,7 @@ export function makeFlatLobby(X) {
   function scene(decor = false) {
     inside = !!decor; if (decor) { base.scene(decor); return; }
     const { W, H, ox, g } = place(); X.go0(`street${g}_${place().cut}`); const { q, now } = X.view(), C = RUG[X.look('rug')], who = X.guests(), L = [...who.sit, who.door].filter(Boolean).slice(0, 2);
-    X.pegs([-48, -29, -10, 10, 29, 48].map((x) => ox + x), g - 86, 0.5); for (const id of ['photo', 'lamp', 'stove', 'score', 'coffee']) X.put(id);
+    const cut = place().cut; sign(q, ox, g, cut); X.pegs([-36, -22, -8, 7, 21, 35].map((x) => ox - 4 + x), g - (cut > 99 ? 61 : 108), 0.5); for (const id of ['photo', 'lamp', 'stove', 'score', 'coffee']) X.put(id);
     if (C) rug(q, ox + 6, g - 21, 36, g - 9, 42, C, false); table(q, ox + 6, g - 40, 27, g - 30, 34, 17, X.look('table')); net(q, ox + 6, g - 34, 31, 4); for (const id of ['plant', 'chair', 'bag', 'basket']) X.put(id);
     const spot = [[ox - 58, 0], [ox + 60, 1]], fy = g + 17; if (X.kids() > 0) X.child(0, ox - 34, g + 10); if (X.kids() > 4) X.child(1, ox + 36, g + 10);
     L.forEach((id, i) => { const [x, f] = spot[i]; X.figure(id, x, fy, !f); push({ id: i ? 'folk2' : 'folk', x: x - 20, y: fy - 58, w: 40, h: 60, go: () => { said = { x, y: fy - 60, s: X.word(id), t: now }; } }); });
@@ -55,9 +57,9 @@ export function makeFlatLobby(X) {
     });
   }
   function title(where, run) {
-    const { W, H, ox, top } = place(), go = H - 62, g = Math.min(go - 54, top + 262); inside = false; X.go0(`street${g}_${cutOf(g - top - 62)}`); const { q, now } = X.view(); table(q, ox + 6, g - 40, 27, g - 30, 34, 17, X.look('table')); net(q, ox + 6, g - 34, 31, 4); X.big(X.heroKey(), ox, g + 22, 74);
+    const { W, H, ox, top } = place(), go = H - 62, g = Math.min(go - 54, top + 262); inside = false; X.go0(`street${g}_${cutOf(g - top - 62)}`); const { q, now } = X.view(); sign(q, ox, g, cutOf(g - top - 62)); table(q, ox + 6, g - 40, 27, g - 30, 34, 17, X.look('table')); net(q, ox + 6, g - 34, 31, 4); X.big(X.heroKey(), ox, g + 22, 74);
     X.front(); const p = X.view().q, y = top + 14, L = (dx, dy, c) => text(p, '탁구왕', ox + dx, y + dy, { font: 'b', k: 6, align: 0.5, color: c }); for (const [a, b] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1.5, 3], [1.5, 3], [0, 4.5], [-1, 4], [1, 4]]) L(a, b, INK); L(0, 2.5, PAL.mauve2); L(0, 0, CREAM); ball(p, ox - 74, y + 2 - Math.round(Math.abs(Math.sin(now * 3)) * 9), 4);
-    const s = where ?? '십 년째, 벽하고만.', w = textW(s, 'b') + 20; plate(p, ox - w / 2, go - 26, w, 18, where ? CREAM : NAVY, { n: 5 }); text(p, s, ox, go - 22.5, { font: 'b', align: 0.5, color: where ? INK : CREAM }); btn('go', ox - 82, go, 164, 42, null, run, { main: true }); text(p, where ? '이어 친다' : '시작한다', ox, go + 10 + (X.down('go') ? 1 : 0), { font: 'b', k: 2, align: 0.5, color: CREAM });
+    const s = where ?? '지구 정복, 십 년째 미착수.', w = textW(s, 'b') + 20; plate(p, ox - w / 2, go - 26, w, 18, where ? CREAM : NAVY, { n: 5 }); text(p, s, ox, go - 22.5, { font: 'b', align: 0.5, color: where ? INK : CREAM }); btn('go', ox - 82, go, 164, 42, null, run, { main: true }); text(p, where ? '이어 친다' : '시작한다', ox, go + 10 + (X.down('go') ? 1 : 0), { font: 'b', k: 2, align: 0.5, color: CREAM });
     icon(p, 'gear', W - 15, top + 9, 1.35, INK); push({ id: 'gear', x: W - 27, y: top - 6, w: 26, h: 30, go: X.setup });
   }
 

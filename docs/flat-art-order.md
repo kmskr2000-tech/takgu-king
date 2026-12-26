@@ -1,5 +1,7 @@
 # 탁구왕 4번 화풍(납작한 도트) 제미나이 그림 주문
 
+> 2026-12-26: 이 주문의 그림이 모두 와서 게임에 들어갔다. 묶는 도구는 `tools/pack_flat.py`.
+
 - 쓰는 곳: 사용자 PC의 Aside 브라우저에 로그인된 제미나이. 새 탭을 따로 열어 쓴다.
 - 기준 그림: 게임 화면 https://kmskr2000-tech.github.io/takgu-king/proto/?full=1 (화면을 갈무리해 함께 올린다). 못 올리면 아래 글만으로 만든다.
 - 그림마다 새 채팅에서 만든다. 가능한 가장 큰 크기의 원본 PNG로 받아 `D:\claude dev\takgu-flat\`에 아래 파일 이름으로 저장한다. 다 되면 이 저장소의 `art/flat-gemini` 브랜치에 `art-src/flat/` 폴더로 올린다(main에는 올리지 않는다).
