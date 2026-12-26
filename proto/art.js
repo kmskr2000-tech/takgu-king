@@ -1,6 +1,7 @@
 // 그려 온 도트(proto/img). tools/make_sprites.py 가 원본 시트에서 뽑는다. 입체 도트 화면(?hd)에서만 쓴다.
 // 한 점 = 인물 층의 한 점(화면 도트의 절반). 못 불러오면 null 이고, 코드로 그린 인물이 대신 나온다.
-import { PAL, OUTFIT } from './sprites.js?v=22';
+import { TOON, prop as celProp, propSize as celSize, child as celChild } from './toon.js?v=23';
+import { PAL, OUTFIT } from './sprites.js?v=23';
 const CELL = 176, FOOT = 148; // 인물 한 칸과 발 기준선
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const PROPS = { coffee: [0, 54, 89], chair: [56, 50, 73], lamp: [108, 32, 89], stove: [142, 46, 84], plant: [190, 49, 72], basket: [241, 46, 52], bag: [289, 58, 69], desk: [349, 72, 60], bench: [423, 126, 41], board: [551, 92, 60], score: [645, 68, 48], photo: [715, 69, 59] };
@@ -59,7 +60,7 @@ export function small(src) {
   q.putImageData(im, 0, 0); minis.set(src, c); return c;
 }
 /** 소품. x, y 는 아래 가운데 */
-export function prop(q, name, x, y, k = 1) { const [sx, w, h] = PROPS[name]; q.drawImage(ART.img.props, sx, 0, w, h, Math.round((x - w * k / 4) * 2) / 2, Math.round((y - h * k / 2) * 2) / 2, w * k / 2, h * k / 2); }
-export const propSize = (name) => [PROPS[name][1] / 2, PROPS[name][2] / 2];
+export function prop(q, name, x, y, k = 1) { if (TOON.on) { celProp(q, name, x, y, k); return; } const [sx, w, h] = PROPS[name]; q.drawImage(ART.img.props, sx, 0, w, h, Math.round((x - w * k / 4) * 2) / 2, Math.round((y - h * k / 2) * 2) / 2, w * k / 2, h * k / 2); }
+export const propSize = (name) => TOON.on ? celSize(name) : [PROPS[name][1] / 2, PROPS[name][2] / 2];
 /** 관원 아이. f: 0 서기, 1 걷기 */
-export function child(q, i, f, x, y, flip) { q.save(); q.translate(Math.round(x), Math.round(y)); if (flip) q.scale(-1, 1); q.drawImage(ART.img.kids, i * 84, f * 104, 84, 104, -21, -48, 42, 52); q.restore(); }
+export function child(q, i, f, x, y, flip) { if (TOON.on) { celChild(q, i, f, x, y, flip); return; } q.save(); q.translate(Math.round(x), Math.round(y)); if (flip) q.scale(-1, 1); q.drawImage(ART.img.kids, i * 84, f * 104, 84, 104, -21, -48, 42, 52); q.restore(); }

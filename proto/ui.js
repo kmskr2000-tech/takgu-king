@@ -1,4 +1,5 @@
 // 로비의 단추, 아이콘, 라켓. 인물과 같은 굵기(화면 도트의 절반)로 그리고, 아이콘은 한 번 구워 두고 쓴다.
+import * as T3 from './toon.js?v=23';
 const LINE = '#1b1220', bank = new Map();
 const mix = (a, b, k) => { const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return `#${A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 /** n×n 점에 그린 뒤 둘레에 어두운 선을 두른다 */
@@ -25,18 +26,20 @@ const ICONS = {
   coin: (r, o) => { o(16, 16, 8, '#c77d20'); o(15, 15, 7, '#ffd65a'); o(16, 16, 5, '#f2b632'); r(10, 10, 4, 2, '#fff3c4'); r(10, 12, 2, 3, '#fff3c4'); r(14, 12, 5, 1, '#a8641f'); r(13, 13, 2, 7, '#a8641f'); r(18, 13, 2, 7, '#fff3c4'); r(14, 20, 5, 1, '#fff3c4'); },
   ball: (r, o) => { o(16, 16, 8, '#d1601c'); o(15, 15, 7, '#ff9a3c'); o(13, 13, 3, '#ffd08a'); r(11, 11, 3, 2, '#fff3dc'); r(12, 20, 3, 1, LINE); r(15, 18, 1, 2, LINE); r(16, 17, 1, 3, LINE); r(17, 19, 5, 1, LINE); },
 };
-export function icon(q, id, x, y, k = 1) { put(q, bake(id, 33, ICONS[id]), x, y, k); }
+export function icon(q, id, x, y, k = 1) { if (T3.TOON.on) { T3.icon(q, id, x, y, k); return; } put(q, bake(id, 33, ICONS[id]), x, y, k); }
 /** 라켓. 고무에 빛이 돌고 손잡이에 나뭇결이 있다. 못 건 자리는 벽에 남은 그림자처럼 어둡게 */
 export function racket(q, x, y, [c, d], on, k = 1) {
+  if (T3.TOON.on) { T3.racket(q, x, y, [c, d], on, k); return; }
   if (!on) { q.globalAlpha = 0.34; q.drawImage(bake('hole', 60, (r, o) => { o(30, 22, 14, '#1b1220'); r(26, 36, 9, 17, '#1b1220'); }), x - 15 * k, y - 11 * k, 30 * k, 30 * k); q.globalAlpha = 1; return; }
   const im = bake(`r${c}`, 60, (r, o) => { r(26, 34, 9, 18, '#a8683a'); r(27, 34, 3, 18, '#d99a5b'); r(33, 34, 2, 18, '#7a4526'); r(26, 38, 9, 1, '#7a4526'); r(24, 32, 13, 5, '#e8c08a'); r(24, 35, 13, 2, '#b88450'); o(30, 21, 14, mix(d, '#1b1220', 0.3)); o(30, 20, 13, c); o(27, 17, 8, mix(c, '#ffffff', 0.14)); o(25, 14, 4, mix(c, '#ffffff', 0.34)); r(22, 12, 3, 2, '#fff4dc'); });
   q.drawImage(im, x - 15 * k, y - 11 * k, 30 * k, 30 * k);
 }
-export const signed = (q, id, x, y, c, on) => { if (!on) { q.globalAlpha = 0.3; put(q, bake('nob', 20, (r, o) => o(10, 10, 6, '#1b1220')), x, y); q.globalAlpha = 1; return; } put(q, bake(`b${c}`, 20, (r, o) => { o(10, 10, 7, mix(c, '#3a1a30', 0.35)); o(9, 9, 6, c); o(7, 7, 2, mix(c, '#ffffff', 0.6)); r(7, 13, 2, 1, LINE); r(9, 11, 1, 2, LINE); r(10, 12, 4, 1, LINE); }), x, y); };
+export const signed = (q, id, x, y, c, on) => { if (T3.TOON.on) { q.globalAlpha = on ? 1 : 0.25; T3.ball(q, x, y, 3.2, on ? c : '#5b6b88'); q.globalAlpha = 1; return; } if (!on) { q.globalAlpha = 0.3; put(q, bake('nob', 20, (r, o) => o(10, 10, 6, '#1b1220')), x, y); q.globalAlpha = 1; return; } put(q, bake(`b${c}`, 20, (r, o) => { o(10, 10, 7, mix(c, '#3a1a30', 0.35)); o(9, 9, 6, c); o(7, 7, 2, mix(c, '#ffffff', 0.6)); r(7, 13, 2, 1, LINE); r(9, 11, 1, 2, LINE); r(10, 12, 4, 1, LINE); }), x, y); };
 const F = (q, x, y, w, h, s, a = 1) => { q.globalAlpha = a; q.fillStyle = s; q.fillRect(x, y, w, h); q.globalAlpha = 1; };
 const SKIN = { wood: ['#1a1c33', '#5d668f'], plank: ['#1a1c33', '#5d668f'], card: ['#1d2039', '#4b547c'], dark: ['#131529', '#3d456b'], red: ['#c43a33', '#ee8a68'], paper: ['#f6ead0', '#1b1220'] };
 /** 단추와 판: 한 가지 색에 가는 선 하나. 두께, 못, 놋쇠 테는 쓰지 않는다. 누르면 반 점 내려가고 밝아진다 */
 export function board(q, x, y, w, h, skin = 'wood', { down = false, depth = 1, plain = false } = {}) {
+  if (T3.TOON.on) { T3.board(q, x, y, w, h, skin, { down, plain }); return; }
   x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2 + (down ? 0.5 : 0); w = Math.round(w * 2) / 2; h = Math.round((h - (depth > 1 ? depth - 1 : 0)) * 2) / 2; const [fill, line] = SKIN[skin], solid = skin === 'red' || skin === 'paper', al = solid ? 1 : plain ? 0.82 : 0.9;
   F(q, x + 0.5, y + h, w - 1, 0.5, '#07060d', 0.5); F(q, x + 0.5, y, w - 1, h, down && !solid ? '#2a2f52' : fill, al); F(q, x, y + 0.5, 0.5, h - 1, fill, al); F(q, x + w - 0.5, y + 0.5, 0.5, h - 1, fill, al);
   if (plain && !solid) return; if (skin === 'red') { F(q, x + 0.5, y, w - 1, 0.5, line); F(q, x + 0.5, y + h - 1, w - 1, 1, '#8e2430'); return; }
@@ -45,6 +48,7 @@ export function board(q, x, y, w, h, skin = 'wood', { down = false, depth = 1, p
 /** 탁구대. 뒤가 좁은 사다리꼴을 점 단위로 굽는다. x: 가운데, y: 뒤 모서리 */
 const TOP = { green: ['#3fa28c', '#256b62', '#56b8a0', '#17484a', '#0e2c33'], blue: ['#4a86d8', '#2a4f9e', '#6aa4ee', '#1c356f', '#111f47'], wine: ['#b0506e', '#742c4c', '#cc7088', '#4e1c36', '#2e1022'], black: ['#4b5268', '#2b3044', '#646c86', '#1a1d2c', '#0f111b'], pink: ['#ec94b0', '#c2607f', '#ffb6ca', '#873c58', '#54223a'] };
 export function table(q, x, y, crown, tone = 'green') {
+  if (T3.TOON.on) { T3.table(q, x, y + 1, 31, y + 31, 41, 25, tone); T3.net(q, x, y + 13, 37, 7); return; }
   const T = TOP[tone] ?? TOP.green;
   q.globalAlpha = 0.2; q.fillStyle = '#0b0610'; for (let i = 0; i < 3; i++) q.fillRect(x - 38 + i * 2, y + 52 + i, 76 - i * 4, 7 - i * 2); q.globalAlpha = 1;
   const C = 84, K = 1.2, im = bake(`table${crown ? 1 : 0}${tone}`, 168, (p) => { const g = (v) => Math.round(C + (v - C) * K), t = (v) => Math.round(v * 1.1), r = (x, y, w, h, s) => p(g(x), t(y) + 1, Math.max(1, g(x + w) - g(x)), Math.max(1, t(y + h) - t(y)), s);
@@ -57,7 +61,7 @@ export function table(q, x, y, crown, tone = 'green') {
   q.drawImage(im, Math.round(x) - 42, y - 1, 84, 84);
 }
 /** 벽 앞에서 튀는 공 */
-export const pingpong = (q, x, y, R = 4, c = '#ff9a3c') => put(q, bake(`pp${R}${c}`, 18, (r, o) => { o(9, 9, R, mix(c, '#5a1a20', 0.42)); o(8, 8, R - 1, c); o(7, 7, Math.max(1, R - 3), mix(c, '#ffffff', 0.45)); r(7, 6, 2, 1, '#ffffff'); }), x, y);
+export const pingpong = (q, x, y, R = 4, c = '#ff9a3c') => T3.TOON.on ? T3.ball(q, x, y, R * 0.5 + 0.2, c) : put(q, bake(`pp${R}${c}`, 18, (r, o) => { o(9, 9, R, mix(c, '#5a1a20', 0.42)); o(8, 8, R - 1, c); o(7, 7, Math.max(1, R - 3), mix(c, '#ffffff', 0.45)); r(7, 6, 2, 1, '#ffffff'); }), x, y);
 /** 인물 뒤의 무대: 어두운 벽, 위에서 떨어지는 빛 세 단, 마룻바닥 */
 export function backdrop(q, x, y, w, h, c) {
   const fy = y + h - 20, cx = x + w / 2; F(q, x, y, w, h, mix(c, '#1b1220', 0.5)); for (let i = 0; i < w / 14; i++) F(q, x + i * 14, y, 0.5, h, '#1b1220', 0.35);
@@ -66,6 +70,7 @@ export function backdrop(q, x, y, w, h, c) {
 }
 /** 기술 노트의 작은 그림: 옆에서 본 탁구대와 공이 가는 길. 42×38 */
 export function howto(q, x, y, id, on = true) {
+  if (T3.TOON.on) { T3.howto(q, x, y, id, on); return; }
   const key = `how${id}${on}`; let c = bank.get(key); if (!c) {
     c = document.createElement('canvas'); c.width = 84; c.height = 76; const g = c.getContext('2d'), r = (a, b, w, h, s) => { g.fillStyle = s; g.fillRect(a, b, w, h); }, I = '#5a3a2c';
     r(1, 0, 82, 76, I); r(0, 1, 84, 74, I); r(2, 2, 80, 72, '#262c4b'); r(2, 2, 80, 1, '#3d466c');
@@ -86,6 +91,7 @@ export function howto(q, x, y, id, on = true) {
 export const RUG = { wine: ['#c9924e', '#7a2230', '#722030', '#a9713f', '#5a1420'], forest: ['#c9a85a', '#24584a', '#205044', '#8fa85a', '#143a30'], navy: ['#c9a45a', '#2c3c78', '#28376e', '#7f8fd0', '#1a2450'], stripe: ['#c9924e', '#8a2f30', '#b08a5c', '#c9924e', '#4a1820'] };
 /** 꾸미기 견본. 30×24 */
 export function swatch(q, x, y, kind, id) {
+  if (T3.TOON.on) { T3.swatch(q, x, y, kind, id, RUG[id]); return; }
   const R = (a, b, w, h, c) => { q.fillStyle = c; q.fillRect(x + a, y + b, w, h); };
   if (kind === 'table') { const T = TOP[id]; for (let j = 0; j < 26; j++) { const w = 9 + j * 0.18; R(15 - w, 4 + j / 2, w * 2, 0.5, mix(T[0], T[1], j / 25)); } R(6, 4, 18, 0.5, '#eaf5e6'); R(1.5, 17, 27, 1, '#ffffff'); R(1.5, 18, 27, 2, T[3]); R(4, 20, 2, 4, '#8b98bd'); R(24, 20, 2, 4, '#8b98bd'); R(4, 8, 22, 1, '#ffffff'); R(4.5, 9, 21, 2.5, '#1d3d4a'); return; }
   if (kind === 'rug') { if (id === 'none') { for (let j = 0; j < 4; j++) { R(2, 4 + j * 4.5, 26, 4, j % 2 ? '#7a4a2e' : '#6d4028'); R(2, 4 + j * 4.5, 26, 0.5, '#9a6440'); } return; } const C = RUG[id]; R(2, 4, 26, 18, C[4]); R(3, 5, 24, 16, C[0]); for (let j = 0; j < 14; j++) R(4, 6 + j, 22, 1, id === 'stripe' ? C[1 + (j >> 1 & 1)] : C[1]); if (id !== 'stripe') { R(6, 8, 18, 10, C[3]); R(7, 9, 16, 8, C[1]); } return; }

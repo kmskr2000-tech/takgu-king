@@ -1,8 +1,10 @@
 // 새마을 탁구장: 원근 투영과 배경(한 번만 굽는다)
-import { canvasOf, rect, text, shade, col } from './gfx.js?v=22';
-import { rngOf } from './sim.js?v=22';
+import { canvasOf, rect, text, shade, col } from './gfx.js?v=23';
+import { rngOf } from './sim.js?v=23';
 
-export const K = 0.535, HORIZON = -80, SPAN = 310, NEAR = 66;
+export const K = 0.535, HORIZON = -80, SPAN = 310;
+export let NEAR = 66; // 탁구대 앞 모서리의 반 폭
+export const setNear = (v) => { NEAR = v; };
 /** 탁자 좌표(x 0..100, y 0 앞 .. 1 뒤, z 위로 px) → 화면. ox, oy 는 장면 원점 */
 export function project(x, y, z = 0) { const f = 1 / (1 + K * y); return [(x - 50) / 50 * NEAR * f, HORIZON + SPAN * f - z * f, f]; }
 

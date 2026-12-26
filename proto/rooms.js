@@ -1,6 +1,6 @@
 // 입체 도트 방의 재질: 벽과 바닥을 화면보다 촘촘한 도트로 한 번 굽는다. 명암은 hd.js 의 등불이 넣는다
-import { canvasOf, text } from './gfx.js?v=22';
-import { rngOf } from './sim.js?v=22';
+import { canvasOf, text } from './gfx.js?v=23';
+import { rngOf } from './sim.js?v=23';
 
 export const WALL_W = 512, WALL_H = 480; // 벽 1칸 = 방의 1. 아래 끝이 바닥
 const FLOOR_W = 768, FLOOR_H = 960;
