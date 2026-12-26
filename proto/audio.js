@@ -1,4 +1,9 @@
-// 소리는 전부 그 자리에서 만든다
+// 공 치는 소리는 전부 그 자리에서 만든다. 박수·책장·분필·나무 소리만 카툰판에서 녹음 파일(cel/snd, CC0)을 쓴다
+let base = null; const bank = {};
+/** 카툰판이 켜질 때 한 번 부른다. 파일이 없거나 늦으면 그 소리만 빠진다 */
+export function useSamples(dir) { base = dir; if (ac) loadSamples(); }
+function loadSamples() { for (const n of ['clap', 'cheer', 'page', 'chalk', 'knock']) fetch(new URL(`${base}/${n}.mp3`, import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => ac.decodeAudioData(b)).then((b) => { bank[n] = b; }).catch(() => {}); }
+function sample(n, vol, at = 0) { if (!ac || !bank[n]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bank[n]; g.gain.value = vol; s.connect(g).connect(out); s.start(ac.currentTime + at); }
 let ac = null, out = null, noise = null, on = true;
 export function setSound(v) { on = v; if (out) out.gain.value = on ? 0.5 : 0; }
 export function unlock() {
@@ -6,6 +11,7 @@ export function unlock() {
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   ac = new C(); out = ac.createGain(); out.gain.value = on ? 0.5 : 0; out.connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (base) loadSamples();
 }
 function tone(f, f2, len, vol, type = 'square', at = 0) {
   if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -30,4 +36,8 @@ export const sfx = {
   lose() { tone(330, 311, 0.25, 0.12); tone(247, 220, 0.5, 0.12, 'square', 0.22); },
   lamp() { hiss(0.03, 0.5, 1200); tone(120, 80, 0.04, 0.4, 'triangle'); },
   ui() { tone(700, 900, 0.05, 0.12); },
+  clap(big) { sample(big ? 'cheer' : 'clap', big ? 0.9 : 0.6, 0.15); },
+  page() { sample('page', 0.7); },
+  chalk() { sample('chalk', 0.6); },
+  knock() { sample('knock', 0.9); },
 };

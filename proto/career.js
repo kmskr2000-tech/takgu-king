@@ -1,6 +1,6 @@
 // 커리어: 부마다 리그 한 시즌, 4위 안이면 대회 세 판, 우승하면 윗부. 화면과 분리된 규칙. docs/career-design.md
-import { rngOf } from './sim.js?v=22';
-import { DIVS, FOES } from './foes.js?v=22';
+import { rngOf } from './sim.js?v=23';
+import { DIVS, FOES } from './foes.js?v=23';
 
 export const CUT = 4, ROUNDS = ['8강', '4강', '결승'], ME = 'me';
 export const BALLS = (rank, no = 1) => Math.min(3, ({ 1: 3, 2: 2 }[rank] ?? 1) + (no > 2 ? 1 : 0)); // 리그 순위가 대회의 공(목숨) 수다. 세 번째 시즌부터는 하나를 더 준다
