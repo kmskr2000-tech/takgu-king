@@ -1,7 +1,7 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { NIGHTS, RIVALS, stageOf } from './sim.js?v=29';
-import { foeOf, TEAMS } from './league.js?v=29';
-import * as STORY from './story.js?v=29';
+import { NIGHTS, RIVALS, stageOf } from './sim.js?v=30';
+import { foeOf, TEAMS } from './league.js?v=30';
+import * as STORY from './story.js?v=30';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
 export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다
@@ -90,8 +90,8 @@ export const SCENES = [
 export const linesOf = (c, s) => (typeof c.lines === 'function' ? c.lines(s) : c.lines);
 export const pendingScene = (s) => (STORY.isCareer(s) ? STORY.SCENES : SCENES).find((c) => !s.seen.includes(c.id) && c.when(s)) ?? null;
 export const yearEnd = STORY.yearEnd;
-/** 탁구장에 돌아왔을 때 나올 장면: 우승 장면, 연말 보고, 나머지 차례 */
-export const nextScene = (s) => { const c = pendingScene(s); return c?.ahead ? c : STORY.yearEnd(s) ?? c; };
+/** 탁구장에 돌아왔을 때 나올 장면: 우승 장면, 연말 보고, 새로 찾은 합체기, 나머지 차례, 귀띔 */
+export const nextScene = (s) => { const c = pendingScene(s); return c?.ahead ? c : STORY.yearEnd(s) ?? STORY.fuseNews(s) ?? c ?? STORY.hintScene(s); };
 export const mustSee = (s) => !!nextScene(s)?.must;
 export const INTRO = [ // 초, [말하는 사람, 대사]. 그림 다섯 장은 지금 것 그대로
   { len: 5.5, say: [[null, '십 년. 벽하고만.']] }, { len: 6.2, say: [['sunja', '오늘로 딱 십 년이다.'], ['sunja', '이제 사람하고 쳐라.']] },
@@ -109,7 +109,7 @@ export const SCOUT = [
 export const introOf = (s) => (STORY.isCareer(s) ? SCOUT : INTRO);
 
 /** 커리어의 새 저장. 옛 저장에서는 설정, 탁구장, 옷만 가져온다 */
-export const newCareerSave = (old) => ({ mode: 'career', opt: { snd: true, vib: true, ...old?.opt }, ...(old?.gym ? { gym: old.gym } : {}), kit: [], slot: [], firsts: [], ends: [], career: null, scout: 1 });
+export const newCareerSave = (old) => ({ mode: 'career', opt: { snd: true, vib: true, ...old?.opt }, ...(old?.gym ? { gym: old.gym } : {}), kit: [], saw: [], slot: [], firsts: [], ends: [], career: null, scout: 1 });
 
 export const THINGS = { wall: (s) => s.tut && !!s.wins.sunja, door: (s) => !!s.wins.sunja, note: (s) => s.seen.includes('note'), night: nightOpen, shelf: (s) => s.balls.length > 0, king: kingOpen, league: leagueOpen };
 

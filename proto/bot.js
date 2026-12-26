@@ -1,12 +1,12 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=29';
-import { deal, nightTune, SLOTS } from './hands.js?v=29';
-import { LADDER } from './flow.js?v=29';
-import { DIVS, FOES, matchFor } from './foes.js?v=29';
-import * as CR from './career.js?v=29';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=30';
+import { deal, nightTune, SLOTS } from './hands.js?v=30';
+import { LADDER } from './flow.js?v=30';
+import { DIVS, FOES, matchFor } from './foes.js?v=30';
+import * as CR from './career.js?v=30';
 
-export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1 }) {
-  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease });
+export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null }) {
+  const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease, plus });
   const r = rngOf(seed * 7919 + 13);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
   let plan = null, lastBall = null, need = [];
@@ -27,7 +27,9 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
           // 고른 한 수에 맞춰 치는 사람: 몸쪽으로, 둘 쌓고 반대로, 타구를 바꿔 가며
           if (want('jab') && !['yuna', 'xeno'].includes(rival) && plan.lane === best) plan.lane = m.oppX < 32 ? 0 : m.oppX > 68 ? 2 : 1;
           if (want('feint') && !m.chance) { const [a, b] = m.mine.slice(-2); if (b != null) plan.lane = a === b ? (b === 0 ? 2 : 0) : b; }
-          if (want('beat') && m.last?.shot === plan.shot && !m.chance) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') && m.ball.kind !== 'cut' ? 'cut' : 'wall';
+          if (want('beat') && !m.bind.keep && m.last?.shot === plan.shot && !m.chance) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') && m.ball.kind !== 'cut' ? 'cut' : 'wall';
+          // 합체기를 노리고 치는 사람: 띄우고 때리기, 색이 있으면 색부터
+          const k = m.ball.kind, T = m.techs; if (go && !m.chance) { if (go === 'bolt' && !m.ball.floated && k !== 'cut' && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow', 'wall', 'counter'].includes(go) && ['drive', 'kill'].includes(k) && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow'].includes(go) && k === 'cut' && T.has('drive')) plan.shot = 'drive'; if (m.ball.floated && plan.shot === 'cut') plan.shot = 'wall'; }
         }
         inp.held = true; if (m.ball.t > react) inp.target = plan.x; inp.lane = plan.lane;
         if (m.ball.t >= plan.at) { inp.held = false; inp.release = plan.shot; }

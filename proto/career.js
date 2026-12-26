@@ -1,17 +1,17 @@
 // 커리어: 부마다 리그 한 시즌, 4위 안이면 대회 세 판, 우승하면 윗부. 화면과 분리된 규칙. docs/career-design.md
-import { rngOf } from './sim.js?v=29';
-import { DIVS, FOES, powerOf } from './foes.js?v=29';
+import { rngOf } from './sim.js?v=30';
+import { DIVS, FOES, powerOf } from './foes.js?v=30';
 
 export const CUT = 4, ROUNDS = ['8강', '4강', '결승'], ME = 'me';
 export const BALLS = (rank, no = 1, div = 0) => Math.min(3, ((div > 2 ? { 1: 2 } : { 1: 3, 2: 2 })[rank] ?? 1) + (no > 2 ? 1 : 0)); // 리그 순위가 대회의 공(목숨) 수다. 세 번째 시즌부터는 하나를 더 준다. 위의 두 부는 1위만 둘이다
 const ofDiv = (d) => Object.values(FOES).filter((f) => f.div === d && !f.rival);
 /** 우승한 부에서 제노가 찾아와 치는 시범전: 부 → [몇 점 먼저, 상한] */
 export const SHOW = { 0: [3, 4], 2: [5, 6] };
-/** 끼울 수 있는 수: 하나, 구청장배에서 이기면 둘, 전국 선수권에서 이기면 셋 */
+/** 끼울 수 있는 응용기: 하나, 구청장배에서 이기면 둘, 전국 선수권에서 이기면 셋 */
 export const slotsOf = (hung) => 1 + (hung.includes('sunja') ? 1 : 0) + (hung.includes('docheol') ? 1 : 0);
 export const TOP = DIVS.length - 1;
 const beaten = (C, id) => (C.book[id]?.w ?? 0) > 0;
-/** 아랫부에서 같이 올라온 조연: 아직 수를 못 베낀 사람이 먼저다 */
+/** 아랫부에서 같이 올라온 조연: 아직 못 이겨 본 사람이 먼저다 */
 function risen(C) { const L = ofDiv(C.div - 1).filter((f) => f.cast && f.gives); return (L.find((f) => !beaten(C, f.id)) ?? L[0])?.id; }
 /** 그 시즌의 상대. 라켓을 건 라이벌은 다 같이 올라온다. 방어 시즌에는 제노까지 다섯과, 아직 못 이겨 본 사람이 돌아온다 */
 function crew(C) {

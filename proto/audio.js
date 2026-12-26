@@ -30,6 +30,7 @@ export const sfx = {
   tap(n) { tone(150 + n * 20, 60, 0.09, 0.7, 'triangle'); hiss(0.03, 0.35, 500); },
   read() { tone(880, 440, 0.12, 0.16); tone(440, 220, 0.2, 0.16, 'square', 0.1); },
   whiff() { hiss(0.18, 0.4, 900); },
+  fuse() { tone(220, 880, 0.16, 0.2, 'triangle'); tone(880, 880, 0.12, 0.12, 'square', 0.12); tone(1320, 1320, 0.26, 0.12, 'square', 0.2); },
   chance() { tone(660, 660, 0.09, 0.14); tone(990, 990, 0.18, 0.14, 'square', 0.09); },
   finish() { tone(180, 40, 0.5, 0.8, 'triangle'); hiss(0.3, 0.8, 1400); tone(1400, 300, 0.25, 0.2); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 0.13, 'square', i * 0.09)); },

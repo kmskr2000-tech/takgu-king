@@ -1,5 +1,5 @@
 // 상대 명단: 치는 방식(TYPES) × 버릇(HABITS) × 부의 체급(DIVS). 한 사람이 createMatch 의 rival 과 tune 한 덩어리가 된다. docs/career-design.md 6절
-import { RIVALS, SERIOUS } from './sim.js?v=29';
+import { RIVALS, SERIOUS } from './sim.js?v=30';
 
 /** 치는 방식. base 는 규칙과 몸놀림의 바탕, tech 는 잘 받아내면 베끼는 기술, rule 두 줄은 처음 만날 때, tip 은 진 뒤와 수첩에 */
 export const TYPES = {
@@ -38,7 +38,7 @@ const TEAM = { y: ['은하수', 'yellow', 'y'], m: ['중앙시장', 'green', 'm'
   jp: ['일본', 'red', 'r'], in: ['인도', 'purple', 'p'], th: ['태국', 'green', 'm'], vn: ['베트남', 'red', 'r'], mn: ['몽골', 'blue', 'u'], tw: ['대만', 'pink', 'q'], id: ['인도네시아', 'green', 'm'],
   de: ['독일', 'white', 'l'], ng: ['나이지리아', 'green', 'm'], se: ['스웨덴', 'blue', 'u'], br: ['브라질', 'yellow', 'y'], it: ['이탈리아', 'green', 'm'], fr: ['프랑스', 'blue', 'u'] };
 const P = (id, name, team, type, body, hair, power, habits, line, more = {}) => ({ id, name, team: TEAM[team][0], c: TEAM[team][2], type, look: `${body}:${TEAM[team][1]}:::${hair}`, power, habits, line, div: 0, ...more });
-/** power: 그 부 안에서 다른 사람끼리의 경기에서 쓰는 힘. poise: 체급 위에 더하는 자세. gives: 처음 이기면 베끼는 수 */
+/** power: 그 부 안에서 다른 사람끼리의 경기에서 쓰는 힘. poise: 체급 위에 더하는 자세. gives: 처음 이기면 보여 주는 응용기(벽에서 따라 치면 내 것) */
 export const FOES = Object.fromEntries([
   P('lee', '이과장', 'l', 'cut', 'docheol', 'black', 1, ['short'], '점심시간엔 제가 1등입니다.', { poise: -24, win: '오후 회의는 망했네요.', loss: '자, 일하러 갑시다.' }),
   P('byeol', '문별', 'y', 'fast', 'haneul', 'brown', 2, ['narrow'], '빨리 끝내고 숙제해야 돼요.', { poise: -14, win: '엄마한테 말하지 마요.', loss: '숙제하러 갈게요!' }),
@@ -86,7 +86,7 @@ const LINE = { sunja: ['삼십 년, 내 대회다.', '…그래. 이 맛이었�
 const HOME = { sunja: ['새마을', 'r', 'cut', 'float'], haneul: ['시 대표', 'u', 'fast', 'rush'], docheol: ['전국', 'R', 'tempo', 'serve'], yuna: ['국가대표', 'q', 'read', 'feint'], xeno: ['세계 1위', 'y', 'mirror', null] };
 for (const [id, [team, c, type, gives]] of Object.entries(HOME)) FOES[id] = { id, name: RIVALS[id].name, team, c, type, look: null, power: 8, habits: [], line: LINE[id][0], win: LINE[id][1], loss: LINE[id][2], gives, rival: id, div: DIVS.findIndex((d) => d.host === id) };
 Object.assign(FOES.haneul, { host: 8 }); Object.assign(FOES.docheol, { host: 2 }); Object.assign(FOES.yuna, { host: 40 }); Object.assign(FOES.xeno, { host: -3 }); // 결승에서 체급에 더하는 자세(없으면 60)
-FOES.haneul.deepGives = 'beat'; // 시장기의 하늘은 진심이다. 이기면 한 수를 더 준다
+FOES.haneul.deepGives = 'beat'; // 시장기의 하늘은 진심이다. 이기면 응용기를 하나 더 보여 준다
 /** 벽에 라켓을 건 라이벌은 윗부에 진심으로 같이 올라오고, 부가 오를 때마다 버릇이 하나씩 는다 */
 const GROW = { sunja: ['quick', 'same', 'tough'], haneul: ['same', 'quick'], docheol: ['quick'], yuna: [], xeno: [] };
 export const habitsOf = (id, div = 0) => { const f = FOES[id]; return f.rival ? GROW[id].slice(0, Math.max(0, div - f.div - 1)) : f.habits; };
