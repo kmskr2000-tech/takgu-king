@@ -1,8 +1,9 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=28';
-import * as FL from './flat.js?v=28';
-import { EYE, KIN, kin } from './kin.js?v=28';
+import { PATHS } from './cel/icons.js?v=29';
+import * as FL from './flat.js?v=29';
+import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=29';
+import { EYE, KIN, kin } from './kin.js?v=29';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -17,7 +18,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 export async function loadToon(v, flat = false) {
   const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n === 'mask' ? 'minku' : n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
   const font = async (name, file) => { try { const f = new FontFace(name, `url(cel/${file}.woff2?v=${v})`); await f.load(); document.fonts.add(f); } catch { /* 기기 글꼴로 나온다 */ } };
-  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set)); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
+  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set, [['duck', setDuck], ['fx', setSheet]].map(([n, put]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { put(i); ok(); }; i.onerror = () => no(new Error(n)); i.src = `flat/${n}.png?v=${v}`; })))); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
   await Promise.all([...SHEETS, 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
 }
 
@@ -104,17 +105,28 @@ const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const x = Math.max(r, g
 const DYE = { purple: '#7b4bb7', blue: '#3d7be0', red: '#d8433b', pink: '#ff7fae', white: '#f2ede0', gold: '#f2b632', green: '#2f9a6c', hood: '#7d879c', orange: '#ff8a2a', yellow: '#f2b632', grey: '#7d879c' };
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
 /** 민구의 옷, 머리띠, 고무 색을 바꾼다. 밝기는 두고 빛깔만 */
-function dye(q, w, h, foot, [, top, band, rubber]) {
-  if (!top && !band && !rubber) return; const im = q.getImageData(0, 0, w, h), d = im.data, C = DYE[top] && hex(DYE[top]), G = hex('#f2b632'); let y0 = 0; while (y0 < h && !d.subarray(y0 * w * 4, (y0 + 1) * w * 4).some((v) => v > 40)) y0++;
+function dye(q, w, h, foot, [, top, band, rubber, face, pants], n = -1) {
+  const alien = n >= 0 && !face, weave = CLOTH[top], legs = n >= 0 && LEGS[pants], bat = n >= 0 && !!BATS[rubber], [hx, hy, hr] = n >= 0 ? headAt(n, face) : [0, 0, 0], pad = n === 11 ? [face ? 128 : 150, 113] : PAD[n], CR = hex('#f3ead6'); band = band === 'gold'; if (!top && !band && !rubber && !legs) return; const im = q.getImageData(0, 0, w, h), d = im.data, C = weave ? CR : DYE[top] && hex(DYE[top]), G = hex('#f2b632'); let y0 = 0; while (y0 < h && !d.subarray(y0 * w * 4, (y0 + 1) * w * 4).some((v) => v > 40)) y0++;
   const put = (i, l, c, mid) => { const k = l / mid; for (let j = 0; j < 3; j++) d[i + j] = k < 1 ? c[j] * Math.max(0.2, k) : c[j] + (255 - c[j]) * Math.min(0.6, (k - 1) * 0.5); };
-  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const y = (i >> 2) / w | 0, t = (y - y0) / (foot - y0), [H, S, L] = hsl(d[i], d[i + 1], d[i + 2]); if (L < 0.1) continue; if ((H > 340 || H < 14) && S > 0.55 && L < 0.62) { if (t < 0.36 ? band : rubber) put(i, L, G, 0.42); continue; } if (C && t > 0.12 && t < 0.72 && S < 0.14 && L > 0.2 && L < 0.75) put(i, L, C, 0.56); }
+  if (alien) { // 외계인 그림: 후드티는 불그스름한 밝은 회색(운동화는 순수한 회색), 머리띠는 라켓 고무보다 초록 값이 높다
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], hi = Math.max(r, g, b), lo = Math.min(r, g, b), x = (i >> 2) % w, y = (i >> 2) / w | 0; if (d[i + 3] < 8) continue; const L = (hi + lo) / 510;
+      if (r > 130 && g < r * 0.56 && b < r * 0.6) { if (g > r * 0.27) { if (band) put(i, L, G, 0.5); } else if (bat) { if (n === 11) put(i, 0.8, weave ? weave(x, y) : C || hex('#cdc4c6'), 0.8); else d[i + 3] = 0; } else if (rubber) put(i, L, G, 0.5); }
+      else if (C && Math.hypot(x - hx, y - hy) < 165 && r >= g + 4 && b < r + 6 && hi - lo < 30 && lo > 70 && hi < 236) put(i, L, weave ? weave(x, y) : C, 0.8); else if (legs && b > r + 10 && b > g + 4 && L < 0.5 && L > 0.12 && Math.hypot(x - hx, y - hy) > hr + 8) put(i, L, legs, 0.24);
+    }
+    q.putImageData(im, 0, 0); return;
+  }
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 8) continue; const x = (i >> 2) % w, y = (i >> 2) / w | 0, t = (y - y0) / (foot - y0), [H, S, L] = hsl(d[i], d[i + 1], d[i + 2]); if (L < 0.1) continue;
+    if ((H > 340 || H < 14) && S > 0.55 && L < 0.62) { const head = pad ? Math.hypot(x - pad[0], y - pad[1]) > 26 : t < 0.36; if (head) { if (band) put(i, L, G, 0.42); } else if (bat) d[i + 3] = 0; else if (rubber) put(i, L, G, 0.42); continue; }
+    if (C && (n < 0 || Math.hypot(x - hx, y - hy) < 165) && t > 0.12 && t < 0.72 && S < 0.14 && L > 0.2 && L < 0.75) put(i, L, weave ? weave(x, y) : C, 0.56); else if (legs && H > 200 && H < 250 && S > 0.14 && L < 0.5 && Math.hypot(x - hx, y - hy) > hr + 8) put(i, L, legs, 0.22);
+  }
   q.putImageData(im, 0, 0);
 }
 const bank = new Map();
 function cell(key, n, variant) {
   const id = `${key}|${n}|${variant}`; let c = bank.get(id); if (c) return c; const P = key.split(':'), who = P[0]; c = canvas(CW, CH); const q = c.getContext('2d', { willReadFrequently: false }); const mask = who === 'minku' && P[4] && IMG.mask, X = (n % 4) * CW, Y = (n >> 2) * CH; q.drawImage(mask || IMG[KIN[who]?.of ?? who], X, Y, CW, CH, 0, 0, CW, CH);
-  if (mask) { const d = q.getImageData(0, 0, CW, CH).data; let t = 0; for (let i = 3; i < d.length && !t; i += 4) if (d[i] > 60) t = (i >> 2) / CW | 0; q.globalCompositeOperation = 'destination-over'; q.drawImage(IMG.minku, X, Y, CW, t + 12, 0, 0, CW, t + 12); q.globalCompositeOperation = 'source-over'; } // 사람 가면을 써도 더듬이는 삐져나온다
-  if (who === 'minku' && !variant) dye(q, CW, CH, FOOT, P); if (KIN[who] && !variant) kin(q, CW, CH, FOOT, who); const E = TOON.flat && !variant && EYE[KIN[who]?.of ?? who]?.[n]; if (E) { q.fillStyle = who === 'xeno' ? '#2a3f78' : '#241c2c'; for (const i of [0, 2]) q.fillRect(E[i] - 3.5, E[i + 1] - 4.5, 7, 9); } if (variant) { q.globalCompositeOperation = 'source-in'; q.fillStyle = variant === 'ink' ? '#101a2c' : '#ffffff'; q.fillRect(0, 0, CW, CH); } bank.set(id, c); return c;
+  if (who === 'minku' && !variant) { dye(q, CW, CH, FOOT, P, TOON.flat ? n : -1); if (TOON.flat) dress(q, n, { band: P[2], rubber: P[3], face: !!mask }); } if (KIN[who] && !variant) kin(q, CW, CH, FOOT, who); const E = TOON.flat && !variant && EYE[KIN[who]?.of ?? who]?.[n]; if (E) { q.fillStyle = who === 'xeno' ? '#2a3f78' : '#241c2c'; for (const i of [0, 2]) q.fillRect(E[i] - 3.5, E[i + 1] - 4.5, 7, 9); } if (variant) { q.globalCompositeOperation = 'source-in'; q.fillStyle = variant === 'ink' ? '#101a2c' : '#ffffff'; q.fillRect(0, 0, CW, CH); } bank.set(id, c); return c;
 }
 /** x, y 는 발 가운데. size: 키를 바꿔 그린다(경기의 민구) */
 export function figure(q, key, anim, f, x, y, { flip = false, variant = null, far = false, size = 0, front = false, cast = false, float = false, now = 0 } = {}) {
@@ -180,3 +192,5 @@ export class ToonView {
     if (this.dim) { q.fillStyle = TOON.flat ? 'rgba(226,223,219,.94)' : 'rgba(11,28,52,.8)'; q.fillRect(0, 0, w, h); }
   }
 }
+/** 옷장의 물건 그림: 큰 그림을 인물과 같은 도트로 */
+export const dots = (src, s, variant) => { const c = FL.flatten(src, 0, 0, src.width, src.height, s); if (variant) { const g = c.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5a678a'; g.fillRect(0, 0, c.width, c.height); } return c; };
