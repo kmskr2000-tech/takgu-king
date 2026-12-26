@@ -1,11 +1,11 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=27';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=27';
-import { RUG } from './ui.js?v=27';
-import * as CR from './career.js?v=27';
-import { DIVS, FOES } from './foes.js?v=27';
-import { makeLobby, PART } from './lobby.js?v=27';
-import { levelOf } from './base.js?v=27';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=28';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=28';
+import { RUG } from './ui.js?v=28';
+import * as CR from './career.js?v=28';
+import { DIVS, FOES } from './foes.js?v=28';
+import { makeLobby, PART } from './lobby.js?v=28';
+import { levelOf } from './base.js?v=28';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -39,7 +39,7 @@ export function makeFlatLobby(X) {
     const spot = [[ox - 58, 0], [ox + 60, 1]], fy = g + 17; if (X.kids() > 0) X.child(0, ox - 34, g + 10); if (X.kids() > 4) X.child(1, ox + 36, g + 10);
     L.forEach((id, i) => { const [x, f] = spot[i]; X.figure(id, x, fy, !f); push({ id: i ? 'folk2' : 'folk', x: x - 20, y: fy - 58, w: 40, h: 60, go: () => { said = { x, y: fy - 60, s: X.word(id), t: now }; } }); });
     const hop = press != null && now - press < 0.2 ? 2 : 0; X.big(X.heroKey(), ox, g + 22 - hop, 74); lamp(q, X.look('light'), W, H);
-    push({ id: 'hero', x: ox - 20, y: g - 52, w: 40, h: 74, go: () => { press = now; said = { x: ox + 4, y: g - 54, s: SAYS[Math.floor(now) % SAYS.length], t: now }; } });
+    push({ id: 'hero', x: ox - 20, y: g - 52, w: 40, h: 74, go: () => { press = now; said = { x: ox + 4, y: g - 54, s: SAYS[Math.floor(now) % SAYS.length], t: now, me: true }; } });
   }
   /** 다섯 부 가운데 어디까지 왔나 */
   function road(q, y) {
@@ -54,12 +54,12 @@ export function makeFlatLobby(X) {
     icon(q, 'gear', W - 15, top + 9, 1.35, X.down('gear') ? MAUVE : INK); push({ id: 'gear', x: W - 27, y: top - 6, w: 26, h: 30, go: X.setup });
   }
   function lobby(task, run, menu) {
-    const { W, ox, card, go } = place(); X.front(); const { q, now } = X.view(); pills(q, menu); road(q, place().top + 23);
+    const { W, ox, g, card, go } = place(); X.front(); const { q, now } = X.view(); pills(q, menu); road(q, place().top + 23);
     const x = Math.max(6, ox - 88), cw = Math.min(W - 12, 176), ids = base.next().slice(0, 3), n = ids.length; plate(q, x, card, cw, 26, CREAM, { n: 4 });
     text(q, base.eyebrow(), x + 7, card + 3, { font: 's', color: PAL.mauve2 }); text(q, task.why, x + 7, card + 14, { font: 's', color: INK });
     ids.forEach((id, i) => bust_(q, id, x + cw - 4 - (n - i) * 24, card - 8, 22, 32, col(FOES[id].c), { now: now + i }));
     btn('next', x, go, cw, 37, null, run, { main: true }); const d = X.down('next') ? 1 : 0, k = textW(task.label, 'b', 2) < cw - 16 ? 2 : textW(task.label, 'b', 1.4) < cw - 12 ? 1.4 : 1; text(q, task.label, ox, go + 18.5 + d - 5.5 * k, { font: 'b', k, align: 0.5, color: CREAM });
-    tabs(q, 'gym', menu); if (said && now - said.t < 2.2) X.balloon(said.s, said.x, said.y);
+    tabs(q, 'gym', menu); if (said && now - said.t < (said.me ? 3.5 : 2.2)) { X.balloon(said.s, said.x, said.y); if (said.me) btn('closet', ox - 27, g + 1, 54, 19, '갈아입기', () => { said = null; X.go('shelf'); }, { font: 'r' }); }
   }
   function tabs(q, here, menu) {
     const { ox, W, tab } = place(), w = Math.min(W - 12, 176), x = ox - w / 2, u = w / 3, n = X.news(); plate(q, x, tab, w, 34, CREAM, { n: 4 }); for (const i of [1, 2]) F(q, x + u * i, tab + 9, 0.5, 16, INK);
