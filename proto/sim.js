@@ -144,7 +144,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   function plan() {
     const kind = R.seq[s.seqI++ % R.seq.length];
     // 좌우를 오가되 세 번에 한 번은 같은 쪽을 다시 노린다
-    if (rnd() < 0.68) s.side = -s.side;
+    if (rnd() < (R.flip ?? 0.68)) s.side = -s.side;
     s.next = { kind, x: 50 + s.side * R.balls[kind].wide * (0.55 + 0.45 * rnd()), taps: { drive: 1, cut: 3 }[kind] ?? 2 };
     s.taps = 0;
   }

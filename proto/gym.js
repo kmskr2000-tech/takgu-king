@@ -15,6 +15,11 @@ export const ITEMS = { // 이름, 값, 한 줄, 180×320 탁구장에서의 자�
   stove: it('난로', 700, '주전자가 끓는다', 4, 238, 16, 18, leagueOpen, '리그에 나가면'),
 };
 export const ITEM_IDS = Object.keys(ITEMS);
+/** 승급 리그에서는 물건이 꾸미기일 뿐이라, 언제 놓을 수 있는지와 한 줄을 바꾼다 */
+export function careerItems() {
+  const on = (n) => (s) => (s.career?.book ? Object.values(s.career.book).filter((b) => b.w).length : 0) >= n, set = (id, say, n) => Object.assign(ITEMS[id], { say, open: on(n), when: `${n}명을 이기면` });
+  set('coffee', '손님이 한 잔 뽑아 간다', 2); set('chair', '구경꾼이 앉는다', 3); set('bag', '라켓을 넣어 둔다', 4); set('stove', '주전자가 끓는다', 5); ITEMS.lamp.say = '밤에도 칠 수 있다';
+}
 /** 새 탁구장. 이미 많이 친 저장에는 그동안의 몫을 한 번 준다 */
 export function newGym(s) {
   const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0), w = sum(s.wins), l = sum(s.losses);
