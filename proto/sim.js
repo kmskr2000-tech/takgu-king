@@ -35,6 +35,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
  * balls: 상대가 섞어 치는 공. { kind, T(타구선까지 비행), w(비중), wide(가운데에서 벗어나는 폭 u) }
+ * 벽에만 쓰는 값: serve 서브만 연습한다, gift 이만큼 주고받으면 찬스 공을 준다
  * seq 는 라이벌의 버릇이다. 플레이어가 외워서 이길 수 있게 순서가 있다.
  */
 export const RIVALS = {
@@ -105,8 +106,12 @@ export function kingMatch(i, hung = []) {
   return { rival, lap, deep: !!deep, to: KING.to, cap: KING.to, score: [0, Math.min(lap, KING.lead)], tune: { ...deep, balls: Object.fromEntries(Object.entries(balls).map(([a, b]) => [a, { ...b, T: b.T * k }])) } };
 }
 
-/** ease: 상대 공이 날아오는 시간의 배율(1.08 이면 8% 느리다). hands: 밤에 고른 한 수(hands.js). 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
-export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [], ease = 1 } = {}) {
+// 합체기: 끼운 응용기 둘이 같은 공이나 바로 다음 내 공에 연달아 터진 것. 피해를 곱하지 않고 덤 하나를 건다(랠리마다 한 번)
+export const FUSE = { bolt: ['float', 'beat'], rainbow: ['float', 'color'], counter: ['riposte', 'float'], wall: ['riposte', 'color'], clash: ['color', 'beat'], drill: ['jab', 'beat'], wiper: ['shake', 'corner'], empty: ['shake', 'feint'], third: ['serve', 'chain'], stroke: ['chain', 'finish'] };
+export const PLUS = { slow: 1.25, stiff: 0.55, counter: 1, wiper: 0.3, breath: 0.75, drill: 2, mid: 0.2, foot: 0.55, wide: 1.3, third: 2, reel: 3 }; // 굳은 상대의 공과 발, 흔들림에 더하는 배율 둘, 다음 랠리를 시작하는 자세, 가운데로만 오는 공 수와 그 폭의 비율, 빈집의 발, 맞불 다음 공의 판정
+
+/** ease: 상대 공이 날아오는 시간의 배율(1.08 이면 8% 느리다). hands: 끼운 응용기(hands.js). plus: 합체기의 덤을 건다. 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
+export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [], ease = 1, plus = true } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
   const rnd = rngOf(seed), H = new Set(hands);
   const lanes = H.has('corner') ? [6, 50, 94] : LANES, pace = H.has('rush') ? { from: 0, rate: 0.86, floor: 0.55 } : PACE, runAt = H.has('shake') ? 26 : RUN, runK = H.has('shake') ? 1.5 : PACE.runK;
@@ -116,7 +121,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
-    next: null, taps: 0, hist: [], last: null, prev: null, soft: false, mine: [],
+    next: null, taps: 0, hist: [], last: null, prev: null, soft: false, mine: [], fired: [], fused: new Set(), bind: {},
   };
   if (score) { s.score = { me: score[0], opp: score[1] }; s.points = score[0] + score[1]; }
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
@@ -133,10 +138,11 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   }
 
   function nextRally() {
-    s.server = Math.floor(s.points / 2) % 2 === 0 ? first : (first === 'me' ? 'opp' : 'me');
+    s.server = R.serve ? 'me' : Math.floor(s.points / 2) % 2 === 0 ? first : (first === 'me' ? 'opp' : 'me');
     s.shots = 0; s.myHits = 0; s.accelFrom = 0; s.slow = 1; s.poise = R.poise; s.chance = false; s.ball = null; s.toss = 0;
-    s.oppTo = 50; s.phase = R.wall || s.server === 'opp' ? 'oppServe' : 'myServe'; s.timer = s.phase === 'oppServe' ? 0.75 : 5;
-    s.next = null; s.last = null; s.prev = null; s.mine = []; s.soft = false; s.taps = 0; if (s.phase === 'oppServe') plan();
+    s.oppTo = 50; s.phase = R.wall && !R.serve || s.server === 'opp' ? 'oppServe' : 'myServe'; s.timer = s.phase === 'oppServe' ? 0.75 : 5;
+    // 철벽, 송곳, 역습은 쓸 때까지, 무지개는 다음 랠리 첫머리까지 남는다
+    s.next = null; s.last = null; s.prev = null; s.mine = []; s.soft = false; s.fired = []; s.fused.clear(); if (s.bind.breath) s.poise *= PLUS.breath; s.bind = { guard: s.bind.guard, mid: s.bind.mid, reel: s.bind.reel }; s.taps = 0; if (s.phase === 'oppServe') plan();
     emit('ready', { server: s.server });
   }
 
@@ -173,6 +179,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     const veil = R.rule === 'tempo' && (kind === 'cut' || kind === 'drive');
     if (R.rule === 'mirror' && !s.chance) T *= 0.965 ** (R.poise - s.poise);
     if (s.soft && !s.chance) T *= 1.2;
+    if (s.bind.slow && !s.chance) T *= PLUS.slow; if (s.bind.mid > 0 && !s.chance) { x = 50 + (x - 50) * PLUS.mid; T *= PLUS.slow; s.bind.mid -= 1; } s.bind.slow = false;
     s.soft = false; s.next = null;
     const floated = s.slow > 1 && !s.chance;
     T *= s.slow * (s.chance ? 1 : accel()); s.slow = 1;
@@ -211,16 +218,17 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     const d = b.x1 - s.heroX, late = Math.abs(off);
     const mu = matchOf(shot, b.kind);
     const wk = clamp(b.T / ease / 0.9, 0.72, 1.12); // 빠른 공일수록 판정이 좁다
-    const narrow = (mu === 'weak' && H.has('color') ? 0.65 : MATCH[mu].win) * (H.has('corner') && s.lane !== 1 ? 0.97 : 1);
+    const narrow = (mu === 'weak' && H.has('color') ? 0.65 : MATCH[mu].win) * (H.has('corner') && s.lane !== 1 ? 0.97 : 1) * (s.bind.wide ? PLUS.wide : 1); s.bind.wide = false;
     let gi = S.win.findIndex((w) => late <= w * wk * narrow + 1e-9);
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }
+    if (gi < 0 && s.bind.guard && off > -0.2) { s.bind.guard = false; gi = 2; b.saved = true; emit('guard'); } // 철벽: 한 번은 헛쳐도 넘어간다
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
-    if (s.chance && gi <= (H.has('finish') ? 0 : 1)) {
+    if (s.chance && gi <= (H.has('finish') && !s.bind.free ? 0 : 1)) {
       emit('hit', { shot, grade: gi, off, finish: true, x: b.x1, tag: b.tag });
       s.ball = { from: 'me', kind: 'finish', grade: gi, x0: b.x1, x1: lanes[s.lane], t: 0, T: 0.34, bounced: false };
       s.shots += 1; s.myHits += 1; s.phase = 'finish'; return;
     }
-    if (s.chance) { s.chance = false; s.poise = R.poise * 0.4; }
+    if (s.chance) { s.chance = false; s.poise = s.bind.breath ? 1 : R.poise * 0.4; }
     const jam = b.kind === 'jam' && Math.abs(d) < JAM; // 몸에 붙은 공은 제대로 못 친다
     if (jam) { gi = 2; s.poise = Math.min(R.poise, s.poise + 25); emit('jammed'); }
     const land = lanes[s.lane];
@@ -228,10 +236,25 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     if (shot === 'cut' && mu !== 'weak') { s.slow = 1.35; s.accelFrom = s.shots; s.cuts += 1; }
     emit('hit', { shot, grade: gi, off, streak: s.streak, x: b.x1, land, mu, tag: b.tag });
     heroShot(shot, gi, land, b.x1, b.floated && shot !== 'cut');
-    s.ball.mu = mu; if (H.has('riposte') && b.kind === 'kill' && gi === 0) s.ball.back = 30;
+    if (b.saved) s.ball.saved = true; s.ball.mu = mu; s.ball.lane = s.lane; if (H.has('riposte') && b.kind === 'kill' && gi === 0) s.ball.back = 30;
   }
 
-  /** 한 수가 이 공에 붙이는 배율. 곱은 3배까지 */
+  /** 내 공이 떠나는 순간, 이 공에 터지는 응용기를 모두 적고 합체기를 찾는다 */
+  function weave(b) {
+    if (!H.size) return; const was = s.fired; s.fired = []; if (s.bind.stiff) { b.foot = PLUS.stiff; s.bind.stiff = false; } if (s.bind.keep && b.alt === false) b.alt = null; if (b.grade === 2 || b.read) return; const clean = b.grade === 0;
+    if (plus && clean && was.includes('serve') && H.has('chain')) s.streak += PLUS.third; // 3구 공격: 서브 정타가 둘로 세어진다
+    const on = { riposte: b.back, serve: b.serve && clean, feint: b.feint, jab: !R.wall && b.dist <= 24, float: b.floated, color: b.mu === 'strong', beat: b.alt, chain: clean && s.streak >= 3, corner: clean && b.lane != null && b.lane !== 1, shake: !H.has('jab') && b.dist >= runAt && !(b.kind === 'cut' && H.has('float')) };
+    s.fired = b.fired = Object.keys(on).filter((id) => on[id] && H.has(id));
+    const all = Object.keys(FUSE).filter((k) => FUSE[k].every((id) => H.has(id) && (b.fired.includes(id) || was.includes(id))) && FUSE[k].some((id) => b.fired.includes(id)));
+    b.fuse = clean ? all.find((k) => !s.fused.has(k)) : null; if (!b.fuse) return; b.plus = plus; s.fused.add(b.fuse); // 정타로 맺어야 하고, 한 랠리에 하나씩 한 번
+    if (!b.plus || R.rule === 'mirror') return;
+    if (b.fuse === 'empty') b.foot = PLUS.foot; if (b.fuse === 'clash') s.bind.keep = s.bind.wide = true; if (b.fuse === 'wall') s.bind.guard = true;
+  }
+  const tellHands = (b) => { if (b.fired?.length) emit('burst', { ids: b.fired }); if (b.fuse) emit('fuse', { id: b.fuse, plus: !!b.plus }); };
+  /** 이른 끝으로 찬스가 왔다. 정타 사슬이 살아 있으면 일필휘지 */
+  function ripe() { if (s.poise > 0) emit('hand', { id: 'finish' }); if (!H.has('finish')) return; emit('burst', { ids: ['finish'] }); if (s.fired.includes('chain') && !s.fused.has('stroke')) { s.fused.add('stroke'); s.bind.free = plus; emit('fuse', { id: 'stroke', plus }); } }
+
+  /** 응용기가 이 공에 붙이는 배율. 곱은 3배까지 */
   function handK(b, run) {
     if (!H.size) return 1; let k = 1; const on = (id, x) => { if (!H.has(id)) return; k *= x; if (x > 1 && !b.hand) b.hand = id; };
     if (b.back) b.hand = 'riposte'; if (b.serve && b.grade === 0) on('serve', 3); if (b.feint) on('feint', 2.2); if (b.jabbed) on('jab', 2.2);
@@ -242,26 +265,26 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   // 내 공이 상대에게 닿았다
   function arrive() {
     const b = s.ball, dist = b.dist, early = H.has('finish') ? R.poise * 0.27 : 0;
-    if (!R.wall && dist > REACH + R.speed * b.T) return point('me', { why: 'noTouch' });
+    if (!R.wall && dist > REACH + R.speed * (b.foot ?? 1) * b.T) { tellHands(b); return point('me', { why: 'noTouch' }); }
     s.oppX = clamp(b.x1, 6, 94);
-    if (R.wall) return oppShot();
+    if (R.wall) { tellHands(b); if (R.serve) { s.phase = 'ready'; s.timer = 0.4; s.ball = null; return; } if (R.gift && s.shots >= R.gift) s.chance = true; return oppShot(); }
     if (R.rule === 'mirror') {
-      handK(b, true); const plus = b.hand && b.grade === 0 && !['color', 'beat'].includes(b.hand) ? 1 : 0; // 제노에게는 피해 대신 템포로 먹힌다
-      const gain = b.serve ? plus : b.grade === 2 || b.read ? -1 : Math.max(0, (b.grade === 0 ? 1 : 0) + (b.mu === 'strong' ? 1 : 0) + plus); if (plus && gain > 0) emit('hand', { id: b.hand });
-      s.poise = clamp(s.poise - gain, 0, R.poise); if (gain) emit('tempo', { v: R.poise - s.poise, gain });
-      if (s.poise <= early) { s.chance = true; emit('chance'); if (s.poise > 0) emit('hand', { id: 'finish' }); }
+      handK(b, true); const own = b.hand && b.grade === 0 && !['color', 'beat'].includes(b.hand) ? 1 : 0, more = b.plus ? 1 : 0; // 제노에게는 피해 대신 템포로 먹힌다. 합체기의 덤도 템포 한 칸이다
+      const gain = b.serve ? own : b.grade === 2 || b.read ? -1 : Math.max(0, (b.grade === 0 ? 1 : 0) + (b.mu === 'strong' ? 1 : 0) + own + more); if (own && gain > 0) emit('hand', { id: b.hand });
+      tellHands(b); s.poise = clamp(s.poise - gain, 0, R.poise); if (gain) emit('tempo', { v: R.poise - s.poise, gain });
+      if (s.poise <= early) { s.chance = true; emit('chance'); ripe(); }
       return oppShot({ kill: b.grade === 2 || !!b.read });
     }
     if (b.read) { s.poise = Math.min(R.poise, s.poise + 25); emit('read'); return oppShot({ read: true }); }
-    if (b.grade === 2) return oppShot({ kill: true });
+    if (b.grade === 2) { const g = b.saved || s.bind.guard; if (g && !b.saved) { s.bind.guard = false; emit('guard'); } return oppShot({ kill: !g }); }
     if (b.grade < 2 && H.has('jab') && dist <= 24) b.jabbed = true;
     if (b.grade === 0 && dist <= 14 && s.techs.has('jab')) { s.soft = true; emit('jab'); }
     const dmg = (b.kind === 'cut' && H.has('float') ? 0 : SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
-    const run = dmg > 0 && dist >= runAt && !H.has('jab'), hurt = dmg * k * handK(b, run) + (b.back ?? 0);
-    s.poise = Math.max(0, s.poise - hurt * (run ? runK : 1));
-    emit('poise', { v: s.poise, dmg: hurt, run }); if (b.hand && hurt > 0) emit('hand', { id: b.hand });
-    if (s.poise <= early) { s.chance = true; emit('chance'); if (s.poise > 0) emit('hand', { id: 'finish' }); } else s.poise = Math.min(R.poise, s.poise + R.regen * (run ? PACE.runRegen : 1));
+    const reel = s.bind.reel > 0 && dmg > 0, lift = b.plus ? b.fuse : reel ? 'counter' : null, run = dmg > 0 && (lift === 'counter' || dist >= runAt && !H.has('jab')), hurt = dmg * k * handK(b, run) + (b.back ?? 0);
+    s.poise = Math.max(0, s.poise - hurt * (run ? runK + (PLUS[lift === 'wiper' || lift === 'counter' ? lift : ''] ?? 0) : 1)); if (lift === 'bolt') s.bind.slow = s.bind.stiff = true; if (b.plus && lift === 'counter') s.bind.reel = PLUS.reel; else if (reel) s.bind.reel -= 1; if (lift === 'drill') s.bind.mid = PLUS.drill; if (lift === 'rainbow') s.bind.breath = true;
+    emit('poise', { v: s.poise, dmg: hurt, run }); if (b.hand && hurt > 0) emit('hand', { id: b.hand }); tellHands(b);
+    if (s.poise <= early) { s.chance = true; emit('chance'); ripe(); } else if (!s.bind.breath) s.poise = Math.min(R.poise, s.poise + R.regen * (run ? PACE.runRegen : 1));
     oppShot();
   }
 
@@ -276,7 +299,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
       s.heroX = clamp(s.heroX + dx, -8, 108); s.heroV = dx / DT;
     }
     s.held = !!input.held;
-    const lure = s.phase === 'out' && s.ball.lure != null && s.ball.t < 0.2, sp = (lure ? 420 : R.speed) * DT;
+    const lure = s.phase === 'out' && s.ball.lure != null && s.ball.t < 0.2, sp = (lure ? 420 : R.speed * (s.ball?.foot ?? 1)) * DT;
     const ob = clamp((lure ? s.ball.lure : s.oppTo) - s.oppX, -sp, sp);
     if (s.phase !== 'point' && !R.wall) s.oppX += ob;
 
@@ -291,14 +314,14 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
       const auto = s.timer <= -0.8;
       if (input.release || auto) {
         const gi = auto ? 1 : off <= 0.06 ? 0 : off <= 0.2 ? 1 : -1, late_ = gi === 1 && H.has('serve') ? 2 : gi;
-        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', late_, lanes[s.lane], s.heroX); s.ball.serve = true; s.ball.dist = Math.abs(s.ball.x1 - s.oppX); } else { s.toss = 0; emit('retoss'); }
+        if (gi >= 0) { emit('serve', { grade: gi }); s.streak = gi === 0 ? 1 : 0; heroShot('wall', late_, lanes[s.lane], s.heroX); s.ball.serve = true; s.ball.dist = Math.abs(s.ball.x1 - s.oppX); weave(s.ball); } else { s.toss = 0; emit('retoss'); }
       } else if (s.toss > 1.1) s.toss = 0;
       return;
     }
     const b = s.ball; b.t += DT;
     if (!b.bounced && b.t >= b.T * 0.66) { b.bounced = true; emit('bounce', { x: b.x0 + (b.x1 - b.x0) * 0.66, from: b.from }); }
     if (s.phase === 'in') {
-      if (input.release) { swing(input.release, input.fromX); if (s.phase === 'out' && s.ball.dist == null) s.ball.dist = Math.abs(s.ball.x1 - s.oppX); return; }
+      if (input.release) { swing(input.release, input.fromX); if (s.phase === 'out') { s.ball.dist ??= Math.abs(s.ball.x1 - s.oppX); weave(s.ball); } return; }
       if (b.t > b.T + 0.2) point('opp', { why: Math.abs(b.x1 - s.heroX) > REACH ? 'reach' : 'none', v: Math.max(0, Math.abs(b.x1 - s.heroX) - REACH) });
     } else if (s.phase === 'out') { tap(b.t); if (b.t >= b.T) arrive(); } else if (s.phase === 'finish' && b.t >= b.T) point('me', { why: 'finish' });
   };

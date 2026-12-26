@@ -1,5 +1,5 @@
 // 한 수: 밤에 한 명을 이길 때마다 셋 중 하나를 노트에 적는다. 그 밤에만 쓰고, 얻는 것과 잃는 것이 함께 있다.
-import { NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=29';
+import { FUSE, NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=30';
 
 const h = (name, from, plus, minus, pop) => ({ name, from, plus, minus, pop });
 export const HANDS = {
@@ -17,6 +17,23 @@ export const HANDS = {
   finish: h('이른 끝', 'yuna', '찬스가 일찍 온다', '찬스는 정타만 끝낸다', '지금!'),
 };
 export const HAND_IDS = Object.keys(HANDS), SLOTS = 3;
+/** 수첩 칸에 쓰는 짧은 이름 */
+export const SHORT = { float: '띄우기', riposte: '되받기', color: '색', chain: '사슬', rush: '빨리', corner: '구석', jab: '몸쪽', beat: '엇박', serve: '서브', shake: '흔들기', feint: '반대로', finish: '이른 끝' };
+const u = (name, how, gain, pop) => ({ name, how, gain, pop });
+/** 합체기: 응용기 둘이 연달아 터진 것(규칙은 sim.js 의 FUSE). how 손으로 하는 일, gain 덤, pop 덤이 걸릴 때의 한마디 */
+export const FUSES = {
+  wall: u('철벽', '강타를 커트로 딱 받는다', '한 번은 헛쳐도 넘어간다', '단단해졌다!'), rainbow: u('무지개', '색 맞춰 띄우고, 뜬 공을 친다', '다음 점수도 지친 채 시작한다', '숨이 끊겼다!'),
+  counter: u('역습', '강타를 띄워 받고 바로 친다', '세 공 동안 쉽게 흔들린다', '움츠렸다!'), bolt: u('낙뢰', '커트로 띄우고 바로 내리친다', '상대가 한 공 동안 굳는다', '굳었다!'),
+  clash: u('맞불', '색이 바뀌면 타구도 바꾼다', '다음 공 판정이 넓어진다', '이어 간다!'), drill: u('송곳', '타구를 바꿔 가며 몸쪽으로', '두 공이 가운데로 느리게 온다', '몸이 막혔다!'),
+  wiper: u('와이퍼', '끝에서 끝으로 딱', '더 크게 흔들린다', '크게 흔들렸다!'), third: u('3구 공격', '서브를 딱, 다음 공도 딱', '정타 사슬이 바로 붙는다', '3구!'),
+  stroke: u('일필휘지', '정타만 이어 찬스까지', '찬스가 조금 어긋나도 끝난다', '끝까지!'), empty: u('빈집털이', '같은 쪽 둘, 셋째는 먼 반대로', '상대 발이 느려진다', '발이 묶였다!'),
+};
+export const FUSE_IDS = Object.keys(FUSES), nameOf = (id) => (HANDS[id] ?? FUSES[id]).name;
+/** 끼운 것으로 노릴 수 있는 합체기 */
+export const aims = (hands) => FUSE_IDS.filter((id) => FUSE[id].every((h) => hands.includes(h)));
+/** 안 맞는 짝: 같이 끼우고 한 판을 치면 수첩에 까닭이 적힌다 */
+export const ODD = [['shake', 'jab', '몸쪽으로 치면 흔들림이 꺼진다'], ['chain', 'rush', '공이 빨라져 정타가 끊긴다'], ['beat', 'drive', '그냥 떼도 드라이브라 같은 타구다']];
+export const oddOf = (hands, base) => ODD.map((_, i) => i).filter((i) => hands.includes(ODD[i][0]) && (ODD[i][1] === base || hands.includes(ODD[i][1])));
 // 9×9 아이콘
 export const ICON = {
   float: ['....#....', '...###...', '..#.#.#..', '....#....', '....#....', '.........', '...###...', '..#####..', '...###...'], riposte: ['...#.....', '..##.....', '.#######.', '..##...#.', '...#...#.', '.......#.', '.......#.', '.#######.', '.........'],
