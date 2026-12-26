@@ -6,7 +6,7 @@ import { nightRun } from '../proto/bot.js';
 import { createMatch, rngOf, SERIOUS } from '../proto/sim.js';
 
 const all = { sunja: 1, haneul: 1, docheol: 1, yuna: 1, xeno: 1 };
-const save = (o = {}) => ({ tut: true, wins: {}, losses: {}, hung: [], king: 0, balls: [], flags: 0, ...o });
+const save = (o = {}) => ({ tut: true, wins: {}, losses: {}, hung: [], seen: [], king: 0, balls: [], flags: 0, ...o });
 
 test('한 수: 같은 인자는 같은 세 장, 첫 장은 이긴 사람의 수, 노트와 지운 수는 안 나온다', () => {
   for (let s = 0; s < 300; s++) for (const [i, who] of ['sunja', 'haneul', 'docheol', 'yuna'].entries()) {

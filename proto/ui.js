@@ -34,31 +34,13 @@ export function racket(q, x, y, [c, d], on, k = 1) {
 }
 export const signed = (q, id, x, y, c, on) => { if (!on) { q.globalAlpha = 0.3; put(q, bake('nob', 20, (r, o) => o(10, 10, 6, '#1b1220')), x, y); q.globalAlpha = 1; return; } put(q, bake(`b${c}`, 20, (r, o) => { o(10, 10, 7, mix(c, '#3a1a30', 0.35)); o(9, 9, 6, c); o(7, 7, 2, mix(c, '#ffffff', 0.6)); r(7, 13, 2, 1, LINE); r(9, 11, 1, 2, LINE); r(10, 12, 4, 1, LINE); }), x, y); };
 const F = (q, x, y, w, h, s, a = 1) => { q.globalAlpha = a; q.fillStyle = s; q.fillRect(x, y, w, h); q.globalAlpha = 1; };
-const SKIN = { plank: ['#7d4a2c', '#5a3222', '#3a1f1a', '#d99a5b'], wood: ['#56639a', '#39447a', '#1d2347', '#d9a441'], card: ['#465184', '#2f3863', '#191e3a', '#e0a53c'], dark: ['#3d466c', '#262c4b', '#161a31', '#8f9ccb'], red: ['#e2503c', '#bb2f2f', '#7d1c2b', '#ffb36b'], paper: ['#f1dfba', '#dfc595', '#b8935f', '#fff1cf'] };
-const slabs = new Map();
-/** 명판: 어두운 둘레, 테(놋쇠·나무), 안쪽 판, 아래 두께. 크기마다 한 번만 굽는다 */
-function slab(w, h, skin, z, gold, plain, quiet) {
-  const id = `${w}|${h}|${skin}|${z}|${gold}|${plain}|${quiet}`; let c = slabs.get(id); if (c) return c; if (slabs.size > 160) slabs.clear();
-  const P = w * 2, Q = h * 2; c = document.createElement('canvas'); c.width = P; c.height = Q; const q = c.getContext('2d'), R = (x, y, a, b, s) => { q.fillStyle = s; q.fillRect(x, y, a, b); };
-  const cut = plain ? 1 : 3, box = (x, y, a, b, s, k = cut) => { for (let i = 0; i < k; i++) { R(x + k - i, y + i, a - (k - i) * 2, 1, s); R(x + k - i, y + b - 1 - i, a - (k - i) * 2, 1, s); } R(x, y + k, a, b - k * 2, s); };
-  const [hi, mid, lo, edge] = SKIN[skin], D = z * 2, T = Q - D; box(0, 0, P, Q, LINE); box(1, 3, P - 2, Q - 4, mix(lo, LINE, 0.45)); R(4, Q - 3, P - 8, 1, mix(lo, LINE, 0.1)); box(1, 1, P - 2, T - 2, LINE);
-  const fill = (x, y, a, b, stops) => { const n = stops.length - 1; for (let j = 0; j < b; j++) { const t = j / Math.max(1, b - 1) * n, i = Math.min(n - 1, t | 0), f = t - i; R(x, y + j, a, 1, stops[f < 0.62 ? i : i + 1]); if (f >= 0.45 && f < 0.62 || f >= 0.62 && f < 0.8) { q.fillStyle = stops[f < 0.62 ? i + 1 : i]; for (let k = (j & 1) + (f < 0.53 || f > 0.71 ? (j & 2) : 0); k < a; k += f < 0.53 || f > 0.71 ? 4 : 2) q.fillRect(x + k, y + j, 1, 1); } } };
-  if (gold) { // 놋쇠 테를 두른 칠보
-    box(2, 2, P - 4, T - 4, '#d9982f'); R(5, 2, P - 10, 1, '#fff6cc'); R(4, 3, P - 8, 1, '#f6c85a'); R(2, 5, 1, T - 10, '#f6c85a'); R(3, 4, 1, T - 9, '#e6aa40'); R(P - 3, 5, 1, T - 10, '#8a5216'); R(P - 4, 4, 1, T - 9, '#a8681e'); R(4, T - 4, P - 8, 1, '#a8681e'); R(5, T - 3, P - 10, 1, '#74400f');
-    box(6, 6, P - 12, T - 12, LINE, 2); const x = 7, y = 7, a = P - 14, b = T - 14; fill(x, y, a, b, [mix(hi, '#ffffff', 0.1), hi, mid, mix(mid, lo, 0.5)]); R(x + 1, y, a - 2, 1, '#ff9c84'); R(x, y + b - 1, a, 1, lo); R(x + 3, y + 3, Math.min(26, a / 4), 2, '#ffb9a2'); R(x + 5 + Math.min(26, a / 4), y + 3, 4, 2, '#ffb9a2'); R(x + 3, y + 6, 6, 1, '#f58a72');
-    for (const X of [9, P - 14]) for (const Y of [9, T - 14]) { R(X, Y, 5, 5, mix(lo, LINE, 0.3)); R(X, Y, 4, 4, '#c98a2c'); R(X, Y, 3, 2, '#ffe08a'); R(X + 3, Y + 3, 1, 1, '#74400f'); }
-  } else if (skin === 'paper') { // 가죽 테에 끼운 종이
-    box(2, 2, P - 4, T - 4, '#7a4526'); R(5, 2, P - 10, 1, '#c98a58'); R(2, 5, 1, T - 10, '#a8683a'); R(P - 3, 5, 1, T - 10, '#4a2918'); R(5, T - 3, P - 10, 1, '#4a2918'); box(5, 5, P - 10, T - 10, '#3a1f1a', 1); fill(6, 6, P - 12, T - 12, ['#eddab2', '#e4cda0', '#d6b98a']); R(6, 6, P - 12, 1, '#b8935f'); R(6, 7, 1, T - 14, '#cdaf7e');
-    for (const [X, Y, a, b] of [[2, 2, 1, 1], [P - 3, 2, -1, 1], [2, T - 3, 1, -1], [P - 3, T - 3, -1, -1]]) for (let i = 0; i < 9; i++) { q.fillStyle = i < 2 ? '#ffe08a' : i < 6 ? '#e0a53c' : '#a8681e'; for (let k = i < 3 ? 3 - i : 0; k < 9 - i; k++) q.fillRect(X + a * k, Y + b * i, 1, 1); }
-  } else { const k = plain ? 0 : 3; box(2, 2, P - 4, T - 4, mid, Math.max(1, cut - 1)); if (k) { R(4, 2, P - 8, 1, edge); R(2, 4, 1, T - 8, hi); R(3, 3, P - 6, 1, hi); R(P - 3, 4, 1, T - 8, lo); R(4, T - 3, P - 8, 1, lo); box(5, 5, P - 10, T - 10, mix(lo, LINE, 0.35), 1); }
-    const x = 2 + (k && 4), y = x, a = P - x * 2, b = T - y * 2; fill(x, y, a, b, skin === 'dark' || skin === 'card' ? [mix(mid, hi, 0.35), mid, mix(mid, lo, 0.4)] : [mix(mid, hi, 0.75), mix(mid, hi, 0.35), mid]); R(x, y, a, 1, plain ? mix(hi, edge, 0.4) : hi);
-    if ((skin === 'dark' || skin === 'card') && !plain) for (const [X, Y, a, b2] of [[2, 2, 1, 1], [P - 3, 2, -1, 1], [2, T - 3, 1, -1], [P - 3, T - 3, -1, -1]]) for (let i = 0; i < 7; i++) { q.fillStyle = i < 2 ? '#ffe08a' : i < 5 ? '#e0a53c' : '#a8681e'; for (let k = i < 3 ? 3 - i : 0; k < 7 - i; k++) q.fillRect(X + a * k, Y + b2 * i, 1, 1); } // 놋쇠 귀퉁이
-    if (skin === 'plank' && !quiet) { const m = b > 64 ? 2 : 1; for (let j = 0; j < m; j++) { const y0 = y + Math.round(b * j / m); if (j) { R(x, y0, a, 1, lo); R(x, y0 + 1, a, 1, hi); } for (let i = 0; i * 34 < a; i++) { const X = x + 6 + i * 34 + (j * 17 + i * i * 5) % 13, Y = y0 + 5 + (i * 7 + j * 5) % Math.max(1, b / m - 9 | 0), L = Math.min(18, x + a - X - 3); if (L > 3) { R(X, Y, L, 1, mix(mid, lo, 0.4)); R(X + 3, Y + 1, Math.max(0, L - 8), 1, mix(mid, hi, 0.5)); } } } for (const X of [9, P - 12]) for (const Y of [9, T - 12]) { R(X, Y, 3, 3, lo); R(X, Y, 2, 2, '#e8c08a'); } } }
-  slabs.set(id, c); return c;
-}
-/** 단추와 판. gold: 놋쇠 테의 으뜸 단추, plain: 얇은 판 */
-export function board(q, x, y, w, h, skin = 'wood', { down = false, depth = 3, gold = false, plain = false, quiet = false } = {}) {
-  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const d = down ? Math.max(0, depth - 1) : 0, z = down ? 1 : depth; if (!plain) F(q, x + 1, y + 2, w - 1, h + 0.5, '#0b0610', 0.4); q.drawImage(slab(w, h - d, skin, z, gold && h > 20, plain, quiet), x, y + d, w, h - d);
+const SKIN = { wood: ['#1a1c33', '#5d668f'], plank: ['#1a1c33', '#5d668f'], card: ['#1d2039', '#4b547c'], dark: ['#131529', '#3d456b'], red: ['#c43a33', '#ee8a68'], paper: ['#f6ead0', '#1b1220'] };
+/** 단추와 판: 한 가지 색에 가는 선 하나. 두께, 못, 놋쇠 테는 쓰지 않는다. 누르면 반 점 내려가고 밝아진다 */
+export function board(q, x, y, w, h, skin = 'wood', { down = false, depth = 1, plain = false } = {}) {
+  x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2 + (down ? 0.5 : 0); w = Math.round(w * 2) / 2; h = Math.round((h - (depth > 1 ? depth - 1 : 0)) * 2) / 2; const [fill, line] = SKIN[skin], solid = skin === 'red' || skin === 'paper', al = solid ? 1 : plain ? 0.82 : 0.9;
+  F(q, x + 0.5, y + h, w - 1, 0.5, '#07060d', 0.5); F(q, x + 0.5, y, w - 1, h, down && !solid ? '#2a2f52' : fill, al); F(q, x, y + 0.5, 0.5, h - 1, fill, al); F(q, x + w - 0.5, y + 0.5, 0.5, h - 1, fill, al);
+  if (plain && !solid) return; if (skin === 'red') { F(q, x + 0.5, y, w - 1, 0.5, line); F(q, x + 0.5, y + h - 1, w - 1, 1, '#8e2430'); return; }
+  F(q, x + 0.5, y, w - 1, 0.5, line); F(q, x + 0.5, y + h - 0.5, w - 1, 0.5, line); F(q, x, y + 0.5, 0.5, h - 1, line); F(q, x + w - 0.5, y + 0.5, 0.5, h - 1, line);
 }
 /** 탁구대. 뒤가 좁은 사다리꼴을 점 단위로 굽는다. x: 가운데, y: 뒤 모서리 */
 const TOP = { green: ['#3fa28c', '#256b62', '#56b8a0', '#17484a', '#0e2c33'], blue: ['#4a86d8', '#2a4f9e', '#6aa4ee', '#1c356f', '#111f47'], wine: ['#b0506e', '#742c4c', '#cc7088', '#4e1c36', '#2e1022'], black: ['#4b5268', '#2b3044', '#646c86', '#1a1d2c', '#0f111b'], pink: ['#ec94b0', '#c2607f', '#ffb6ca', '#873c58', '#54223a'] };

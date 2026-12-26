@@ -1,17 +1,18 @@
 // 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
-import { atDoor, kingOpen, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=21';
+import { atDoor, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=21';
 
+const hungOne = (s) => s.hung.length > 0;
 const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });
 export const ITEMS = { // 이름, 값, 한 줄, 180×320 탁구장에서의 자리. 맨 위 14칸과 맨 아래 60칸은 로비의 띠가 쓴다
   score: it('점수판', 30, '왜 실점했는지 세어 준다', 124, 14, 28, 20),
   plant: it('화분', 80, '누가 물을 줬다', 166, 234, 12, 18),
   basket: it('공 바구니', 150, '벽 공을 골라 친다', 2, 176, 14, 16),
-  coffee: it('커피 자판기', 300, '밤에 한 수를 다시 뽑는다', 62, 130, 20, 42, nightOpen, '밤이 열리면'),
-  chair: it('접이식 의자', 450, '밤에 한 수 후보가 넷', 4, 212, 16, 20, nightOpen, '밤이 열리면'),
-  bag: it('라켓 가방', 750, '밤에 지면 라켓을 바꾼다', 2, 112, 14, 18, nightOpen, '밤이 열리면'),
-  photo: it('단체 사진', 400, '다 같이 찍었다', 37, 17, 20, 16, kingOpen, '왕 자리가 열리면'),
-  lamp: it('스탠드 등', 900, '진심인 라이벌과 연습한다', 24, 200, 10, 38, kingOpen, '왕 자리가 열리면'),
-  stove: it('난로', 700, '주전자가 끓는다', 4, 238, 16, 18, leagueOpen, '리그가 열리면'),
+  coffee: it('커피 자판기', 300, '대회 중에 한 수를 다시 고른다', 62, 130, 20, 42, nightOpen, '본선에 나가면'),
+  chair: it('접이식 의자', 450, '대회 중에 한 수 후보가 넷', 4, 212, 16, 20, nightOpen, '본선에 나가면'),
+  bag: it('라켓 가방', 750, '대회에서 지면 라켓을 바꾼다', 2, 112, 14, 18, nightOpen, '본선에 나가면'),
+  photo: it('단체 사진', 400, '다 같이 찍었다', 37, 17, 20, 16, hungOne, '구청장배를 우승하면'),
+  lamp: it('스탠드 등', 900, '진심인 상대와 연습한다', 24, 200, 10, 38, hungOne, '구청장배를 우승하면'),
+  stove: it('난로', 700, '주전자가 끓는다', 4, 238, 16, 18, leagueOpen, '리그에 나가면'),
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 /** 새 탁구장. 이미 많이 친 저장에는 그동안의 몫을 한 번 준다 */

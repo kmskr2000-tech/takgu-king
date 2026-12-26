@@ -19,6 +19,6 @@ const bake = (file) => {
   }
   return out;
 };
-const F = { r: bake('Galmuri11.bdf'), b: bake('Galmuri11-Bold.bdf'), s: bake('Galmuri9.bdf') };
+const F = { r: bake('Galmuri11.bdf'), b: bake('Galmuri11-Bold.bdf'), s: bake('Galmuri9.bdf'), f: bake('Galmuri14.bdf') };
 fs.writeFileSync(path.join(dir, 'font.js'), `// 자동 생성(tools/bake_proto_font.mjs). Galmuri, SIL OFL 1.1 — OFL-Galmuri.md\nexport const FONT = ${JSON.stringify(F)};\n`);
 console.log(Object.values(F).map((f) => Object.keys(f).length).join(' '), 'glyphs');
