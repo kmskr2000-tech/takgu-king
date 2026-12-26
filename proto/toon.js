@@ -1,8 +1,8 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=26';
-import * as FL from './flat.js?v=26';
-import { EYE, KIN, kin } from './kin.js?v=26';
+import { PATHS } from './cel/icons.js?v=27';
+import * as FL from './flat.js?v=27';
+import { EYE, KIN, kin } from './kin.js?v=27';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */

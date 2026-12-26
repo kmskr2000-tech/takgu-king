@@ -57,10 +57,10 @@ test('연말 보고: 한 시즌이 한 해, 떨어진 해에도 한 번만 나�
 });
 
 test('처음부터 끝까지: 다섯 부를 우승하면 최종 보고서, 그 뒤는 방어 시즌. 장면은 한 번씩만 나온다', () => {
-  const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], seen: ['intro'], career: CR.newCareer(7) }, C = s.career; CR.openSeason(C); const seen = [];
+  const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], seen: ['intro', 'dues'], career: CR.newCareer(7), gym: { mem: 0, own: [] } }, C = s.career; CR.openSeason(C); const seen = [];
   const watch = () => { for (let c, n = 0; (c = FLOW.nextScene(s)); n++) { assert.ok(n < 12, c.id); assert.ok(!seen.includes(c.id), c.id); seen.push(c.id); if (c.told) C.told = c.told; else s.seen.push(c.id); for (const b of FLOW.linesOf(c, s)) { if (b[0] === '#comic') assert.ok(COMIC.PAGES[b[1]], b[1]); if (b[0] === '#old') assert.ok(STORY.OLD[b[1]]); } } };
   for (let d = 0; d < 6; d++) {
-    assert.equal(C.div, Math.min(d, 4)); watch(); while (C.phase === 'league') { assert.ok(C.season.offer.length); const id = C.season.offer[0]; assert.ok(CR.choose(C, id)); CR.note(C, id, true, CR.isDeep(C, id)); CR.record(C, true); watch(); }
+    assert.equal(C.div, Math.min(d, 4)); watch(); while (C.phase === 'league') { assert.ok(C.season.offer.length); const id = C.season.offer[0]; assert.ok(CR.choose(C, id)); CR.note(C, id, true, CR.isDeep(C, id)); CR.record(C, true); s.gym.mem = Math.min(22, s.gym.mem + 1); watch(); }
     while (C.phase === 'cup') { watch(); const { id } = CR.beginCup(C), last = C.cup.i === 2; CR.note(C, id, true, CR.isDeep(C, id, last)); if (CR.recordCup(C, true) === 'champ' && !s.hung.includes(id)) s.hung.push(id); }
     watch(); const go = FLOW.nextTask(s).go[0]; if (d === 0 || d === 2) assert.equal(go, 'show'); if (d === 4) { assert.equal(go, 'final'); s.ends.push('fun'); s.lastEnd = 'fun'; } CR.promote(C);
   }
@@ -69,4 +69,12 @@ test('처음부터 끝까지: 다섯 부를 우승하면 최종 보고서, 그 �
 test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사 진척으로 열린다. 만화 칸의 글은 한 줄', () => {
   const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: CR.newCareer(1) }; CR.openSeason(s.career); assert.deepEqual(STORY.ENDS.map((e) => e.ok(s)), [true, false, false, false]); for (const e of STORY.ENDS) { assert.ok(COMIC.PAGES[`e_${e.id}`]); assert.ok(STORY.endScene(e.id).lines.length >= 3); }
   for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
+});
+test('정찰 기지: 물건은 고를 것을 늘리고, 관원이 모이면 탁구장이 다섯 번 자란다', async () => {
+  const GYM = await import('../proto/gym.js?v=27'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=27');
+  let moved = 0; for (let seed = 1; seed < 40; seed++) {
+    const C = CR.newCareer(seed); C.div = 1; CR.openSeason(C); const old = [...C.season.offer]; assert.ok(CR.redraw(C)); assert.equal(C.season.offer.length, old.length); assert.equal(new Set(C.season.offer).size, old.length); assert.ok(C.season.offer.every((id) => !old.includes(id))); assert.ok(!CR.redraw(C)); moved++;
+    const id = C.season.offer[0], other = C.season.offer[1]; CR.choose(C, id, true); if (!FOES[other].rival) assert.equal(CR.known(C, other), 2); CR.record(C, true); assert.ok(!CR.canRedraw(C)); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, true); } assert.equal(new Set(C.season.played.map((p) => p.id)).size, C.season.rounds);
+  } assert.equal(moved, 39);
+  assert.deepEqual([0, 3, 4, 9, 13, 18, 21, 22, 30].map(levelOf), [0, 0, 1, 2, 3, 4, 4, 5, 5]); assert.equal(nextBase(22), null); assert.ok(BASE.at(-1).need <= GYM.memCap({ own: GYM.ITEM_IDS }));
 });

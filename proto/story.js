@@ -1,7 +1,8 @@
 // 커리어의 이야기: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면. 화면과 분리된 규칙. docs/career-design.md 8절
-import { formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=26';
-import { DIVS, FOES } from './foes.js?v=26';
-import { RIVALS } from './sim.js?v=26';
+import { formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=27';
+import { DIVS, FOES } from './foes.js?v=27';
+import { RIVALS } from './sim.js?v=27';
+import { BASE, levelOf } from './base.js?v=27';
 
 export const isCareer = (s) => s.mode === 'career';
 const cupWon = (s) => s.hung.includes('sunja'), shown = (s) => !!s.career?.show.length, at = (s) => (s.career?.season ? s.career.div : -1), inCup = (s, d) => at(s) === d && s.career.phase === 'cup' && s.career.cup.i === 0;
@@ -40,6 +41,14 @@ export const SCENES = [
   { id: 'keep', must: true, to: 'table', when: (s) => !!s.career?.title && s.ends?.length > 0, cast: { sunja: [52] }, lines: [['#cover', ['방어 시즌', '이제 네가 자물쇠다', '리그 끝에 한 판. 공은 하나.']], ['sunja', '결승은 네가 기다린다.'], ['sunja', '리그 1위가 온다.'], ['minku', '…지면 어떻게 됩니까.'], ['sunja', '지구 주인이 바뀌지.']] },
   { id: 'rookie', must: true, to: 'cup', when: (s) => !!s.career?.title && s.career.phase === 'cup', cast: { rookie: [52, 1] }, lines: [['#recv', ['후임 정찰병 파견.']], ['minku', '…벌써.'], ['rookie', '저기… 챔피언 맞죠.'], ['rookie', '저도 벽이랑 쳤습니다.'], ['minku', '…더듬이 누르십시오.']] },
   { id: 'fall', must: true, when: (s) => s.career?.lost != null && s.career.phase === 'miss', cast: { sunja: [52] }, lines: [['sunja', '졌네.'], ['minku', '…지구가 넘어갔습니다.'], ['sunja', '내년에 찾아와.'], ['minku', '…다시.']] },
+  // ── 정찰 기지: 관원이 모일 때마다 탁구장이 자란다(base.js) ──
+  ...[
+    [['sunja', '전기세는 누가 내냐.'], ['minku', '…회비로 냅니다.']],
+    [['sunja', '옥상에 저건 뭐냐.'], ['minku', '…빨래 건조대입니다.'], ['sunja', '빨래가 없는데.']],
+    [['sunja', '저걸로 드라마 나오냐.'], ['minku', '…본국이 나옵니다.'], ['sunja', '재미없겠네.']],
+    [['sunja', '애들이 별 보러 온다.'], ['sunja', '네 집은 어느 쪽이냐.'], ['minku', '…저쪽, 네 번째입니다.']],
+    [['sunja', '주차는 뒤에 해라.'], ['minku', '…옮기겠습니다.'], ['#report', ['기지 완성.', '인원 22명. 전원 지구인.', '철수 계획: 없음.']]],
+  ].map((L, i) => ({ id: `base${i + 1}`, when: (s) => !!s.career && s.seen.includes('dues') && levelOf(s.gym?.mem) > i, cast: { sunja: [52] }, lines: [['#paper', BASE[i + 1].name, `기지 ${i + 1}/5단계`], ...L] })),
 ];
 /** 제노가 이십 년 전에 쓴 낡은 수첩. 다섯 장, 마지막 장에는 오순자의 글씨 한 줄뿐이다 */
 export const OLD = [['지구인 약함.', '정복 용이.'], ['아줌마가 밥을 줌.', '대가 없음.', '이유 조사 중.'], ['가장 강한 자를 꺾으면', '이 별은 본국의 것이 된다.', '방법을 찾았다.', '내가 가장 강한 자가 되면 된다.'], ['약속함.', '돌아오지 않기로 함.', '돌아오면 지고 싶어질 것 같음.'], ['밥은 먹고 다녀라.']];

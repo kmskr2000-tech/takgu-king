@@ -1,6 +1,6 @@
 // 도트 인물: 관절 자세 → 굵은 팔다리를 도트로 찍고(빛은 왼쪽 위) 부위마다 어두운 테두리를 둘러 한 장의 스프라이트로 굽는다.
 // 그림 파일은 쓰지 않는다. 프레임마다 색과 비율이 같다.
-import { drawBody, makeBody } from './body.js?v=26';
+import { drawBody, makeBody } from './body.js?v=27';
 
 export const PAL = {
   '.': null,
