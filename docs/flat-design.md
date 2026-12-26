@@ -19,7 +19,9 @@
 ## 파일
 - `proto/flat.js`: 그리기 도구. `toon.js`의 도구와 이름과 인자가 같고, `TOON.flat`이면 `toon.js`가 이쪽으로 넘긴다.
 - `proto/flatlobby.js`: 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 `lobby.js`의 것을 쓴다.
-- `proto/flat/set.png`, `set.js`: 시안 그림에서 뽑은 건물과 소품. `python3 tools/pack_flat.py <시안 폴더>`로 다시 만든다.
+- `proto/flat/set.png`, `set.js`: 배경과 소품. 전부 제미나이 원본이다(건물, 연습장, 경기장 둘, 실내, 소품 열둘). `python3 tools/pack_flat.py <제미나이 폴더>`로 다시 만든다.
+- `proto/flat/minku.webp`: 외계 정찰병 주인공. 몸과 자세는 카툰 원본, 머리는 사용자가 고른 제미나이 그림(① 대놓고 외계인)이다. `python3 tools/make_alien.py <raw.png>`로 다시 만든다. 카툰과 옛 도트 화면은 사람 모습 그대로다.
+- 얼굴은 `flat.js`의 `FLESH`(살색 안에서만 고른다)와 `EYES`(작아져도 눈을 남긴다)가 맡는다.
 - 인물과 소품은 카툰 그림(`proto/cel/`)을 게임이 켜진 뒤 필요한 크기의 도트로 바꿔 쓴다(`flatten`). 그래서 인물을 바꾸려면 `cel/<이름>.webp`만 바꾸면 카툰 판과 함께 바뀐다.
 - 카메라가 다가갈 때는 다시 그리지 않고 다 그린 판을 키운다(`ToonView.look_`). 점 크기가 고르다.
 

@@ -1,6 +1,6 @@
 // 커리어: 부마다 리그 한 시즌, 4위 안이면 대회 세 판, 우승하면 윗부. 화면과 분리된 규칙. docs/career-design.md
-import { rngOf } from './sim.js?v=24';
-import { DIVS, FOES } from './foes.js?v=24';
+import { rngOf } from './sim.js?v=25';
+import { DIVS, FOES } from './foes.js?v=25';
 
 export const CUT = 4, ROUNDS = ['8강', '4강', '결승'], ME = 'me';
 export const BALLS = (rank, no = 1) => Math.min(3, ({ 1: 3, 2: 2 }[rank] ?? 1) + (no > 2 ? 1 : 0)); // 리그 순위가 대회의 공(목숨) 수다. 세 번째 시즌부터는 하나를 더 준다
@@ -12,11 +12,13 @@ export function newCareer(seed) { return { div: 0, no: 0, seed, phase: 'league',
 const row = () => ({ w: 0, l: 0, log: [] });
 /** 시즌을 연다. short: 승급에 실패한 뒤의 다섯 판짜리. 진 상대, 새 얼굴, 상위권 순으로 채운다 */
 export function openSeason(C, short = false) {
-  const prev = C.season, all = ofDiv(C.div); C.no += 1; let ids = all.filter((f) => !f.bench).map((f) => f.id);
+  const prev = C.season, all = ofDiv(C.div); C.years = (C.years ?? C.no) + 1; C.no += 1; let ids = all.filter((f) => !f.bench).map((f) => f.id);
   if (short && prev) { const lost = prev.played.filter((p) => !p.won).map((p) => p.id), top = rank(prev).filter((id) => id !== ME); ids = [...new Set([...lost.slice(0, 3), ...all.filter((f) => f.bench).map((f) => f.id), ...lost, ...top, ...ids])].filter((id) => FOES[id] && !FOES[id].rival).slice(0, 5); }
   C.season = { seed: (C.seed + C.no * 7919) >>> 0, short, ids, rounds: ids.length, r: 0, rows: Object.fromEntries([ME, ...ids].map((id) => [id, row()])), met: {}, played: [], offer: [], last: null, before: null };
   C.phase = 'league'; C.cup = null; C.cur = null; offer(C); return C.season;
 }
+/** 지구에 온 지 몇 해째인가. 벽만 친 열 해 다음이 11년차, 한 시즌이 한 해다 */
+export const yearOf = (C) => 10 + Math.max(1, C?.years ?? C?.no ?? 1);
 export const formOf = (S, id) => { const l = S.rows[id].log.slice(-2); return l.length < 2 ? 0 : l.every(Boolean) ? 1 : l.some(Boolean) ? 0 : -1; };
 const left = (S) => S.ids.filter((id) => !S.played.some((p) => p.id === id));
 /** 게시판의 둘. 첫 시즌 첫 판은 쉬운 두 사람 */
