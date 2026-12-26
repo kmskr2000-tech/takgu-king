@@ -1,5 +1,5 @@
 // 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
-import { atDoor, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=21';
+import { atDoor, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=22';
 
 const hungOne = (s) => s.hung.length > 0;
 const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });

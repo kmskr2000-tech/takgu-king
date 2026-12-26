@@ -1,27 +1,27 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=21';
-import { Cam } from './cam.js?v=21';
-import { HD } from './hd.js?v=21';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=21';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=21';
-import * as LG from './league.js?v=21';
-import { bakeHall, drawNet, project } from './scene.js?v=21';
-import { POSES } from './sprites.js?v=21';
-import { setSound, sfx, unlock } from './audio.js?v=21';
-import * as FLOW from './flow.js?v=21';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=21';
-import * as GYM from './gym.js?v=21';
-import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=21';
-import { LADDER, NEED } from './flow.js?v=21';
-import { newCareer, openSeason } from './career.js?v=21';
-import { TYPES } from './foes.js?v=21';
-import { lookOf as faceOf, makeSeason } from './season.js?v=21';
-import { WEAR } from './story.js?v=21';
+import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=22';
+import { Cam } from './cam.js?v=22';
+import { HD } from './hd.js?v=22';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=22';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=22';
+import * as LG from './league.js?v=22';
+import { bakeHall, drawNet, project } from './scene.js?v=22';
+import { POSES } from './sprites.js?v=22';
+import { setSound, sfx, unlock } from './audio.js?v=22';
+import * as FLOW from './flow.js?v=22';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=22';
+import * as GYM from './gym.js?v=22';
+import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=22';
+import { LADDER, NEED } from './flow.js?v=22';
+import { newCareer, openSeason } from './career.js?v=22';
+import { TYPES } from './foes.js?v=22';
+import { lookOf as faceOf, makeSeason } from './season.js?v=22';
+import { WEAR } from './story.js?v=22';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
 let hd = null; if (/[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
-if (hd) try { await loadArt(21); } catch (e) { console.warn('art', e.message); }
+if (hd) try { await loadArt(22); } catch (e) { console.warn('art', e.message); }
 const U = hd ? 2 : 1; let tilt = [0, 0];
 const base = () => q.setTransform(U, 0, 0, U, tilt[0] * U, tilt[1] * U);
 /** 방을 깐다. 이 뒤로 그리는 것은 인물 층에 올라간다 */

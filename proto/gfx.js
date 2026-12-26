@@ -1,8 +1,8 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=21';
-import { ART, person, small } from './art.js?v=21';
-import { FONT } from './font.js?v=21';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=21';
+import { board } from './ui.js?v=22';
+import { ART, person, small } from './art.js?v=22';
+import { FONT } from './font.js?v=22';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=22';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;

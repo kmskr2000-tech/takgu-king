@@ -1,8 +1,8 @@
 // 커리어의 화면: 상대 고르기, 순위표, 대회, 라켓과 수, 수첩, 길, 결과. 규칙은 career.js, 그리는 도구는 main.js 가 X 로 넘긴다. docs/career-design.md 9절
-import * as CR from './career.js?v=21';
-import { DIVS, FOES, HABITS, matchFor, TYPES } from './foes.js?v=21';
-import { HANDS } from './hands.js?v=21';
-import { LADDER } from './flow.js?v=21';
+import * as CR from './career.js?v=22';
+import { DIVS, FOES, HABITS, matchFor, TYPES } from './foes.js?v=22';
+import { HANDS } from './hands.js?v=22';
+import { LADDER } from './flow.js?v=22';
 
 const RED = '#ff8f78'; // 남색 판 위에서 읽히는 붉은 글자
 const JOSA = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
