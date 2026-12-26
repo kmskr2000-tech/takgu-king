@@ -1,11 +1,11 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=28';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=28';
-import { RUG } from './ui.js?v=28';
-import * as CR from './career.js?v=28';
-import { DIVS, FOES } from './foes.js?v=28';
-import { makeLobby, PART } from './lobby.js?v=28';
-import { levelOf } from './base.js?v=28';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=29';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=29';
+import { RUG } from './ui.js?v=29';
+import * as CR from './career.js?v=29';
+import { DIVS, FOES } from './foes.js?v=29';
+import { makeLobby, PART } from './lobby.js?v=29';
+import { levelOf } from './base.js?v=29';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -15,7 +15,7 @@ export function makeFlatLobby(X) {
   const F = (q, x, y, w, h, c) => { q.fillStyle = c; q.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, Math.round(w * 2) / 2, Math.round(h * 2) / 2); };
   const place = () => { const { W, H, ox, oy } = X.view(), top = Math.max(5, Math.min(24, oy - 14)), tab = H - 40, go = tab - 41, card = go - 30, g = Math.min(card - 25, top + 246); return { W, H, ox, oy, top, tab, go, card, g, cut: cutOf(g - top - 40) }; };
   /** 간판 글씨. 2층을 덜어 낸 만큼 내려온다 */
-  const sign = (q, ox, g, cut) => text(q, '새마을 탁구장', ox - 4, g + 1 - (354 - cut) / 2 + 5, { font: 'b', align: 0.5, color: CREAM });
+  const sign = (q, ox, g, cut) => text(q, '새마을 탁구장', ox - 4, g + 1 - (354 - cut) / 2 + 4, { font: 'b', k: 1.4, align: 0.5, color: CREAM });
   /** 정찰 기지: 관원이 모일수록 건물에 하나씩 붙는다(base.js). 새로 선 것은 위에서 내려앉는다 */
   let grown = -9;
   function base_(q, ox, g, cut, now) {

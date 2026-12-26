@@ -1,28 +1,28 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=28';
-import { Cam } from './cam.js?v=28';
-import { HD } from './hd.js?v=28';
-import * as TN from './toon.js?v=28';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=28';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=28';
-import * as LG from './league.js?v=28';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=28';
-import { POSES } from './sprites.js?v=28';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=28';
-import * as FLOW from './flow.js?v=28';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=28';
-import * as GYM from './gym.js?v=28';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=28';
-import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=28';
-import { LADDER, NEED } from './flow.js?v=28';
-import { newCareer, openSeason, thaw, yearOf } from './career.js?v=28';
-import { TYPES } from './foes.js?v=28';
-import { lookOf as faceOf, makeSeason } from './season.js?v=28';
-import { endScene, OLD, WEAR } from './story.js?v=28';
-import * as COMIC from './comic.js?v=28';
-import * as CL from './closet.js?v=28';
-import { makeLobby } from './lobby.js?v=28';
-import { makeFlatLobby } from './flatlobby.js?v=28';
+import { COUNTER, createMatch, DT, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=29';
+import { Cam } from './cam.js?v=29';
+import { HD } from './hd.js?v=29';
+import * as TN from './toon.js?v=29';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=29';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=29';
+import * as LG from './league.js?v=29';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=29';
+import { POSES } from './sprites.js?v=29';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=29';
+import * as FLOW from './flow.js?v=29';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=29';
+import * as GYM from './gym.js?v=29';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=29';
+import { deal, HANDS, ICON, nightTune, SLOTS } from './hands.js?v=29';
+import { LADDER, NEED } from './flow.js?v=29';
+import { newCareer, openSeason, thaw, yearOf } from './career.js?v=29';
+import { TYPES } from './foes.js?v=29';
+import { lookOf as faceOf, makeSeason } from './season.js?v=29';
+import { endScene, OLD, WEAR } from './story.js?v=29';
+import * as COMIC from './comic.js?v=29';
+import * as CL from './closet.js?v=29';
+import { makeLobby } from './lobby.js?v=29';
+import { makeFlatLobby } from './flatlobby.js?v=29';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
@@ -1285,7 +1285,7 @@ function setupPanel() {
   row('close', 3 + n, '닫는다', () => { setup = 0; }, { main: true });
 }
 /** 남의 것을 쓴 표시. 아이콘은 CC BY 3.0 이라 꼭 있어야 한다. 전문은 cel/CREDITS.md */
-const CREDITS = [['아이콘', 'game-icons.net (CC BY 3.0)', 'Delapouite, Lorc, Skoll', 'creativecommons.org/licenses/by/3.0', '크기와 색을 바꿔 썼다'], ['글꼴 (OFL 1.1)', '도현체, 고딕 A1, 갈무리'], ['소리 (CC0)', '박수, 책장, 분필, 나무 소리'], ['그림 (CC0)', 'Kenney 입자, Tiny Treats 오리']];
+const CREDITS = [['아이콘', 'game-icons.net (CC BY 3.0)', 'Delapouite, Lorc, Skoll', 'creativecommons.org/licenses/by/3.0', '크기와 색을 바꿔 썼다'], ['글꼴 (OFL 1.1)', '도현체, 고딕 A1, 갈무리', '모나12'], ['소리 (CC0)', '박수, 책장, 분필, 나무 소리'], ['그림 (CC0)', 'Kenney 입자, Tiny Treats 오리']];
 function creditsPanel() {
   const lines = CREDITS.flat().length, h = 24 + lines * 14 + CREDITS.length * 8 + 40, y = Math.round((H - h) / 2); panel(q, ox - 86, y, 172, h, { fill: 'n', hi: 'g', lo: 'k' }); text(q, '만든 이', ox, y + 8, { font: 'b', align: 0.5, color: 'y' }); let Y = y + 28;
   for (const [t, ...L] of CREDITS) { text(q, t, ox - 76, Y, { font: 'b' }); Y += 14; for (const s of L) { text(q, s, ox - 76, Y, { font: 's', color: 'l' }); Y += 14; } Y += 8; }

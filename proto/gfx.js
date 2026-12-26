@@ -1,10 +1,11 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=28';
-import { ART, person, small } from './art.js?v=28';
-import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=28';
-import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=28';
-import { FONT } from './font.js?v=28';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=28';
+import { board } from './ui.js?v=29';
+import { ART, person, small } from './art.js?v=29';
+import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=29';
+import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=29';
+import { FONT } from './font.js?v=29';
+import { TEXT } from './font-text.js?v=29';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=29';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const FLAT = { k: FLATS.plum, n: '#4c5676', N: '#5a678a', g: '#7785a4', G: '#9aa3b8', l: '#c6c5d0', w: '#ece7e2', c: FLATS.cream, y: '#f4d38e', M: '#a9cdb0', r: '#c8505f', O: '#e08a52', a: '#c3a0e6', v: '#9cc4f2', u: '#5b80b8', p: '#6e5490', q: FLATS.pink, '#10132a': '#ece5da', '#1a1c33': '#d8cdbd', '#3d456b': '#b9b1c0', '#3a2a3c': CREAM, '#e0a53c': FLATS.plum };
@@ -26,8 +27,10 @@ function glyph(ch, font, color) {
 }
 const tw = (s, font, k) => [...s].reduce((a, ch) => a + (ch === ' ' ? 4 : FONT[font][ch]?.[0] ?? 6), 0) * k;
 /** 고운 글씨: 인물과 같은 반 점으로 찍는다. 큰 글씨는 점을 키우지 않고 모서리를 다듬어 늘린다(scale2x) */
-const SPACE = 5, fineW = (s, k) => [...s].reduce((a, ch) => a + (ch === ' ' ? SPACE : FONT.f[ch]?.[0] ?? 8), 0) * k / 2;
-export const textW = (s, font = 'r', k = 1) => (TOON.on && !TOON.flat ? celW(s, font, k) : CHUNK(k) ? tw(s, 'b', CHUNK(k)) / 2 : ART.on ? fineW(s, fit(k)) : tw(s, font, k));
+/** 고운 글씨의 글꼴. 납작한 화면은 큰 단추와 같은 굵은체(b)를 제 크기로 이름과 제목에, 획 굵기를 맞춘 TEXT 를 본문에 쓴다. 나머지 화면은 갈무리14. [글자, 띄어쓰기, 기준선] */
+const FACES = { f: [FONT.f, 5, 14], b: [FONT.b, 4, 13], t: [TEXT, 4, 13] }, faceOf = (font) => (TOON.flat ? (font === 'b' ? 'b' : 't') : 'f');
+const has = (F, ch) => FACES[F][0][ch] ?? FONT.f[ch], fineW = (s, k, font) => { const F = faceOf(font); return [...s].reduce((a, ch) => a + (ch === ' ' ? FACES[F][1] : has(F, ch)?.[0] ?? 8), 0) * k / 2; };
+export const textW = (s, font = 'r', k = 1) => (TOON.on && !TOON.flat ? celW(s, font, k) : CHUNK(k) ? tw(s, 'b', CHUNK(k)) / 2 : ART.on ? fineW(s, fit(k), font) : tw(s, font, k));
 /** 납작한 화면의 글자는 늘 정수 배로 */
 const fit = (k) => (TOON.flat ? 1 : k), CHUNK = (k) => (TOON.flat && k > 1.2 ? Math.round(k * 1.4) : 0); // 큰 글자는 굵은 11점 글꼴을 정수 배로 키운다
 const fines = new Map();
@@ -37,11 +40,11 @@ function grow(m, w, h, k) { // 비트맵을 k 배로. 2배는 scale2x, 3배는 s
     for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) set(i, j, E); if (on) { const z = k - 1; if (D === B) set(0, 0, D); if (B === F) set(z, 0, F); if (D === L) set(0, z, D); if (L === F) set(z, z, F); } }
   return [o, W, H];
 }
-function fine(ch, color, k) {
-  const key = `${k}${color}|${ch}`; let g = fines.get(key); if (g !== undefined) return g; const d = FONT.f[ch]; if (!d) { fines.set(key, null); return null; }
+function fine(ch, color, k, F) {
+  const key = `${F}${k}${color}|${ch}`; let g = fines.get(key); if (g !== undefined) return g; const d = has(F, ch); if (!d) { fines.set(key, null); return null; }
   const [adv, w, h, x, y, hex] = d, per = hex.length / h, m = new Uint8Array(w * h); for (let j = 0; j < h; j++) { const v = parseInt(hex.slice(j * per, (j + 1) * per), 16); for (let i = 0; i < w; i++) m[j * w + i] = (v >> (per * 4 - 1 - i)) & 1; }
   const [o, W, H] = grow(m, w, h, k), c = canvasOf(W, H), q = c.getContext('2d'); q.fillStyle = col(color); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (o[j * W + i]) q.fillRect(i, j, 1, 1);
-  g = { c, adv, x, top: 14 - y - h }; fines.set(key, g); return g;
+  g = { c, adv, x, top: FACES[F][2] - y - h }; fines.set(key, g); return g;
 }
 const CELL = { r: 11, b: 11, s: 9 };
 function chunkText(q, s, x, y, { color, align, line, k }) {
@@ -51,10 +54,10 @@ function chunkText(q, s, x, y, { color, align, line, k }) {
 }
 function fineText(q, s, x, y, { color, font, align, line, k }) {
   if (CHUNK(k)) return chunkText(q, s, x, y, { color, align, line, k });
-  const h = (v) => Math.round(v * 2) / 2, k0 = k; k = fit(k); x = h(x - fineW(s, k) * align); y = h(y + (CELL[font] * k0 - 7 * k) / 2);
-  const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += SPACE * k / 2; continue; } const g = fine(ch, c, k); if (!g) { px += 4 * k; continue; } q.drawImage(g.c, px + g.x * k / 2 + dx, y + g.top * k / 2 + dy, g.c.width / 2, g.c.height / 2); px += g.adv * k / 2; } };
+  const h = (v) => Math.round(v * 2) / 2, k0 = k; const F = faceOf(font); k = fit(k); x = h(x - fineW(s, k, font) * align); y = h(y + (CELL[font] * k0 - 7 * k) / 2);
+  const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += FACES[F][1] * k / 2; continue; } const g = fine(ch, c, k, F); if (!g) { px += 4 * k; continue; } q.drawImage(g.c, px + g.x * k / 2 + dx, y + g.top * k / 2 + dy, g.c.width / 2, g.c.height / 2); px += g.adv * k / 2; } };
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1], [0, 2]]) run(a / 2, b / 2, line); else if (TOON.flat) ; else if (!DARK.includes(color)) { q.globalAlpha *= 0.5; run(0, 0.5, '#0b0610'); q.globalAlpha /= 0.5; }
-  run(0, 0, color); if (font === 'b' && !(TOON.flat && k > 1)) run(0.5, 0, color); if (k > 1 && !TOON.flat) run(0, 0.5, color); // 이름과 제목만 한 점 굵게
+  run(0, 0, color); if (font === 'b' && !TOON.flat) run(0.5, 0, color); if (k > 1 && !TOON.flat) run(0, 0.5, color); // 이름과 제목만 한 점 굵게
 }
 /** 정수 좌표에만 찍는다. align: 0 왼쪽, 0.5 가운데, 1 오른쪽 */
 const ONCARD = { k: '#f4ead2', R: 'y', B: '#b9c6ee', m: 'M' }; // 남색 카드 위에서는 짙은 글자를 밝게
