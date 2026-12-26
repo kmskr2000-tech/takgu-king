@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as CR from '../proto/career.js';
+import { DIVS, FOES, HABITS, matchFor, TYPES } from '../proto/foes.js';
+import { HANDS } from '../proto/hands.js';
+import * as FLOW from '../proto/flow.js';
+import * as STORY from '../proto/story.js';
+import { divRun } from '../proto/bot.js';
+
+const league = (seed, win, C = CR.newCareer(seed)) => { if (!C.season) CR.openSeason(C); while (C.phase === 'league') { const id = C.season.offer.at(-1); assert.ok(CR.choose(C, id)); CR.note(C, id, win(C.season.r)); CR.record(C, win(C.season.r)); } return C; };
+
+test('한 시즌: 모두 같은 수를 치고, 나는 한 사람과 한 번씩만 친다', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const C = CR.newCareer(seed), S = CR.openSeason(C); assert.equal(CR.place(S), 8); assert.equal(S.offer.length, 2); assert.ok(S.offer.every((id) => FOES[id].power <= 2)); league(seed, (r) => r % 2 === 0, C);
+    assert.equal(new Set(S.played.map((p) => p.id)).size, 7); for (const r of Object.values(S.rows)) assert.equal(r.w + r.l, 7); assert.equal(Object.values(S.rows).reduce((a, r) => a + r.w, 0), 28);
+  }
+});
+test('4위 안이면 대회, 순위가 공 수다. 못 들면 짧은 시즌을 다시 친다', () => {
+  const A = league(3, () => true); assert.equal(A.phase, 'cup'); assert.equal(A.season.end, 1); assert.equal(A.cup.balls, 3);
+  const B = league(3, () => false); assert.equal(B.phase, 'miss'); assert.equal(B.cup, null); const S = CR.openSeason(B, true); assert.equal(S.ids.length, 5); assert.ok(S.ids.includes('jo') && S.ids.includes('gyesan')); assert.equal(CR.place(S), 6);
+  assert.deepEqual([1, 2, 3, 4].map((r) => CR.BALLS(r)), [3, 2, 1, 1]); assert.deepEqual([1, 2, 3, 4].map((r) => CR.BALLS(r, 3)), [3, 3, 2, 2]);
+});
+test('대회: 지면 공 하나로 같은 상대와 다시, 셋을 이기면 우승, 공이 없으면 탈락', () => {
+  const C = league(5, () => true), go = (w) => { CR.beginCup(C); return CR.recordCup(C, w); }; assert.deepEqual(CR.cupFoes(0), ['han', 'haneul', 'sunja']); assert.equal(CR.cupFoe(C), 'han');
+  assert.deepEqual([go(false), go(true), go(false), go(true), go(true)], ['again', 'next', 'again', 'next', 'champ']); assert.equal(C.phase, 'champ'); CR.promote(C); assert.equal(C.phase, 'soon');
+  const D = league(5, () => true); D.cup.balls = 1; CR.beginCup(D); assert.equal(CR.recordCup(D, false), 'out'); assert.equal(D.phase, 'miss');
+});
+test('치다가 꺼도 그 판과 점수가 남는다', () => {
+  const C = CR.newCareer(9); CR.openSeason(C); CR.choose(C, C.season.offer[0]); C.cur.score = [3, 2]; const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], career: JSON.parse(JSON.stringify(C)) }, t = FLOW.nextTask(s);
+  assert.deepEqual(t.go, ['cplay']); assert.equal(t.why, '3 대 2에서 멈췄다');
+});
+test('명단: 유형과 버릇이 있고, 글이 칸을 넘지 않는다', () => {
+  for (const f of Object.values(FOES)) { assert.ok(TYPES[f.type], f.id); for (const h of f.habits) assert.ok(HABITS[h], h); for (const s of [f.line, f.win, f.loss]) assert.ok(s && s.length <= 18, `${f.name}: ${s}`); if (f.gives) assert.ok(HANDS[f.gives], f.gives); assert.ok(matchFor(f).tune.poise > 0); }
+  for (const t of Object.values(TYPES)) { assert.ok(t.rule.every((r) => r.length <= 20)); assert.ok(t.tip.length <= 13, t.tip); } assert.equal(DIVS.length, 5);
+});
+test('장면: 다섯 부 이야기의 말풍선은 16자 이하, 할 일의 까닭은 17자 이하', () => {
+  const C = league(5, () => true), s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], career: C }; for (const c of STORY.SCENES) for (const [who, l] of FLOW.linesOf(c, s)) if (who[0] !== '#') assert.ok(l.length <= 16, l);
+  assert.equal(FLOW.pendingScene({ ...s, career: null }).id, 'first'); assert.equal(FLOW.pendingScene({ ...s, seen: ['first', 'entry', 'dues'] }).id, 'cup');
+  for (let seed = 1; seed < 30; seed++) { const K = CR.newCareer(seed); CR.openSeason(K); while (K.phase === 'league') { const t = FLOW.nextTask({ ...s, career: K }); assert.ok(t.why.length <= 17, t.why); assert.deepEqual(t.go, ['pick']); CR.choose(K, K.season.offer[0]); CR.record(K, seed % 3 > 0); } }
+});
+test('옛 저장에서는 탁구장과 설정만 가져온다', () => {
+  const s = FLOW.load(null, FLOW.newCareerSave({ wins: { sunja: 3 }, hung: ['sunja'], opt: { snd: false }, gym: { dues: 90, own: ['score'] } })); assert.equal(s.gym.dues, 90); assert.equal(s.opt.snd, false); assert.deepEqual(s.wins, {}); assert.deepEqual(s.hung, []); assert.equal(FLOW.pendingScene(s), null);
+});
+test('난이도: 중간 실력은 구 리그를 한두 시즌에, 서툴러도 네 시즌쯤에 넘는다', () => {
+  const o = (sigma) => ({ sigma, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08 }), run = (g, n = 16) => Array.from({ length: n }, (_, i) => divRun(i + 1, o(g))), avg = (L) => L.reduce((a, r) => a + r.seasons, 0) / L.length;
+  const mid = avg(run(0.08)), low = run(0.088).map((r) => r.seasons).sort((a, b) => a - b)[8]; assert.ok(mid >= 1 && mid < 2, `중간 ${mid}`); assert.ok(low <= 4, `서툰 ${low}`);
+});

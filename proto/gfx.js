@@ -1,8 +1,8 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=21';
-import { ART, person, small } from './art.js?v=21';
-import { FONT } from './font.js?v=21';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=21';
+import { board } from './ui.js?v=22';
+import { ART, person, small } from './art.js?v=22';
+import { FONT } from './font.js?v=22';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=22';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const col = (k) => PAL[k] ?? k;
@@ -21,12 +21,36 @@ function glyph(ch, font, color) {
   }
   glyphs.set(key, g); return g;
 }
-export const textW = (s, font = 'r', k = 1) => [...s].reduce((a, ch) => a + (ch === ' ' ? 4 : FONT[font][ch]?.[0] ?? 6), 0) * k;
+const tw = (s, font, k) => [...s].reduce((a, ch) => a + (ch === ' ' ? 4 : FONT[font][ch]?.[0] ?? 6), 0) * k;
+/** 고운 글씨: 인물과 같은 반 점으로 찍는다. 큰 글씨는 점을 키우지 않고 모서리를 다듬어 늘린다(scale2x) */
+const SPACE = 5, fineW = (s, k) => [...s].reduce((a, ch) => a + (ch === ' ' ? SPACE : FONT.f[ch]?.[0] ?? 8), 0) * k / 2;
+export const textW = (s, font = 'r', k = 1) => (ART.on ? fineW(s, k) : tw(s, font, k));
+const fines = new Map();
+function grow(m, w, h, k) { // 비트맵을 k 배로. 2배는 scale2x, 3배는 scale3x, 4배는 2배 두 번
+  if (k === 1) return [m, w, h]; if (k === 4) return grow(...grow(m, w, h, 2), 2); const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x]), W = w * k, H = h * k, o = new Uint8Array(W * H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const E = at(x, y), B = at(x, y - 1), D = at(x - 1, y), F = at(x + 1, y), L = at(x, y + 1), on = B !== L && D !== F, set = (i, j, v) => { o[(y * k + j) * W + x * k + i] = v; };
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) set(i, j, E); if (on) { const z = k - 1; if (D === B) set(0, 0, D); if (B === F) set(z, 0, F); if (D === L) set(0, z, D); if (L === F) set(z, z, F); } }
+  return [o, W, H];
+}
+function fine(ch, color, k) {
+  const key = `${k}${color}|${ch}`; let g = fines.get(key); if (g !== undefined) return g; const d = FONT.f[ch]; if (!d) { fines.set(key, null); return null; }
+  const [adv, w, h, x, y, hex] = d, per = hex.length / h, m = new Uint8Array(w * h); for (let j = 0; j < h; j++) { const v = parseInt(hex.slice(j * per, (j + 1) * per), 16); for (let i = 0; i < w; i++) m[j * w + i] = (v >> (per * 4 - 1 - i)) & 1; }
+  const [o, W, H] = grow(m, w, h, k), c = canvasOf(W, H), q = c.getContext('2d'); q.fillStyle = col(color); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (o[j * W + i]) q.fillRect(i, j, 1, 1);
+  g = { c, adv, x, top: 14 - y - h }; fines.set(key, g); return g;
+}
+const CELL = { r: 11, b: 11, s: 9 };
+function fineText(q, s, x, y, { color, font, align, line, k }) {
+  const h = (v) => Math.round(v * 2) / 2; x = h(x - fineW(s, k) * align); y = h(y + (CELL[font] - 7) * k / 2);
+  const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += SPACE * k / 2; continue; } const g = fine(ch, c, k); if (!g) { px += 4 * k; continue; } q.drawImage(g.c, px + g.x * k / 2 + dx, y + g.top * k / 2 + dy, g.c.width / 2, g.c.height / 2); px += g.adv * k / 2; } };
+  if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1], [0, 2]]) run(a / 2, b / 2, line); else if (!DARK.includes(color)) { q.globalAlpha *= 0.5; run(0, 0.5, '#0b0610'); q.globalAlpha /= 0.5; }
+  run(0, 0, color); if (font === 'b') run(0.5, 0, color); if (k > 1) run(0, 0.5, color); // 이름과 제목만 한 점 굵게
+}
 /** 정수 좌표에만 찍는다. align: 0 왼쪽, 0.5 가운데, 1 오른쪽 */
 const ONCARD = { k: '#f4ead2', R: 'y', B: '#b9c6ee', m: 'M' }; // 남색 카드 위에서는 짙은 글자를 밝게
 const LIT = { l: '#e6dcc6', G: '#d6c8ae', g: '#c2b49c' }; // 나무 판 위에서 읽히는 옅은 글자색
 export function text(q, s, x, y, { color = 'c', font = 'r', align = 0, line = null, k = 1 } = {}) {
   if (ART.on) color = (ONCARD[color] && HDS.cards.some((c) => x >= c[0] && x <= c[2] && y >= c[1] && y <= c[3]) ? ONCARD : LIT)[color] ?? color;
+  if (ART.on) { fineText(q, s, x, y, { color, font, align, line, k }); return; }
   x = Math.round(x - textW(s, font, k) * align); y = Math.round(y);
   const run = (dx, dy, c) => { let px = x; for (const ch of s) { if (ch === ' ') { px += 4 * k; continue; } const g = glyph(ch, font, c); if (!g) { px += 6 * k; continue; } q.drawImage(g.c, px + g.x * k + dx, y + g.top * k + dy, g.c.width * k, g.c.height * k); px += g.adv * k; } };
   if (line) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) run(a * Math.min(k, 2), b * Math.min(k, 2), line);

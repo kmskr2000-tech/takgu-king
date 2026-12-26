@@ -71,7 +71,7 @@ export const RIVALS = {
   },
 };
 
-// 밤에 "진심"으로 나오는 라이벌: 원판 값을 덮어쓴다
+// 대회에서 "진심"으로 나오는 라이벌: 원판 값을 덮어쓴다
 export const SERIOUS = {
   sunja: {
     title: '코치 오여사', poise: 120, seq: ['cut', 'drive', 'cut', 'push', 'drive', 'cut', 'cut', 'drive'],
@@ -85,13 +85,13 @@ export const SERIOUS = {
   yuna: { title: '비공개 데이터', poise: 160, regen: 10, histN: 3 }, // 노트를 보여 주지 않고, 최근 세 공으로 짚는다
   xeno: { title: '한 박자 뒤의 거울', poise: 8, lag: true }, // 방금 공이 아니라 그 앞 공을 돌려준다
 };
-// 밤: 다섯 명 연속, 공이 목숨
+// 대회(코드 이름 night): 다섯 명 연속, 공이 목숨
 export const NIGHTS = [
-  { name: '첫째 밤', serious: ['sunja'], balls: 3, guest: 'sunja' },
-  { name: '둘째 밤', serious: ['sunja', 'haneul'], balls: 3, guest: 'haneul' },
-  { name: '셋째 밤', serious: ['sunja', 'haneul', 'docheol'], balls: 2, guest: 'docheol' },
-  { name: '넷째 밤', serious: ['sunja', 'haneul', 'docheol', 'yuna'], balls: 2, guest: 'yuna' },
-  { name: '다섯째 밤', serious: ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'], balls: 1, guest: 'xeno' },
+  { name: '구청장배', serious: ['sunja'], balls: 3, guest: 'sunja' },
+  { name: '시장기', serious: ['sunja', 'haneul'], balls: 3, guest: 'haneul' },
+  { name: '전국 선수권', serious: ['sunja', 'haneul', 'docheol'], balls: 2, guest: 'docheol' },
+  { name: '아시아 선수권', serious: ['sunja', 'haneul', 'docheol', 'yuna'], balls: 2, guest: 'yuna' },
+  { name: '세계 선수권', serious: ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'], balls: 1, guest: 'xeno' },
 ];
 /** 다음에 넘을 밤: 아직 라켓을 걸지 않은 첫 사람의 밤. 다 걸렸으면 다섯째 밤 */
 export const stageOf = (hung) => { const i = NIGHTS.findIndex((n) => !hung.includes(n.guest)); return i < 0 ? NIGHTS.length - 1 : i; };
@@ -144,7 +144,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   function plan() {
     const kind = R.seq[s.seqI++ % R.seq.length];
     // 좌우를 오가되 세 번에 한 번은 같은 쪽을 다시 노린다
-    if (rnd() < 0.68) s.side = -s.side;
+    if (rnd() < (R.flip ?? 0.68)) s.side = -s.side;
     s.next = { kind, x: 50 + s.side * R.balls[kind].wide * (0.55 + 0.45 * rnd()), taps: { drive: 1, cut: 3 }[kind] ?? 2 };
     s.taps = 0;
   }

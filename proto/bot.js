@@ -1,7 +1,9 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=21';
-import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=21';
-import { LADDER } from './flow.js?v=21';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=22';
+import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=22';
+import { LADDER } from './flow.js?v=22';
+import { FOES, matchFor } from './foes.js?v=22';
+import * as CR from './career.js?v=22';
 
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1 }) {
   const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease });
@@ -57,4 +59,16 @@ export function nightRun(seed, o, pick = () => null) {
     const ids = deal(seed, i, rival, st), id = pick(ids, st.hands, seed * 31 + i); st.seen = ids; if (id) { if (st.hands.length >= SLOTS) st.gone.push(st.hands.shift()); st.hands.push(id); }
   }
   return { win: i >= LADDER.length, i, balls, t, hits: hits / n, hands: st.hands };
+}
+
+/** 커리어 한 부: 우승할 때까지. 판 수와 시즌 수, 상대마다의 승패를 낸다. 기술은 두 판 만에 하나씩 베낀다고 친다 */
+export function divRun(seed, o, { limit = 12 } = {}) {
+  const C = CR.newCareer(seed), tally = {}, hands = []; let n = 0, t = 0, seasons = 1; CR.openSeason(C); const ranks = [];
+  const fight = (id, opt) => { const techs = n < 2 ? ['cut'] : ['cut', 'drive'], m = playBot({ ...o, ...matchFor(id, opt), techs, useCut: true, useDrive: n >= 2, hands: hands.slice(0, 1), seed: seed * 1000 + n }); n += 1; t += m.t; const won = m.winner === 'me', b = (tally[opt.deep ? `${id}*` : id] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won) && FOES[id].gives) hands.unshift(FOES[id].gives); return won; };
+  while (seasons <= limit) {
+    while (C.phase === 'league') { const S = C.season, id = S.offer[0]; CR.choose(C, id); CR.record(C, fight(id, { form: CR.formOf(S, id) })); } ranks.push(C.season.end);
+    while (C.phase === 'cup') { const { id } = CR.beginCup(C); CR.recordCup(C, fight(id, { deep: C.cup.i === 2 })); }
+    if (C.phase === 'champ') return { n, t, seasons, ranks, tally }; seasons += 1; CR.openSeason(C, true);
+  }
+  return { n, t, seasons: Infinity, ranks, tally };
 }

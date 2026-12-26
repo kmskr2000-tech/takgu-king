@@ -109,34 +109,41 @@ test('리그: 고르는 눈과 손이 둘 다 우승을 가른다', () => {
 // ── 흐름 ─────────────────────────────────────────────
 import * as FLOW from '../proto/flow.js';
 const S = (o = {}) => ({ ...FLOW.fresh(), ...o }), WON = (n) => Object.fromEntries(FLOW.LADDER.slice(0, n).map((r) => [r, 1])), T4 = ['cut', 'drive', 'jab', 'read'];
-test('다음 할 일은 언제나 하나이고 이야기 순서를 따른다', () => {
-  const L = LG.newSeason(1), tied = LG.newSeason(1); LG.beginTie(tied); const late = { tut: true, tech: T4, wins: WON(5) };
-  for (const [s, label, go] of [
-    [S(), '벽 앞에 선다', ['intro']], [S({ seen: ['intro'] }), '벽 앞에 선다', ['drill', 'tutorial']],
-    [S({ tut: true }), '오순자와 붙는다', ['match', 'sunja']], [S({ tut: true, losses: { sunja: 1 } }), '…다시. 오순자', ['match', 'sunja']],
-    [S({ tut: true, losses: { sunja: 2 }, note: { cut: 5 } }), '커트 베끼기', ['drill', 'cut']], [S({ tut: true, wins: WON(1), tech: ['cut'], note: { cut: 5 } }), '차하늘과 붙는다', ['match', 'haneul']],
-    [S(late), '첫째 밤', ['night']], [S({ ...late, night: { i: 2 } }), '밤 잇기', ['night']], [S({ ...late, hung: ['sunja'] }), '왕 자리에 선다', ['king']],
-    [S({ ...late, hung: ['sunja'], king: 2 }), '리그에 나간다', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: L }), '다음: 은하수 탁구교실', ['league']],
-    [S({ ...late, hung: ['sunja'], king: 2, league: { ...L, week: 4, done: 2 } }), '둘째 밤', ['night']], [S({ ...late, hung: FLOW.LADDER, king: 2, league: { ...L, week: 4, done: 2 } }), '다음 시즌', ['league']], [S({ ...late, hung: ['sunja'], king: 2, league: tied, night: { i: 1 } }), '리그 잇기', ['league']],
-  ]) { const t = FLOW.nextTask(s); assert.deepEqual([t.label, t.go], [label, go]); }
+test('다음 할 일은 언제나 하나이고 세계 챔피언까지의 순서를 따른다', () => {
+  const L = LG.newSeason(1), tied = LG.newSeason(1); LG.beginTie(tied); const late = { tut: true, tech: T4, wins: WON(5) }, H = (n) => FLOW.LADDER.slice(0, n), done = (n) => ({ ...L, week: 4, done: n });
+  for (const [s, step, label, go] of [
+    [S(), 0, '벽 앞에 선다', ['intro']], [S({ seen: ['intro'] }), 0, '벽 앞에 선다', ['drill', 'tutorial']],
+    [S({ tut: true }), 0, '도장 1/5: 오순자', ['match', 'sunja']], [S({ tut: true, losses: { sunja: 1 } }), 0, '…다시. 오순자', ['match', 'sunja']],
+    [S({ tut: true, losses: { sunja: 2 }, note: { cut: 5 } }), 0, '커트 베끼기', ['drill', 'cut']], [S({ tut: true, wins: WON(1), tech: ['cut'], note: { cut: 5 } }), 0, '도장 2/5: 차하늘', ['match', 'haneul']],
+    [S(late), 1, '구청장배에 나간다', ['night']], [S({ ...late, night: { i: 2, balls: 1 } }), 1, '구청장배 잇기', ['night']], [S({ ...late, hung: H(1) }), 2, '시장기에 나간다', ['night']],
+    [S({ ...late, hung: H(2) }), 3, '동네 리그에 나간다', ['league']], [S({ ...late, hung: H(2), league: L }), 3, '다음: 은하수 탁구교실', ['league']], [S({ ...late, hung: H(2), league: done(4) }), 3, '다음 시즌', ['league']],
+    [S({ ...late, hung: H(2), league: tied, night: { i: 1, balls: 2 } }), 3, '리그 잇기', ['league']], [S({ ...late, hung: H(2), league: done(3), used: ['rep'] }), 4, '전국 선수권에 나간다', ['night']],
+    [S({ ...late, hung: H(3), used: ['rep'] }), 5, '아시아 선수권에 나간다', ['night']], [S({ ...late, hung: H(4), used: ['rep'] }), 6, '세계 선수권에 나간다', ['night']], [S({ ...late, hung: H(5), used: ['rep'] }), 7, '챔피언 방어전', ['king']],
+  ]) { const t = FLOW.nextTask(s); assert.deepEqual([FLOW.stepOf(s), t.label, t.go], [step, label, go]); assert.ok(t.why.length <= 17, t.why); assert.ok(FLOW.roadLine(s).startsWith(step < 7 ? `${step + 1}/7 ` : '세계 챔피언')); }
 });
 test('장면은 한 번에 하나, 새 사람이 먼저다', () => {
-  const s = S({ tut: true, seen: ['intro', 'haneul'], wins: WON(2), note: { drive: 2 } }); assert.equal(FLOW.pendingScene(s).id, 'docheol'); assert.ok(FLOW.mustSee(s));
+  const s = S({ tut: true, seen: ['intro', 'jjokji', 'haneul'], wins: WON(2), note: { drive: 2 } }); assert.equal(FLOW.pendingScene(s).id, 'docheol'); assert.ok(FLOW.mustSee(s));
   s.seen.push('docheol'); assert.equal(FLOW.pendingScene(s).id, 'note'); assert.ok(!FLOW.mustSee(s)); s.seen.push('note'); assert.equal(FLOW.pendingScene(s), null);
 });
-test('리그는 왕 자리에서 차하늘을 돌려보내면 열린다', () => { assert.ok(!FLOW.leagueOpen(S({ hung: ['sunja'], king: 1 }))); assert.ok(FLOW.leagueOpen(S({ hung: ['sunja'], king: 2 }))); assert.ok(!FLOW.leagueOpen(S({ king: 5 }))); });
+test('리그는 라켓 셋이 걸리면, 방어전은 챔피언이 되면 열린다. 이미 하던 저장은 닫지 않는다', () => {
+  assert.ok(!FLOW.leagueOpen(S({ hung: ['sunja'] }))); assert.ok(FLOW.leagueOpen(S({ hung: ['sunja', 'haneul'] }))); assert.ok(FLOW.leagueOpen(S({ hung: ['sunja'], league: LG.newSeason(1) })));
+  assert.ok(!FLOW.kingOpen(S({ hung: FLOW.LADDER.slice(0, 4) }))); assert.ok(FLOW.kingOpen(S({ hung: FLOW.LADDER }))); assert.ok(FLOW.kingOpen(S({ hung: ['sunja'], king: 2 })));
+});
 test('흐름이 생기기 전 저장: 장면이 쏟아지지 않고 기록은 그대로', () => {
   const raw = { tut: true, ctl: 4, wins: WON(5), losses: { sunja: 3 }, tech: T4, note: { cut: 5 }, hung: ['sunja'], king: 4, balls: ['wall'], marks: 9 }, s = FLOW.load(raw);
   assert.equal(FLOW.pendingScene(s).id, 'moved'); s.seen.push('moved'); assert.equal(FLOW.pendingScene(s), null); for (const k of ['wins', 'losses', 'tech', 'note', 'hung', 'king', 'balls', 'marks']) assert.deepEqual(s[k], raw[k]);
   const again = FLOW.load(JSON.parse(JSON.stringify(s))); assert.deepEqual(again, s); assert.equal(FLOW.load(null).tut, false); assert.equal(FLOW.load({ ...raw, ctl: 3 }).tut, false);
 });
-test('인트로는 30초 이하, 대사 한 줄은 16자 이하', () => { assert.ok(FLOW.INTRO.reduce((a, c) => a + c.len, 0) <= 30); for (const c of [...FLOW.INTRO, ...FLOW.SCENES]) for (const l of c.say) assert.ok(l.length <= 16, l); });
+test('인트로는 30초 이하, 말풍선 한 줄은 16자 이하', () => {
+  assert.ok(FLOW.INTRO.reduce((a, c) => a + c.len, 0) <= 30); const talk = [...FLOW.INTRO.flatMap((c) => c.say), ...FLOW.SCENES.flatMap((c) => FLOW.linesOf(c, S()))].filter(([who]) => !who || who[0] !== '#');
+  assert.ok(talk.length > 60); for (const [who, l] of talk) assert.ok(l.length <= 16, `${who}: ${l}`);
+});
 test('기술 노트: 잘 받아내서 차고, 진 점수로는 차지 않는다', () => {
   const sig = { sunja: ['cut', 0], haneul: ['drive', 0], docheol: ['jab', 1], yuna: ['read', 1] };
   for (const [rival, [tag, g]] of Object.entries(sig)) { let n = 0; for (let seed = 1; seed <= 30; seed++) playBot({ rival, seed, sigma: 0.075, posErr: 8, slip: 0.15, react: 0.28, onEvents: (es) => es.forEach((e) => { if (e.type === 'hit' && e.tag === tag && e.grade <= g) n++; }) }); assert.ok(n / 30 >= 1, `${rival} ${n / 30}`); }
 });
 
-test('밤 다섯 개: 넘길 때마다 한 사람이 라켓을 걸고, 뒤로 갈수록 어렵다', () => {
+test('대회 다섯 개: 넘길 때마다 한 사람이 라켓을 걸고, 뒤로 갈수록 어렵다', () => {
   assert.deepEqual(NIGHTS.map((n) => n.guest), FLOW.LADDER); FLOW.LADDER.forEach((r, i) => { assert.equal(stageOf(FLOW.LADDER.slice(0, i)), i); assert.ok(NIGHTS[i].serious.includes(r)); }); assert.equal(stageOf(FLOW.LADDER), 4);
   const o = { sigma: 0.06, posErr: 8, slip: 0.15, react: 0.28, useCut: true, useDrive: true, techs: T4, ease: 1.08 }, rate = (stage, p = {}) => { let w = 0; for (let s = 1; s <= 40; s++) w += nightRun(s, { ...o, ...p, stage }).win; return w / 40; };
   const a = rate(2, { sigma: 0.075 }), b = rate(4), c = rate(4, { sigma: 0.045 }); assert.ok(a < 0.85, `중간 셋째 ${a}`); assert.ok(b > 0.1 && b < 0.75, `숙련 다섯째 ${b}`); assert.ok(c >= 0.7, `정밀 다섯째 ${c}`); assert.ok(rate(4, { sigma: 0.09 }) <= 0.05);
