@@ -19,3 +19,9 @@ SFX Kit 과 npm game-sound-effects 재배포본, CC0. clap, cheer 는 박수, pa
 
 ## 그림
 인물, 방, 소품은 이 게임용으로 그림 생성 도구에서 만들어 다듬었다. 묶는 도구는 tools/pack_cel.py
+
+## 옷장 (flat/fx.png, flat/duck.png)
+- 별, 물보라, 외계 신호 효과: Kenney Particle Pack, CC0. 40점 두 색 도트로 굳혔다
+- 불꽃 효과: game-icons.net 의 fluffy-flame, CC BY 3.0 (위 아이콘과 같은 표시). 벚꽃과 번개는 직접 그렸다
+- 고무 오리: Tiny Treats 의 3D 오리를 도트로 바꾼 것, CC0
+- 탁구채, 모자, 옷 무늬는 proto/closet.js 가 코드로 그린다
