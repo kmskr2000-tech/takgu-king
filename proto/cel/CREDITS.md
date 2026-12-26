@@ -12,6 +12,8 @@ https://game-icons.net , CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/
 ## 글꼴
 - title.woff2: Do Hyeon, SIL OFL 1.1 (OFL-do-hyeon.txt)
 - body.woff2: Gothic A1 700, SIL OFL 1.1 (OFL-gothic-a1.txt)
+- ../font.js: Galmuri 11/9/14, SIL OFL 1.1 (../OFL-Galmuri.md)
+- ../font-text.js: Mona12 Bold (Monad ABXY, https://github.com/MonadABXY/mona-font), SIL OFL 1.1 (../OFL-text.txt)
 - 둘 다 게임에 쓰는 글자만 남겼다. 만드는 도구는 tools/pack_cel_text.py
 
 ## 소리 (snd/)

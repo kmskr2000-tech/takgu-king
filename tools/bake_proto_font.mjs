@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const dist = process.argv[2];
 const dir = path.join(import.meta.dirname, '../proto');
-const text = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'font.js').map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('');
+const text = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !f.startsWith('font')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('');
 const want = new Set([...text].filter((c) => c > ' '));
 for (let i = 33; i < 127; i++) want.add(String.fromCharCode(i));
 const bake = (file) => {
