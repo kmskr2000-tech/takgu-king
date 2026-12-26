@@ -1,7 +1,7 @@
 // 그려 온 도트(proto/img). tools/make_sprites.py 가 원본 시트에서 뽑는다. 입체 도트 화면(?hd)에서만 쓴다.
 // 한 점 = 인물 층의 한 점(화면 도트의 절반). 못 불러오면 null 이고, 코드로 그린 인물이 대신 나온다.
-import { TOON, prop as celProp, propSize as celSize, child as celChild } from './toon.js?v=25';
-import { PAL, OUTFIT } from './sprites.js?v=25';
+import { TOON, prop as celProp, propSize as celSize, child as celChild } from './toon.js?v=26';
+import { PAL, OUTFIT } from './sprites.js?v=26';
 const CELL = 176, FOOT = 148; // 인물 한 칸과 발 기준선
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const PROPS = { coffee: [0, 54, 89], chair: [56, 50, 73], lamp: [108, 32, 89], stove: [142, 46, 84], plant: [190, 49, 72], basket: [241, 46, 52], bag: [289, 58, 69], desk: [349, 72, 60], bench: [423, 126, 41], board: [551, 92, 60], score: [645, 68, 48], photo: [715, 69, 59] };

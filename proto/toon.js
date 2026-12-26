@@ -1,7 +1,8 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=25';
-import * as FL from './flat.js?v=25';
+import { PATHS } from './cel/icons.js?v=26';
+import * as FL from './flat.js?v=26';
+import { EYE, KIN, kin } from './kin.js?v=26';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -9,14 +10,15 @@ export const TOON = { on: false, flat: false, view: null };
 const IMG = {}, CW = 360, CH = 340, FOOT = 326; // 동작표 한 칸과 발 기준선
 /** [원본에서 선 키(화소), 화면에서의 키(칸)] */
 const SIZE = { minku: [282, 70], sunja: [290, 60], haneul: [297, 62], docheol: [282, 70], yuna: [298, 67], xeno: [294, 69], lee: [287, 67], byeol: [291, 52], bae: [287, 66], eunha: [294, 66], jihun: [289, 70], yuseong: [295, 71], malja: [275, 56], jo: [295, 66], gyesan: [283, 65], han: [298, 71] };
+const SHEETS = Object.keys(SIZE); for (const [id, k] of Object.entries(KIN)) SIZE[id] = [SIZE[k.of][0], k.h]; // 새 얼굴은 앞사람의 동작표를 같이 쓴다
 const PROPS = { coffee: [0, 168, 267, 50], chair: [170, 182, 258, 33], lamp: [354, 108, 262, 50], stove: [464, 156, 283, 42], plant: [622, 218, 258, 36], basket: [842, 192, 162, 19], bag: [1036, 208, 175, 24], desk: [1246, 255, 215, 32], bench: [1503, 253, 134, 32], board: [1758, 230, 182, 32], score: [1990, 221, 174, 25], photo: [2213, 222, 191, 28] };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export async function loadToon(v, flat = false) {
-  const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
+  const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n === 'mask' ? 'minku' : n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
   const font = async (name, file) => { try { const f = new FontFace(name, `url(cel/${file}.woff2?v=${v})`); await f.load(); document.fonts.add(f); } catch { /* 기기 글꼴로 나온다 */ } };
-  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...Object.keys(SIZE), 'props', 'kids'].map(get).concat(set)); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
-  await Promise.all([...Object.keys(SIZE), 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
+  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set)); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
+  await Promise.all([...SHEETS, 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
 }
 
 // ── 글자 ─────────────────────────────────────────────
@@ -110,8 +112,9 @@ function dye(q, w, h, foot, [, top, band, rubber]) {
 }
 const bank = new Map();
 function cell(key, n, variant) {
-  const id = `${key}|${n}|${variant}`; let c = bank.get(id); if (c) return c; const P = key.split(':'), who = P[0]; c = canvas(CW, CH); const q = c.getContext('2d', { willReadFrequently: false }); q.drawImage(IMG[who], (n % 4) * CW, (n >> 2) * CH, CW, CH, 0, 0, CW, CH);
-  if (who === 'minku' && !variant) dye(q, CW, CH, FOOT, P); if (variant) { q.globalCompositeOperation = 'source-in'; q.fillStyle = variant === 'ink' ? '#101a2c' : '#ffffff'; q.fillRect(0, 0, CW, CH); } bank.set(id, c); return c;
+  const id = `${key}|${n}|${variant}`; let c = bank.get(id); if (c) return c; const P = key.split(':'), who = P[0]; c = canvas(CW, CH); const q = c.getContext('2d', { willReadFrequently: false }); const mask = who === 'minku' && P[4] && IMG.mask, X = (n % 4) * CW, Y = (n >> 2) * CH; q.drawImage(mask || IMG[KIN[who]?.of ?? who], X, Y, CW, CH, 0, 0, CW, CH);
+  if (mask) { const d = q.getImageData(0, 0, CW, CH).data; let t = 0; for (let i = 3; i < d.length && !t; i += 4) if (d[i] > 60) t = (i >> 2) / CW | 0; q.globalCompositeOperation = 'destination-over'; q.drawImage(IMG.minku, X, Y, CW, t + 12, 0, 0, CW, t + 12); q.globalCompositeOperation = 'source-over'; } // 사람 가면을 써도 더듬이는 삐져나온다
+  if (who === 'minku' && !variant) dye(q, CW, CH, FOOT, P); if (KIN[who] && !variant) kin(q, CW, CH, FOOT, who); const E = TOON.flat && !variant && EYE[KIN[who]?.of ?? who]?.[n]; if (E) { q.fillStyle = who === 'xeno' ? '#2a3f78' : '#241c2c'; for (const i of [0, 2]) q.fillRect(E[i] - 3.5, E[i + 1] - 4.5, 7, 9); } if (variant) { q.globalCompositeOperation = 'source-in'; q.fillStyle = variant === 'ink' ? '#101a2c' : '#ffffff'; q.fillRect(0, 0, CW, CH); } bank.set(id, c); return c;
 }
 /** x, y 는 발 가운데. size: 키를 바꿔 그린다(경기의 민구) */
 export function figure(q, key, anim, f, x, y, { flip = false, variant = null, far = false, size = 0, front = false, cast = false, float = false, now = 0 } = {}) {
