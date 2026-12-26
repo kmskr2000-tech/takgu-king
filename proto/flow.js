@@ -1,7 +1,7 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { NIGHTS, RIVALS, stageOf } from './sim.js?v=25';
-import { foeOf, TEAMS } from './league.js?v=25';
-import * as STORY from './story.js?v=25';
+import { NIGHTS, RIVALS, stageOf } from './sim.js?v=26';
+import { foeOf, TEAMS } from './league.js?v=26';
+import * as STORY from './story.js?v=26';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
 export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다
@@ -13,9 +13,9 @@ export const isOpen = (s, r) => { const i = LADDER.indexOf(r); return i === 0 ||
 export const champion = (s) => s.hung.length >= LADDER.length;
 export const nightOpen = (s) => !!s.wins.xeno;
 /** 방어전: 세계 챔피언이 된 뒤. 옛 저장에서 이미 해 본 사람은 닫지 않는다 */
-export const kingOpen = (s) => champion(s) || s.king > 0 || s.balls.length > 0;
+export const kingOpen = (s) => !STORY.isCareer(s) && (champion(s) || s.king > 0 || s.balls.length > 0); // 방어전과 동네 리그의 칠판은 옛 모드의 것이다
 /** 리그: 순자와 하늘이 라켓을 걸면 셋이라 팀이다. 이미 연 저장은 닫지 않는다 */
-export const leagueOpen = (s) => (s.hung.includes('sunja') && s.hung.includes('haneul')) || !!s.league || s.seen.includes('league');
+export const leagueOpen = (s) => !STORY.isCareer(s) && ((s.hung.includes('sunja') && s.hung.includes('haneul')) || !!s.league || s.seen.includes('league'));
 /** 동네 대표: 리그 한 시즌을 REP 위 안으로 마쳤다. main.js 의 leagueRecord 가 used 에 'rep' 을 넣는다 */
 export const REP = 3;
 export const repOK = (s) => s.used.includes('rep');
@@ -90,24 +90,26 @@ export const SCENES = [
 export const linesOf = (c, s) => (typeof c.lines === 'function' ? c.lines(s) : c.lines);
 export const pendingScene = (s) => (STORY.isCareer(s) ? STORY.SCENES : SCENES).find((c) => !s.seen.includes(c.id) && c.when(s)) ?? null;
 export const yearEnd = STORY.yearEnd;
-export const mustSee = (s) => !!pendingScene(s)?.must;
+/** 탁구장에 돌아왔을 때 나올 장면: 우승 장면, 연말 보고, 나머지 차례 */
+export const nextScene = (s) => { const c = pendingScene(s); return c?.ahead ? c : STORY.yearEnd(s) ?? c; };
+export const mustSee = (s) => !!nextScene(s)?.must;
 export const INTRO = [ // 초, [말하는 사람, 대사]. 그림 다섯 장은 지금 것 그대로
   { len: 5.5, say: [[null, '십 년. 벽하고만.']] }, { len: 6.2, say: [['sunja', '오늘로 딱 십 년이다.'], ['sunja', '이제 사람하고 쳐라.']] },
   { len: 5.8, say: [['sunja', '못은 여섯 갠데'], ['sunja', '라켓은 하나네.']] }, { len: 6.6, say: [['sunja', '대회 하나에 못 하나.'], ['sunja', '마지막 못이 세계다.']] },
   { len: 5.8, say: [['sunja', '신청서는 내가 썼다.'], ['minku', '…네?']] },
 ];
 
-/** 전체판의 인트로. pic: 위 다섯 그림 가운데 하나, 'r' 은 검은 화면에 찍히는 보고 */
+/** 전체판의 인트로. pic: 위 다섯 그림 가운데 하나, 'r' 은 검은 화면에 찍히는 보고, 'c' 는 만화 칸 */
 export const SCOUT = [
   { pic: 'r', len: 8.4, head: '정찰 보고 제1호', say: [[null, '대상: 지구.'], [null, '정복: 미착수.'], [null, '조건: 최강자를 꺾을 것.'], [null, '착륙 실패. 통신기 파손.']] },
-  { pic: 0, len: 7, say: [[null, '벽에 공을 치면 신호가 간다.'], [null, '십 년째 답이 없다.']] },
+  { pic: 'c', len: 11.2, comic: 'crash', say: [] },
   { pic: 1, len: 7, say: [['sunja', '이제 사람하고 쳐라.'], ['minku', '…임무에 없습니다.']] },
   { pic: 4, len: 5.4, say: [['sunja', '벽은 답 안 하잖아.'], ['minku', '…']] },
 ];
 export const introOf = (s) => (STORY.isCareer(s) ? SCOUT : INTRO);
 
 /** 커리어의 새 저장. 옛 저장에서는 설정, 탁구장, 옷만 가져온다 */
-export const newCareerSave = (old) => ({ mode: 'career', opt: { snd: true, vib: true, ...old?.opt }, ...(old?.gym ? { gym: old.gym } : {}), kit: [], slot: [], firsts: [], career: null, scout: 1 });
+export const newCareerSave = (old) => ({ mode: 'career', opt: { snd: true, vib: true, ...old?.opt }, ...(old?.gym ? { gym: old.gym } : {}), kit: [], slot: [], firsts: [], ends: [], career: null, scout: 1 });
 
 export const THINGS = { wall: (s) => s.tut && !!s.wins.sunja, door: (s) => !!s.wins.sunja, note: (s) => s.seen.includes('note'), night: nightOpen, shelf: (s) => s.balls.length > 0, king: kingOpen, league: leagueOpen };
 

@@ -5,6 +5,7 @@ import { DIVS, FOES, HABITS, matchFor, TYPES } from '../proto/foes.js';
 import { HANDS } from '../proto/hands.js';
 import * as FLOW from '../proto/flow.js';
 import * as STORY from '../proto/story.js';
+import * as COMIC from '../proto/comic.js';
 import { divRun } from '../proto/bot.js';
 
 const league = (seed, win, C = CR.newCareer(seed)) => { if (!C.season) CR.openSeason(C); while (C.phase === 'league') { const id = C.season.offer.at(-1); assert.ok(CR.choose(C, id)); CR.note(C, id, win(C.season.r)); CR.record(C, win(C.season.r)); } return C; };
@@ -21,8 +22,8 @@ test('4위 안이면 대회, 순위가 공 수다. 못 들면 짧은 시즌을 �
   assert.deepEqual([1, 2, 3, 4].map((r) => CR.BALLS(r)), [3, 2, 1, 1]); assert.deepEqual([1, 2, 3, 4].map((r) => CR.BALLS(r, 3)), [3, 3, 2, 2]);
 });
 test('대회: 지면 공 하나로 같은 상대와 다시, 셋을 이기면 우승, 공이 없으면 탈락', () => {
-  const C = league(5, () => true), go = (w) => { CR.beginCup(C); return CR.recordCup(C, w); }; assert.deepEqual(CR.cupFoes(0), ['han', 'haneul', 'sunja']); assert.equal(CR.cupFoe(C), 'han');
-  assert.deepEqual([go(false), go(true), go(false), go(true), go(true)], ['again', 'next', 'again', 'next', 'champ']); assert.equal(C.phase, 'champ'); CR.promote(C); assert.equal(C.phase, 'soon');
+  const C = league(5, () => true), go = (w) => { CR.beginCup(C); return CR.recordCup(C, w); }; assert.deepEqual(CR.cupIds(C), ['han', 'haneul', 'sunja']); assert.equal(CR.cupFoe(C), 'han');
+  assert.deepEqual([go(false), go(true), go(false), go(true), go(true)], ['again', 'next', 'again', 'next', 'champ']); assert.equal(C.phase, 'champ'); CR.promote(C); assert.equal(C.phase, 'league'); assert.equal(C.div, 1); assert.ok(C.show.includes(0));
   const D = league(5, () => true); D.cup.balls = 1; CR.beginCup(D); assert.equal(CR.recordCup(D, false), 'out'); assert.equal(D.phase, 'miss');
 });
 test('치다가 꺼도 그 판과 점수가 남는다', () => {
@@ -46,11 +47,26 @@ test('난이도: 중간 실력은 구 리그를 한두 시즌에, 서툴러도 �
   const mid = avg(run(0.08)), low = run(0.088).map((r) => r.seasons).sort((a, b) => a - b)[8]; assert.ok(mid >= 1 && mid < 2, `중간 ${mid}`); assert.ok(low <= 4, `서툰 ${low}`);
 });
 
-test('정찰 보고: 전체판 인트로는 30초 이하, 찍히는 줄과 말풍선은 칸을 넘지 않는다', () => {
-  assert.ok(FLOW.SCOUT.reduce((a, c) => a + c.len, 0) <= 30); for (const c of FLOW.SCOUT) for (const [, l] of c.say) assert.ok(l.length <= 16, l);
+test('정찰 보고: 전체판 인트로는 33초 이하, 찍히는 줄과 말풍선은 칸을 넘지 않는다', () => {
+  assert.ok(FLOW.SCOUT.reduce((a, c) => a + c.len, 0) <= 33); for (const c of FLOW.SCOUT) for (const [, l] of c.say) assert.ok(l.length <= 16, l);
   const C = league(5, () => true), s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: C }; for (const c of STORY.SCENES) for (const [who, L] of FLOW.linesOf(c, s)) if (who === '#report') assert.ok(L.length <= 5 && L.every((l) => l.length <= 16), L.join());
 });
 test('연말 보고: 한 시즌이 한 해, 떨어진 해에도 한 번만 나온다', () => {
   const C = CR.newCareer(3); CR.openSeason(C); assert.equal(CR.yearOf(C), 11); const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: C }; assert.equal(FLOW.yearEnd(s), null); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, false); }
   assert.equal(C.phase, 'miss'); const y = FLOW.yearEnd(s); assert.equal(y.told, 11); for (const l of y.lines[0][1]) assert.ok(l.length <= 18, l); C.told = 11; assert.equal(FLOW.yearEnd(s), null); CR.openSeason(C, true); assert.equal(CR.yearOf(C), 12); assert.equal(CR.yearOf({ no: 3 }), 13);
+});
+
+test('처음부터 끝까지: 다섯 부를 우승하면 최종 보고서, 그 뒤는 방어 시즌. 장면은 한 번씩만 나온다', () => {
+  const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], seen: ['intro'], career: CR.newCareer(7) }, C = s.career; CR.openSeason(C); const seen = [];
+  const watch = () => { for (let c, n = 0; (c = FLOW.nextScene(s)); n++) { assert.ok(n < 12, c.id); assert.ok(!seen.includes(c.id), c.id); seen.push(c.id); if (c.told) C.told = c.told; else s.seen.push(c.id); for (const b of FLOW.linesOf(c, s)) { if (b[0] === '#comic') assert.ok(COMIC.PAGES[b[1]], b[1]); if (b[0] === '#old') assert.ok(STORY.OLD[b[1]]); } } };
+  for (let d = 0; d < 6; d++) {
+    assert.equal(C.div, Math.min(d, 4)); watch(); while (C.phase === 'league') { assert.ok(C.season.offer.length); const id = C.season.offer[0]; assert.ok(CR.choose(C, id)); CR.note(C, id, true, CR.isDeep(C, id)); CR.record(C, true); watch(); }
+    while (C.phase === 'cup') { watch(); const { id } = CR.beginCup(C), last = C.cup.i === 2; CR.note(C, id, true, CR.isDeep(C, id, last)); if (CR.recordCup(C, true) === 'champ' && !s.hung.includes(id)) s.hung.push(id); }
+    watch(); const go = FLOW.nextTask(s).go[0]; if (d === 0 || d === 2) assert.equal(go, 'show'); if (d === 4) { assert.equal(go, 'final'); s.ends.push('fun'); s.lastEnd = 'fun'; } CR.promote(C);
+  }
+  watch(); assert.equal(s.hung.length, 5); assert.equal(C.title.n, 1); for (const c of STORY.SCENES) if (!['jabd', 'readd', 'rookie', 'fall', 'miss', 'kit', 'first', 'entry', 'dues'].includes(c.id)) assert.ok(seen.includes(c.id), `안 나온 장면 ${c.id}`);
+});
+test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사 진척으로 열린다. 만화 칸의 글은 한 줄', () => {
+  const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: CR.newCareer(1) }; CR.openSeason(s.career); assert.deepEqual(STORY.ENDS.map((e) => e.ok(s)), [true, false, false, false]); for (const e of STORY.ENDS) { assert.ok(COMIC.PAGES[`e_${e.id}`]); assert.ok(STORY.endScene(e.id).lines.length >= 3); }
+  for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
 });

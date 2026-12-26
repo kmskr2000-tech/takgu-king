@@ -1,10 +1,10 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=25';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=25';
-import { RUG } from './ui.js?v=25';
-import * as CR from './career.js?v=25';
-import { DIVS, FOES } from './foes.js?v=25';
-import { makeLobby, PART } from './lobby.js?v=25';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=26';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=26';
+import { RUG } from './ui.js?v=26';
+import * as CR from './career.js?v=26';
+import { DIVS, FOES } from './foes.js?v=26';
+import { makeLobby, PART } from './lobby.js?v=26';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -31,12 +31,12 @@ export function makeFlatLobby(X) {
   }
   /** 다섯 부 가운데 어디까지 왔나 */
   function road(q, y) {
-    const { ox } = X.view(), C = save.career, now_ = C ? C.div + (C.phase === 'soon' ? 1 : 0) : 0, w = 32, S = C?.season, part = !C ? 0 : C.phase === 'cup' ? 0.75 + C.cup.i * 0.08 : S && C.phase === 'league' ? S.r / S.rounds * 0.75 : 0;
+    const { ox } = X.view(), C = save.career, now_ = C ? C.div : 0, w = 32, S = C?.season, part = !C ? 0 : C.title || C.phase === 'champ' ? 1 : C.phase === 'cup' ? 0.75 + C.cup.i * 0.08 : S && C.phase === 'league' ? S.r / S.rounds * 0.75 : 0;
     PART.forEach((s, i) => { const x = ox - w * 2.5 + i * w, on = i === now_, k = i < now_ ? 1 : on ? Math.max(0.08, part) : 0; F(q, x + 1, y, w - 2, 2.5, '#c3bcbd'); if (k) F(q, x + 1, y, (w - 2) * k, 2.5, i < now_ ? PAL.sage : MAUVE); text(q, s, x + w / 2, y + 4, { font: 's', align: 0.5, color: on ? PAL.mauve2 : i < now_ ? PAL.green2 : '#8f8796' }); });
     push({ id: 'road', x: ox - w * 2.5, y: y - 3, w: w * 5, h: 20, go: () => X.go('path') });
   }
   function pills(q, menu) {
-    const { W, top } = place(), C = save.career, D = C ? C.div + (C.phase === 'soon' ? 1 : 0) : 0, s = !C?.season ? '첫걸음' : C.phase === 'soon' ? DIVS[1].name : C.phase === 'cup' ? DIVS[C.div].cup : `${DIVS[D].name} ${C.season.r ? `${CR.place(C.season)}위` : '새 시즌'}`;
+    const { W, top } = place(), C = save.career, D = C ? C.div : 0, s = !C?.season ? '첫걸음' : C.title && C.phase !== 'cup' ? `챔피언 ${C.season.r ? `${CR.place(C.season)}위` : '방어 시즌'}` : C.phase === 'cup' ? DIVS[C.div].cup : `${DIVS[D].name} ${C.season.r ? `${CR.place(C.season)}위` : '새 시즌'}`;
     pill(q, 'goalR', 6, top, textW(s, 'b') + 16, X.goal); text(q, s, 14, top + 3.5, { font: 'b', color: INK });
     if (menu?.ledger.open()) { const n = `${X.dues()}`, k = textW(n, 'b') + 25; pill(q, 'duesR', W - 29 - k, top, k, menu.ledger.go); icon(q, 'coin', W - 29 - k + 10, top + 9, 1.2); text(q, n, W - 29 - 8, top + 3.5, { font: 'b', color: INK, align: 1 }); }
     icon(q, 'gear', W - 15, top + 9, 1.35, X.down('gear') ? MAUVE : INK); push({ id: 'gear', x: W - 27, y: top - 6, w: 26, h: 30, go: X.setup });
@@ -45,7 +45,7 @@ export function makeFlatLobby(X) {
     const { W, ox, card, go } = place(); X.front(); const { q, now } = X.view(); pills(q, menu); road(q, place().top + 23);
     const x = Math.max(6, ox - 88), cw = Math.min(W - 12, 176), ids = base.next().slice(0, 3), n = ids.length; plate(q, x, card, cw, 26, CREAM, { n: 4 });
     text(q, base.eyebrow(), x + 7, card + 3, { font: 's', color: PAL.mauve2 }); text(q, task.why, x + 7, card + 14, { font: 's', color: INK });
-    ids.forEach((id, i) => bust_(q, base.known(id) ? id : 'han', x + cw - 4 - (n - i) * 24, card - 8, 22, 32, base.known(id) ? col(FOES[id].c) : PAL.gray, { ink: !base.known(id), now: now + i }));
+    ids.forEach((id, i) => bust_(q, id, x + cw - 4 - (n - i) * 24, card - 8, 22, 32, col(FOES[id].c), { now: now + i }));
     btn('next', x, go, cw, 37, null, run, { main: true }); const d = X.down('next') ? 1 : 0, k = textW(task.label, 'b', 2) < cw - 16 ? 2 : textW(task.label, 'b', 1.4) < cw - 12 ? 1.4 : 1; text(q, task.label, ox, go + 18.5 + d - 5.5 * k, { font: 'b', k, align: 0.5, color: CREAM });
     tabs(q, 'gym', menu); if (said && now - said.t < 2.2) X.balloon(said.s, said.x, said.y);
   }
@@ -58,7 +58,7 @@ export function makeFlatLobby(X) {
   }
   function title(where, run) {
     const { W, H, ox, top } = place(), go = H - 62, g = Math.min(go - 54, top + 262); inside = false; X.go0(`street${g}_${cutOf(g - top - 62)}`); const { q, now } = X.view(); sign(q, ox, g, cutOf(g - top - 62)); table(q, ox + 6, g - 40, 27, g - 30, 34, 17, X.look('table')); net(q, ox + 6, g - 34, 31, 4); X.big(X.heroKey(), ox, g + 22, 74);
-    X.front(); const p = X.view().q, y = top + 14, L = (dx, dy, c) => text(p, '탁구왕', ox + dx, y + dy, { font: 'b', k: 6, align: 0.5, color: c }); for (const [a, b] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1.5, 3], [1.5, 3], [0, 4.5], [-1, 4], [1, 4]]) L(a, b, INK); L(0, 2.5, PAL.mauve2); L(0, 0, CREAM); ball(p, ox - 74, y + 2 - Math.round(Math.abs(Math.sin(now * 3)) * 9), 4);
+    X.front(); const p = X.view().q, y = top + 14, L = (dx, dy, c) => { text(p, '탁구로', ox + dx - 34, y - 8 + dy, { font: 'b', k: 2.8, align: 0.5, color: c }); text(p, '지구 정복', ox + dx, y + 25 + dy, { font: 'b', k: 4, align: 0.5, color: c }); }; for (const [a, b] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1.5, 3], [1.5, 3], [0, 4.5], [-1, 4], [1, 4]]) L(a, b, INK); L(0, 2.5, PAL.mauve2); L(0, 0, CREAM); ball(p, ox + 30, y + 14 - Math.round(Math.abs(Math.sin(now * 3)) * 9), 4);
     const s = where ?? '지구 정복, 십 년째 미착수.', w = textW(s, 'b') + 20; plate(p, ox - w / 2, go - 26, w, 18, where ? CREAM : NAVY, { n: 5 }); text(p, s, ox, go - 22.5, { font: 'b', align: 0.5, color: where ? INK : CREAM }); btn('go', ox - 82, go, 164, 42, null, run, { main: true }); text(p, where ? '이어 친다' : '시작한다', ox, go + 10 + (X.down('go') ? 1 : 0), { font: 'b', k: 2, align: 0.5, color: CREAM });
     icon(p, 'gear', W - 15, top + 9, 1.35, INK); push({ id: 'gear', x: W - 27, y: top - 6, w: 26, h: 30, go: X.setup });
   }

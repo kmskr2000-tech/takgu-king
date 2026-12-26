@@ -1,10 +1,10 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=25';
-import { ART, person, small } from './art.js?v=25';
-import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=25';
-import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=25';
-import { FONT } from './font.js?v=25';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=25';
+import { board } from './ui.js?v=26';
+import { ART, person, small } from './art.js?v=26';
+import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=26';
+import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=26';
+import { FONT } from './font.js?v=26';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=26';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const FLAT = { k: FLATS.plum, n: '#4c5676', N: '#5a678a', g: '#7785a4', G: '#9aa3b8', l: '#c6c5d0', w: '#ece7e2', c: FLATS.cream, y: '#f4d38e', M: '#a9cdb0', r: '#c8505f', O: '#e08a52', a: '#c3a0e6', v: '#9cc4f2', u: '#5b80b8', p: '#6e5490', q: FLATS.pink, '#10132a': '#ece5da', '#1a1c33': '#d8cdbd', '#3d456b': '#b9b1c0', '#3a2a3c': CREAM, '#e0a53c': FLATS.plum };

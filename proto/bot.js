@@ -1,9 +1,9 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=25';
-import { deal, HANDS, nightTune, SLOTS } from './hands.js?v=25';
-import { LADDER } from './flow.js?v=25';
-import { FOES, matchFor } from './foes.js?v=25';
-import * as CR from './career.js?v=25';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=26';
+import { deal, nightTune, SLOTS } from './hands.js?v=26';
+import { LADDER } from './flow.js?v=26';
+import { DIVS, FOES, matchFor } from './foes.js?v=26';
+import * as CR from './career.js?v=26';
 
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1 }) {
   const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease });
@@ -61,14 +61,24 @@ export function nightRun(seed, o, pick = () => null) {
   return { win: i >= LADDER.length, i, balls, t, hits: hits / n, hands: st.hands };
 }
 
-/** 커리어 한 부: 우승할 때까지. 판 수와 시즌 수, 상대마다의 승패를 낸다. 기술은 두 판 만에 하나씩 베낀다고 친다 */
-export function divRun(seed, o, { limit = 12 } = {}) {
-  const C = CR.newCareer(seed), tally = {}, hands = []; let n = 0, t = 0, seasons = 1; CR.openSeason(C); const ranks = [];
-  const fight = (id, opt) => { const techs = n < 2 ? ['cut'] : ['cut', 'drive'], m = playBot({ ...o, ...matchFor(id, opt), techs, useCut: true, useDrive: n >= 2, hands: hands.slice(0, 1), seed: seed * 1000 + n }); n += 1; t += m.t; const won = m.winner === 'me', b = (tally[opt.deep ? `${id}*` : id] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won) && FOES[id].gives) hands.unshift(FOES[id].gives); return won; };
-  while (seasons <= limit) {
-    while (C.phase === 'league') { const S = C.season, id = S.offer[0]; CR.choose(C, id); CR.record(C, fight(id, { form: CR.formOf(S, id) })); } ranks.push(C.season.end);
-    while (C.phase === 'cup') { const { id } = CR.beginCup(C); CR.recordCup(C, fight(id, { deep: C.cup.i === 2 })); }
-    if (C.phase === 'champ') return { n, t, seasons, ranks, tally }; seasons += 1; CR.openSeason(C, true);
+/** 커리어를 처음부터: 부마다 우승할 때까지의 판 수와 시즌 수, 상대마다의 승패. 기술은 배울 수 있는 부에서 두 판 만에 하나씩 베낀다고 친다. from, to: 도는 부 */
+export function careerRun(seed, o, { limit = 12, from = 0, to = CR.TOP } = {}) {
+  const C = CR.newCareer(seed), tally = {}, hung = DIVS.slice(0, from).map((d) => d.host), hands = from ? Object.values(FOES).filter((f) => f.gives && f.div < from).map((f) => f.gives) : [], out = []; let n = 0; C.div = from; CR.openSeason(C);
+  const fight = (id, final = false) => {
+    const deep = CR.isDeep(C, id, final), techs = ['cut', ...(C.div || n > 1 ? ['drive'] : []), ...(C.div > 1 || (C.div === 1 && n > 3) ? ['jab'] : []), ...(C.div > 2 || (C.div === 2 && n > 3) ? ['read'] : [])], S = C.season;
+    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: hands.slice(0, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
+    n += 1; const won = m.winner === 'me', b = (tally[`${C.div}${id}${final ? '*' : ''}`] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won, deep) && FOES[id].gives) hands.unshift(FOES[id].gives); if (won && final && FOES[id].deepGives) hands.unshift(FOES[id].deepGives); return won;
+  };
+  while (C.div <= to) {
+    const d = C.div; let seasons = 1; n = 0; const ranks = [];
+    for (;;) {
+      while (C.phase === 'league') { const id = C.season.offer[0]; CR.choose(C, id); CR.record(C, fight(id)); } ranks.push(C.season.end);
+      while (C.phase === 'cup') { const { id } = CR.beginCup(C); CR.recordCup(C, fight(id, C.cup.i === 2)); }
+      if (C.phase === 'champ') break; if (++seasons > limit) return { out: [...out, { d, n, seasons: Infinity, ranks }], tally, C }; CR.openSeason(C, true);
+    }
+    out.push({ d, n, seasons, ranks }); hung.push(DIVS[d].host); if (d === to) break; CR.promote(C);
   }
-  return { n, t, seasons: Infinity, ranks, tally };
+  return { out, tally, C };
 }
+/** 한 부만: 앞선 부에서 얻는 수를 들고 시작한다 */
+export function divRun(seed, o, { limit = 12, div = 0 } = {}) { const r = careerRun(seed, o, { limit, from: div, to: div }), a = r.out[0]; return { n: a.n, seasons: a.seasons, ranks: a.ranks, tally: r.tally }; }

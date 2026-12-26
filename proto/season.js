@@ -1,17 +1,17 @@
 // 커리어의 화면: 상대 고르기, 순위표, 대회, 라켓과 수, 수첩, 길, 결과. 규칙은 career.js, 그리는 도구는 main.js 가 X 로 넘긴다. docs/career-design.md 9절
-import * as CR from './career.js?v=25';
-import { DIVS, FOES, HABITS, matchFor, TYPES } from './foes.js?v=25';
-import { HANDS } from './hands.js?v=25';
-import { LADDER } from './flow.js?v=25';
-import { ball as celBall, tri as celTri, TOON } from './toon.js?v=25';
+import * as CR from './career.js?v=26';
+import { DIVS, FOES, HABITS, habitsOf, matchFor, TYPES } from './foes.js?v=26';
+import { HANDS } from './hands.js?v=26';
+import { COMICS, ENDS, HINT, OLD, OLD_AT, PAGES, progress } from './story.js?v=26';
+import { ball as celBall, tri as celTri, TOON } from './toon.js?v=26';
 
 const RED = '#ff8f78'; // 남색 판 위에서 읽히는 붉은 글자
 const JOSA = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
 export const lookOf = (id) => (TOON.on ? id : FOES[id]?.look ?? id); // 카툰 화면은 사람마다 제 그림이 있다
 export function makeSeason(X) {
   const { save, store, go, btn, push, text, textW, rect, board, gold, big, bust, drawFigure, handIcon, ballIcon, racketIcon, RACKET, sfx } = X;
-  const Cn = () => save.career, slots = () => Math.min(3, 1 + save.hung.length), rackets = () => ['minku', ...save.hung.filter((r) => RACKET[r])];
-  let sel = null, since = 0, tuck = false, face = null, home = 'pick', rows0 = 0, toast = null;
+  const Cn = () => save.career, slots = () => CR.slotsOf(save.hung), rackets = () => ['minku', ...save.hung.filter((r) => RACKET[r])];
+  let sel = null, since = 0, tuck = false, face = null, page = null, tab = 0, pickEnd = null, hand = null, home = 'pick', rows0 = 0, toast = null;
   const V = () => X.view();
   /** 뒤를 어둡게 깔고 제목을 쓴다 */
   function head(title, right = '', k = 2) { X.back(); const v = V(), y = Math.max(8, v.oy - 4); gold(title, v.ox - 86, y, k); if (right) text(v.q, right, v.ox + 86, y + 10, { font: 'b', align: 1, color: 'y' }); return { ...v, y: y + 28 }; }
@@ -22,14 +22,18 @@ export function makeSeason(X) {
   const arrow = (q, x, y, f) => { if (!f) return; if (TOON.on) { celTri(q, x, y + 3, 3, f > 0, f > 0 ? '#5fd6a4' : RED); return; } for (let i = 0; i < 4; i++) rect(q, x - i, f > 0 ? y + i : y + 6 - i, i * 2 + 1, 1, f > 0 ? 'M' : 'r'); };
   const frame = (q, x, y, w, h, c = '#ffd65a') => { for (const [a, b, W, H] of [[0, 0, w, 1], [0, h - 1, w, 1], [0, 0, 1, h], [w - 1, 0, 1, h]]) rect(q, x + a, y + b, W, H, c); };
   const met = (id) => !!Cn()?.book[id];
-  const habit = (f) => (f.rival ? '' : !met(f.id) ? '버릇: 미확인' : f.habits.length ? `버릇: ${HABITS[f.habits[0]].name}` : '버릇: 없다. 기본기다');
+  const know = (id) => (Cn() ? CR.known(Cn(), id) : 0);
+  /** 최종 보고서에 새로 고를 수 있는 마지막 줄이 있나 */
+  const fresh = () => ENDS.some((e) => e.ok(save) && !save.ends?.includes(e.id));
+  /** 버릇 한 줄. 반쯤 알면 순서와 횟수가 비어 있다. 겪어야 채워진다 */
+  const habit = (f) => { const H_ = habitsOf(f.id, Cn()?.div ?? 0), k = know(f.id); return !k ? '버릇: 미확인' : !H_.length ? (k > 1 ? '버릇: 없다. 기본기다' : '버릇: 조사 중') : k < 2 ? `${HABITS[H_[0]].name}… 횟수 미확인` : `버릇: ${H_.length > 1 ? H_.map((h) => HABITS[h].tag).join(', ') : HABITS[H_[0]].name}`; };
   const say = (s) => { toast = { s, t: V().now }; };
   const tip = ({ q, ox, H }) => { if (!toast || V().now - toast.t > 2) return; const w = textW(toast.s, 's') + 14; board(q, ox - w / 2, H - 66, w, 17, 'dark'); text(q, toast.s, ox, H - 62, { font: 's', align: 0.5 }); };
 
   // ── 경기 시작 ──
   function play(id, kind, quick = false) {
-    const C = Cn(), f = FOES[id], deep = kind === 'cup' && C.cup.i === 2, k = matchFor(f, { form: kind === 'league' ? CR.formOf(C.season, id) : 0, deep });
-    X.start(k.rival, { foe: f, kind, deep, quick, look: (TOON.on ? id : k.look) ?? undefined, tune: k.tune, base: RACKET[save.racket].base, hands: save.slot.slice(0, slots()), place: 'gym', score: kind === 'spar' ? null : C.cur?.score ?? null, first: !met(id), ...(kind === 'show' ? { to: 3, cap: 4 } : {}), ...(kind === 'spar' ? { spar: true } : {}) });
+    const C = Cn(), f = FOES[id], final = kind === 'cup' && C.cup.i === 2, deep = kind !== 'show' && kind !== 'spar' && CR.isDeep(C, id, final), k = matchFor(f, { div: C.div, form: kind === 'league' ? CR.formOf(C.season, id) : 0, deep, host: final && f.div === C.div, k: kind === 'spar' ? 1 : CR.fastOf(C) }), R = RACKET[save.racket], own = save.slot.slice(0, slots()), S = CR.SHOW[C.div];
+    X.start(k.rival, { foe: f, kind, deep, div: C.div, won: {}, quick, look: (TOON.on ? id : k.look) ?? undefined, tune: k.tune, base: R.base, hands: R.hand && !own.includes(R.hand) ? [...own, R.hand] : own, place: kind === 'show' || kind === 'spar' ? 'gym' : DIVS[C.div].place, score: kind === 'spar' ? null : C.cur?.score ?? null, first: !met(id), ...(kind === 'show' ? { to: S[0], cap: S[1] } : {}), ...(kind === 'spar' ? { spar: true } : {}) });
   }
   const resume = () => { const C = Cn(); play(C.cur.id, C.phase === 'cup' ? 'cup' : 'league', true); };
   function reopen() { const C = Cn(); CR.openSeason(C, C.phase === 'miss'); store(); open('table'); }
@@ -37,35 +41,37 @@ export function makeSeason(X) {
 
   /** 경기를 적는다. main.js 의 settle 이 부른다. 돌려주는 것은 회비 계산에 쓸 값 */
   function settle(win, score) {
-    const C = Cn(), M = X.mode(), id = M.foe.id, f = M.foe; M.fresh = !met(id); const first = CR.note(C, id, win); M.got = [];
-    if (win && first && f.gives && (M.kind !== 'league' || f.cast) && (M.kind !== 'cup' || f.rival) && !save.kit.includes(f.gives)) { save.kit.push(f.gives); M.got.push(f.gives); if (save.slot.length < slots()) save.slot.push(f.gives); }
+    const C = Cn(), M = X.mode(), id = M.foe.id, f = M.foe; M.wasTitle = !!C.title; M.fresh = !met(id); M.knew = know(id); const first = CR.note(C, id, win, M.deep); M.got = []; M.learned = know(id) > M.knew ? know(id) : 0;
+    const gain = (h) => { if (!h || save.kit.includes(h)) return; save.kit.push(h); M.got.push(h); if (save.slot.length < slots()) save.slot.push(h); };
+    if (win && (M.kind === 'league' || (M.kind === 'cup' && f.rival)) && f.gives) gain(f.gives); if (win && M.deep) gain(f.deepGives);
     if (M.kind === 'league') { M.move = CR.record(C, win); if (C.phase === 'cup' && C.season.end === 1 && !save.firsts.includes('top')) save.firsts.push('top'); return { kind: 'league' }; }
     if (M.kind === 'cup') {
-      M.round = C.cup.i; M.end = CR.recordCup(C, win); M.balls = C.cup.balls; if (M.end !== 'champ') return { kind: 'night' };
-      const again = save.hung.includes(id); if (!again) save.hung.push(id); if (C.cup.balls === C.cup.all && !save.firsts.includes('clean')) save.firsts.push('clean'); M.guest = again ? null : id; if (again) CR.promote(C); return { kind: 'night', clear: true, firstClear: !again };
+      C.cup.base = [...save.slot]; M.round = C.cup.i; M.end = CR.recordCup(C, win); M.balls = C.cup.balls; if (M.end !== 'champ') return { kind: 'night' };
+      const again = save.hung.includes(id); if (!again) save.hung.push(id); if (C.cup.balls === C.cup.all && !save.firsts.includes('clean')) save.firsts.push('clean'); M.guest = again ? null : id; for (const h of M.got) if (!save.slot.includes(h) && save.slot.length < slots()) save.slot.push(h); if (!CR.SHOW[C.div] && !(C.div === CR.TOP && fresh())) CR.promote(C); // 시범전이나 최종 보고서가 남았으면 그 뒤에 올라간다
+      return { kind: 'night', clear: true, firstClear: !again };
     }
-    const b = save.showBest; if (!b || score[0] > b[0]) save.showBest = score; CR.promote(C); return { kind: 'ladder', first: true };
+    if (C.div) save.showTwo = score; else save.showBest = score; CR.promote(C); return { kind: 'ladder', first: true };
   }
 
   // ── 상대 고르기 ──
   function card(v, id, y, h, on) {
-    const { q, ox } = v, C = Cn(), S = C.season, f = FOES[id], T = TYPES[f.type], x = ox - 86, R = S.rows[id], gift = f.gives && f.cast && !save.kit.includes(f.gives), form = CR.formOf(S, id);
+    const { q, ox } = v, C = Cn(), S = C.season, f = FOES[id], T = TYPES[f.type], x = ox - 86, R = S.rows[id], gift = f.gives && (f.cast || f.rival) && !save.kit.includes(f.gives), form = CR.formOf(S, id);
     push({ id: `f_${id}`, x, y, w: 172, h, go: () => { sel = id; } }); board(q, x, y, 172, h, on ? 'card' : 'dark'); if (on) frame(q, x, y, 172, h);
     bust(lookOf(id), x + 5, y + 5, 38, h - 11, f.c, on ? { anim: 'ready', f: Math.floor(v.now * 3) % 2 } : {});
-    const X0 = x + 50; text(q, f.name, X0, y + 6, { font: 'b' }); text(q, f.team, X0 + textW(f.name, 'b') + 6, y + 7, { font: 's', color: 'l' }); text(q, S.r ? `${CR.rank(S).indexOf(id) + 1}위 ${R.w}승 ${R.l}패` : '', x + 166, y + 7, { font: 's', align: 1, color: 'l' });
-    const w = typeTag(q, f, X0, y + 23); if (form) { arrow(q, X0 + w + 13, y + 25, form); text(q, form > 0 ? '물올랐다' : '지쳤다', X0 + w + 20, y + 23, { font: 's', color: form > 0 ? 'M' : RED }); }
-    text(q, habit(f), X0, y + 37, { font: 's', color: met(id) ? 'c' : 'l' });
-    if (gift) { handIcon(f.gives, X0, y + 52, 'y'); text(q, `이기면 「${HANDS[f.gives].name}」`, X0 + 13, y + 51, { font: 's', color: 'y' }); } else text(q, `“${f.line}”`, X0, y + 51, { font: 's', color: 'l' });
+    const X0 = x + 50, low = h < 52, T1 = y + (low ? 20 : 23), T2 = y + (low ? 32 : 37); text(q, f.name, X0, y + 6, { font: 'b' }); text(q, f.team, X0 + textW(f.name, 'b') + 6, y + 7, { font: 's', color: 'l' }); text(q, S.r ? `${CR.rank(S).indexOf(id) + 1}위 ${R.w}승 ${R.l}패` : '', x + 166, y + 7, { font: 's', align: 1, color: 'l' });
+    const w = typeTag(q, f, X0, T1); if (form) { arrow(q, X0 + w + 13, T1 + 2, form); text(q, form > 0 ? '물올랐다' : '지쳤다', X0 + w + 20, T1, { font: 's', color: form > 0 ? 'M' : RED }); }
+    text(q, habit(f), X0, T2, { font: 's', color: know(id) > 1 ? 'c' : know(id) ? 'y' : 'l' });
+    if (gift) { handIcon(f.gives, X0, y + 52, 'y'); text(q, `이기면 「${HANDS[f.gives].name}」`, X0 + 13, y + 51, { font: 's', color: 'y' }); } else if (h > 62) text(q, CR.isDeep(C, id) ? '진심으로 나온다' : `“${f.line}”`, X0, y + 51, { font: 's', color: CR.isDeep(C, id) ? RED : 'l' });
   }
   /** 라켓과 끼운 수 한 줄. 누르면 고르는 화면 */
   function gearRow(v, y) {
     const { q, ox } = v; if (!save.kit.length && rackets().length < 2) return; push({ id: 'kit', x: ox - 86, y, w: 172, h: 24, go: () => open('kit') }); board(q, ox - 86, y, 172, 24, 'dark'); racketIcon(ox - 74, y + 8, RACKET[save.racket].c, true, 0.55); let x = ox - 60;
-    for (let i = 0; i < slots(); i++) { const id = save.slot[i]; rect(q, x, y + 4, 15, 15, 'k'); rect(q, x + 1, y + 5, 13, 13, id ? '#3d456b' : '#1a1c33'); if (id) handIcon(id, x + 3, y + 7, 'y'); x += 18; } const one = save.slot[0]; text(q, one ? (save.slot.length > 1 ? '수 둘을 끼웠다' : HANDS[one].name) : '빈 칸. 수를 끼운다', x + 3, y + 7, { font: 's' }); text(q, '바꾼다', ox + 80, y + 7, { font: 's', align: 1, color: 'y' });
+    for (let i = 0; i < slots(); i++) { const id = save.slot[i]; rect(q, x, y + 4, 15, 15, 'k'); rect(q, x + 1, y + 5, 13, 13, id ? '#3d456b' : '#1a1c33'); if (id) handIcon(id, x + 3, y + 7, 'y'); x += 18; } const one = save.slot[0]; text(q, one ? (save.slot.length > 1 ? `수 ${save.slot.length}개` : HANDS[one].name) : '빈 칸. 수를 끼운다', x + 3, y + 7, { font: 's' }); text(q, '바꾼다', ox + 80, y + 7, { font: 's', align: 1, color: 'y' });
   }
   function pick() {
     const C = Cn(), S = C.season; if (C.phase !== 'league') return X.toGym(); const v = head(`${S.r + 1}R 상대`, `${DIVS[C.div].name} ${S.r + 1}/${S.rounds}`), { q, ox, H, y } = v; if (sel && !S.offer.includes(sel)) sel = null; if (S.offer.length === 1) sel = S.offer[0];
-    text(q, S.offer.length < 2 ? '마지막 한 사람이 남았다' : S.r === 0 && C.no === 1 ? '한 사람을 고른다. 남은 사람은 다음에' : S.rounds - S.r <= 2 ? '4위 안이면 구청장배에 나간다' : '누구와 먼저 칠까', ox - 86, y + 2, { font: 's', color: 'l' });
-    const h = H > 370 ? 78 : 70; S.offer.forEach((id, i) => card(v, id, y + 18 + i * (h + 5), h, sel === id)); const Y = y + 18 + S.offer.length * (h + 5);
+    text(q, S.offer.length < 2 ? '마지막 한 사람이 남았다' : S.r === 0 && C.no === 1 && !C.div ? '한 사람을 고른다. 남은 사람은 다음에' : S.rounds - S.r <= 2 && !C.title ? `4위 안이면 ${DIVS[C.div].cup}에 나간다` : '미룬 사람의 경기는 옆에서 본다', ox - 86, y + 2, { font: 's', color: 'l' });
+    const h = Math.min(H > 370 ? 78 : 70, Math.floor((H - 50 - 64 - y - 18) / S.offer.length) - 5); S.offer.forEach((id, i) => card(v, id, y + 18 + i * (h + 5), h, sel === id)); const Y = y + 18 + S.offer.length * (h + 5);
     if (sel) { board(q, ox - 86, Y, 172, 34, 'dark', { plain: true }); TYPES[FOES[sel].type].rule.forEach((t, i) => text(q, t, ox, Y + 5 + i * 13, { font: 's', align: 0.5, color: i ? 'y' : 'c' })); }
     if (Y + 64 < H - 50) gearRow(v, Y + 39); else gearRow(v, sel ? Y + 36 : Y + 4);
     if (sel) btn('go', ox - 86, H - 44, 112, 34, `${JOSA(FOES[sel].name, '과', '와')} 친다`, () => go(() => { CR.choose(C, sel); store(); play(sel, 'league'); }), { main: true }); else { board(q, ox - 86, H - 40, 112, 26, 'dark', { plain: true }); text(q, '위에서 고른다', ox - 30, H - 32, { font: 's', align: 0.5, color: 'l' }); }
@@ -75,7 +81,7 @@ export function makeSeason(X) {
   // ── 순위표 ──
   function rows(v, y, h, list, order, was, k) {
     const { q, ox } = v, C = Cn(), S = C.season, gap = 13, at = (i) => y + i * h + (i >= CR.CUT ? gap : 0);
-    const cy = at(CR.CUT) - gap + 2; for (let x = ox - 86; x < ox + 86; x += 6) rect(q, x, cy + 4, 3, 1, 'r'); const t = `여기까지 ${DIVS[C.div].cup}`, tw = textW(t, 's') + 10; board(q, ox - tw / 2, cy - 2, tw, 13, 'dark', { plain: true }); text(q, t, ox, cy, { font: 's', align: 0.5, color: RED });
+    const cy = at(CR.CUT) - gap + 2; for (let x = ox - 86; x < ox + 86; x += 6) rect(q, x, cy + 4, 3, 1, 'r'); const t = C.title ? '챔피언은 순위와 상관없다' : `여기까지 ${DIVS[C.div].cup}`, tw = textW(t, 's') + 10; board(q, ox - tw / 2, cy - 2, tw, 13, 'dark', { plain: true }); text(q, t, ox, cy, { font: 's', align: 0.5, color: RED });
     for (const id of [...list].sort((a, b) => (a === 'me') - (b === 'me'))) {
       const me = id === 'me', f = me ? null : FOES[id], i = order.indexOf(id), a = at(was.indexOf(id)), Y = a + (at(i) - a) * k, R = S.rows[id]; board(q, ox - 86, Y, 172, h - 1, me ? 'red' : 'dark', { plain: !me });
       const T = Y + Math.round((h - 12) / 2); text(q, `${k > 0.5 ? i + 1 : was.indexOf(id) + 1}`, ox - 76, T, { font: 'b', align: 0.5, color: me ? 'c' : i < CR.CUT ? 'y' : 'l' }); if (me) racketIcon(ox - 62, T + 4, RACKET[save.racket].c, true, 0.45); else dot(q, ox - 65, T + 3, f.c);
@@ -83,88 +89,114 @@ export function makeSeason(X) {
     }
   }
   function table() {
-    const C = Cn(), S = C.season, D = DIVS[C.div], v = head(D.name, S.r ? (S.r >= S.rounds ? '끝' : `${S.r}R 끝`) : S.short ? '다섯 판' : '일곱 판'), { q, ox, H, y, now } = v, order = CR.rank(S), was = S.old && S.r ? S.old : order, t = now - since, n = order.length;
+    const C = Cn(), S = C.season, D = DIVS[C.div], v = head(D.name, S.r ? (S.r >= S.rounds ? '끝' : `${S.r}R 끝`) : `${S.rounds}판`), { q, ox, H, y, now } = v, order = CR.rank(S), was = S.old && S.r ? S.old : order, t = now - since, n = order.length;
     const h = Math.min(23, Math.floor((H - 50 - 34 - 13 - y - 4) / n)), k = was === order ? 1 : Math.min(1, Math.max(0, (t - 0.5) / 0.45)), e = 1 - (1 - k) ** 3; if (k > 0 && !tuck && was !== order) { tuck = true; if (was.indexOf('me') !== order.indexOf('me')) (order.indexOf('me') < was.indexOf('me') ? sfx.win : sfx.whiff)(); }
     rows(v, y + 4, h, order, order, was, e); const Y = y + 4 + n * h + 13 + 4, me = order.indexOf('me') + 1;
-    const L = !S.r ? [C.no === 1 ? '도민구, 맨 아랫줄에서 시작.' : '새 시즌. 모두 0승 0패다.', S.short ? '졌던 사람과 새 얼굴이 섞였다.' : '한 사람과 한 판씩, 일곱 판.'] : S.r >= S.rounds ? [`${me}위로 마쳤다.`, me <= CR.CUT ? `${D.cup}에 나간다. 공 ${C.cup?.all ?? 1}개.` : '네 자리 안에 못 들었다.'] : CR.news(S);
+    const L = !S.r ? [C.title ? '챔피언의 시즌. 끝에 방어전이 있다.' : C.no === 1 ? '도민구, 맨 아랫줄에서 시작.' : '새 시즌. 모두 0승 0패다.', S.short ? '졌던 사람과 새 얼굴이 섞였다.' : C.title && CR.fastOf(C) < 1 ? `모두가 연구했다. 공이 ${Math.round((1 - CR.fastOf(C)) * 100)}% 빠르다.` : `한 사람과 한 판씩, ${S.rounds}판.`] : S.r >= S.rounds ? [`${me}위로 마쳤다.`, C.title ? `${FOES[CR.cupIds(C)[2]].name}, 도전자로 나온다.` : me <= CR.CUT ? `${D.cup}에 나간다. 공 ${C.cup?.all ?? 1}개.` : '네 자리 안에 못 들었다.'] : CR.news(S);
     L.forEach((s, i) => text(q, s, ox - 82, Y + 2 + i * 14, { font: 's', color: i ? 'l' : 'c' }));
     const nx = X.next(); const hub = nx.run === X.toGym; btn('next', ox - 86, H - 44, hub ? 172 : 112, 34, nx.label, nx.run, { main: true }); if (!hub) btn('back', ox + 30, H - 44, 56, 34, '탁구장으로', X.toGym);
   }
 
   // ── 대회 ──
   function cup() {
-    const C = Cn(), K = C.cup; if (C.phase !== 'cup') return X.toGym(); const D = DIVS[C.div], ids = CR.cupFoes(C.div), v = head(D.cup, ''), { q, ox, H, y, now } = v; for (let i = 0; i < K.all; i++) ballIcon(ox + 80 - i * 15, y - 14, i < K.balls, 1.25);
-    text(q, `지면 공 하나. ${K.balls === 1 ? '하나 남았다' : `${K.balls}개 남았다`}`, ox - 86, y + 2, { font: 's', color: 'l' }); if (K.more) text(q, '재도전 공 +1', ox + 86, y + 2, { font: 's', align: 1, color: 'M' });
+    const C = Cn(), K = C.cup; if (C.phase !== 'cup') return X.toGym(); const D = DIVS[C.div], ids = CR.cupIds(C), def = !!C.title, v = head(def ? '타이틀 방어전' : D.cup, ''), { q, ox, H, y, now } = v; for (let i = 0; i < K.all; i++) ballIcon(ox + 80 - i * 15, y - 14, i < K.balls, 1.25);
+    text(q, def ? '공은 하나. 지면 도전자로 내려간다' : `지면 공 하나. ${K.balls === 1 ? '하나 남았다' : `${K.balls}개 남았다`}`, ox - 86, y + 2, { font: 's', color: 'l' }); if (K.more) text(q, '재도전 공 +1', ox + 86, y + 2, { font: 's', align: 1, color: 'M' });
     const h = Math.min(64, Math.floor((H - 50 - 28 - y - 18) / 3)) - 4, foe = FOES[ids[K.i]];
-    [2, 1, 0].forEach((i, j) => {
-      const f = FOES[ids[i]], Y = y + 18 + j * (h + 4), on = i === K.i, done = i < K.i, hid = i === 1 && K.i < 1 && !met(f.id), x = ox - 86; board(q, x, Y, 172, h, on ? 'card' : 'dark', { plain: !on }); if (on) frame(q, x, Y, 172, h);
-      bust(lookOf(f.id), x + 5, Y + 4, 34, h - 9, hid ? 'g' : f.c, { ink: hid, face: done ? 'down' : null, ...(on ? { anim: 'ready', f: Math.floor(now * 3) % 2 } : {}) }); const X0 = x + 46; text(q, CR.ROUNDS[i], X0, Y + 5, { font: 's', color: i === 2 ? 'y' : 'l' }); text(q, hid ? '시에서 온 초청 선수' : f.name, X0 + 26, Y + 4, { font: 'b', color: done ? 'l' : 'c' });
-      if (done) { text(q, '이겼다', x + 166, Y + 5, { font: 's', align: 1, color: 'M' }); } else if (!hid) { const w = typeTag(q, f, X0, Y + 19); text(q, i === 2 ? '지난 우승자. 진심이다' : i ? '시 대표' : '초청 선수', X0 + w + 6, Y + 19, { font: 's', color: i === 2 ? RED : 'l' }); }
-      if (!hid && h > 42) text(q, done ? `“${f.win}”` : `“${f.line}”`, X0, Y + 33, { font: 's', color: 'l' }); else if (hid && h > 42) text(q, '아직 얼굴을 모른다', X0, Y + 20, { font: 's', color: 'l' });
+    (def ? [2] : [2, 1, 0]).forEach((i, j) => {
+      const f = FOES[ids[i]], Y = y + 18 + j * (h + 4), on = i === K.i, done = i < K.i, hid = false, deep = CR.isDeep(C, f.id, i === 2), x = ox - 86; board(q, x, Y, 172, h, on ? 'card' : 'dark', { plain: !on }); if (on) frame(q, x, Y, 172, h);
+      bust(lookOf(f.id), x + 5, Y + 4, 34, h - 9, hid ? 'g' : f.c, { ink: hid, face: done ? 'down' : null, ...(on ? { anim: 'ready', f: Math.floor(now * 3) % 2 } : {}) }); const X0 = x + 46; text(q, CR.ROUNDS[i], X0, Y + 5, { font: 's', color: i === 2 ? 'y' : 'l' }); text(q, f.name, X0 + 26, Y + 4, { font: 'b', color: done ? 'l' : 'c' });
+      if (done) { text(q, '이겼다', x + 166, Y + 5, { font: 's', align: 1, color: 'M' }); } else if (!hid) { const w = typeTag(q, f, X0, Y + 19); text(q, def ? '리그 1위. 도전자다' : i === 2 ? '지난 우승자. 진심이다' : deep ? '진심으로 나온다' : f.rival ? '윗부에서 왔다' : i ? '리그 1위' : '초청 선수', X0 + w + 6, Y + 19, { font: 's', color: deep ? RED : 'l' }); }
+      if (h > 42) text(q, done ? `“${f.win}”` : know(f.id) ? habit(f) : `“${f.line}”`, X0, Y + 33, { font: 's', color: !done && know(f.id) ? 'c' : 'l' });
     });
-    gearRow(v, y + 18 + 3 * (h + 4) + 1); btn('go', ox - 86, H - 44, 112, 34, `${CR.ROUNDS[K.i]}: ${foe.name}`, () => go(() => { CR.beginCup(C); store(); play(C.cur.id, 'cup'); }), { main: true }); btn('back', ox + 30, H - 44, 56, 34, '탁구장으로', X.toGym);
+    gearRow(v, y + 18 + (def ? 1 : 3) * (h + 4) + 1); btn('go', ox - 86, H - 44, 112, 34, def ? '지구를 지킨다' : `${CR.ROUNDS[K.i]}: ${foe.name}`, () => go(() => { CR.beginCup(C); store(); play(C.cur.id, 'cup'); }), { main: true }); btn('back', ox + 30, H - 44, 56, 34, '탁구장으로', X.toGym);
   }
 
   // ── 라켓과 수 ──
   function kit() {
-    const v = head('라켓과 수'), { q, ox, H, y } = v, R = rackets(); let Y = y + 4;
-    R.forEach((id, i) => { const w = R.length > 2 ? 56 : 84, x = ox - 86 + i * (w + 3), on = save.racket === id; push({ id: `r_${id}`, x, y: Y, w, h: 30, go: () => { save.racket = id; store(); } }); board(q, x, Y, w, 30, on ? 'card' : 'dark'); if (on) frame(q, x, Y, w, 30); racketIcon(x + 14, Y + 12, RACKET[id].c, true, 0.75); text(q, RACKET[id].name.split('의')[0], x + 27, Y + 9, { font: 'b', color: on ? 'y' : 'c' }); }); if (R.length < 2) text(q, '대회에서 이기면 라켓이 는다', ox + 4, Y + 10, { font: 's', color: 'l', align: 0 });
+    const C = Cn(), lock = C?.phase === 'cup' && C.cup.base, v = head('라켓과 수'), { q, ox, H, y } = v, R = rackets(), n = Math.min(3, R.length); let Y = y + 4; if (!R.includes(save.racket)) save.racket = 'minku';
+    R.forEach((id, i) => { const w = R.length > 2 ? 55.5 : 84, x = ox - 86 + i % n * (w + 2.75), Y0 = Y, on = save.racket === id; push({ id: `r_${id}`, x, y: Y, w, h: 30, go: () => { if (lock && !on) { say('대회 중에는 라켓을 못 바꾼다'); sfx.whiff(); return; } save.racket = id; store(); } }); board(q, x, Y, w, 30, on ? 'card' : 'dark'); if (on) frame(q, x, Y, w, 30); racketIcon(x + 14, Y + 12, RACKET[id].c, true, 0.75); text(q, RACKET[id].name.split('의')[0], x + 27, Y + 9, { font: 'b', color: on ? 'y' : lock ? 'l' : 'c' }); if (i % 3 === 2 && i < R.length - 1) Y += 33; }); if (R.length < 2) text(q, '대회에서 이기면 라켓이 는다', ox + 4, Y + 10, { font: 's', color: 'l', align: 0 });
     Y += 34; if (R.length > 1) { text(q, RACKET[save.racket].say.join(' '), ox - 84, Y, { font: 's' }); Y += 16; }
-    text(q, '수', ox - 86, Y + 3, { font: 'b', color: 'y' }); text(q, `${save.slot.length}/${slots()}칸`, ox - 70, Y + 4, { font: 's' }); text(q, '이긴 사람의 수를 베껴 끼운다', ox + 86, Y + 4, { font: 's', align: 1, color: 'l' }); Y += 19;
-    const h = Math.min(48, Math.floor((H - 50 - Y) / Math.max(1, save.kit.length))); if (!save.kit.length) { board(q, ox - 86, Y, 172, 34, 'dark', { plain: true }); text(q, '아직 베낀 수가 없다', ox, Y + 11, { font: 's', align: 0.5, color: 'l' }); }
-    save.kit.forEach((id, i) => { const D = HANDS[id], on = save.slot.includes(id); push({ id: `h_${id}`, x: ox - 86, y: Y, w: 172, h, go: () => { if (on) save.slot = save.slot.filter((k) => k !== id); else if (save.slot.length < slots()) save.slot.push(id); else if (slots() === 1) save.slot = [id]; else { say('칸이 찼다. 하나를 먼저 뺀다'); sfx.whiff(); } store(); } }); board(q, ox - 86, Y, 172, h - 2, on ? 'card' : 'dark'); if (on) frame(q, ox - 86, Y, 172, h - 2); handIcon(id, ox - 79, Y + 13, on ? 'y' : 'l', 2);
+    text(q, '수', ox - 86, Y + 3, { font: 'b', color: 'y' }); text(q, `${save.slot.length}/${slots()}칸`, ox - 70, Y + 4, { font: 's' }); text(q, lock ? '대회 중에는 한 칸만 바꾼다' : '이긴 사람의 수를 베껴 끼운다', ox + 86, Y + 4, { font: 's', align: 1, color: 'l' }); Y += 19;
+    const many = save.kit.length > 4, cw = many ? 85 : 172, rows_ = Math.ceil(save.kit.length / (many ? 2 : 1)), h = Math.min(many ? 36 : 48, Math.floor((H - 50 - Y - (many ? 32 : 0)) / Math.max(1, rows_))); if (!save.kit.length) { board(q, ox - 86, Y, 172, 34, 'dark', { plain: true }); text(q, '아직 베낀 수가 없다', ox, Y + 11, { font: 's', align: 0.5, color: 'l' }); }
+    const put = (id) => { if (save.slot.includes(id)) save.slot = save.slot.filter((k) => k !== id); else { const next = save.slot.length < slots() ? [...save.slot, id] : slots() === 1 ? [id] : null; if (!next) { say('칸이 찼다. 하나를 먼저 뺀다'); sfx.whiff(); return; } if (lock && next.filter((k) => !lock.includes(k)).length > 1) { say('대회 중에는 한 칸만 바꾼다'); sfx.whiff(); return; } save.slot = next; } store(); };
+    if (many) { // 여섯부터는 두 줄로 놓고, 누른 것의 설명을 아래에 적는다
+      save.kit.forEach((id, i) => { const D = HANDS[id], on = save.slot.includes(id), x = ox - 86 + i % 2 * 87, y1 = Y + Math.floor(i / 2) * h; push({ id: `h_${id}`, x, y: y1, w: cw, h, go: () => { hand = id; put(id); } }); board(q, x, y1, cw, h - 2, on ? 'card' : 'dark'); if (on) frame(q, x, y1, cw, h - 2); handIcon(id, x + 5, y1 + h / 2 - 6, on ? 'y' : 'l', 1); text(q, D.name, x + 19, y1 + h / 2 - 7, { font: 'b', color: on ? 'y' : 'c' }); });
+      const D = HANDS[hand ?? save.slot[0] ?? save.kit[0]], y2 = Y + rows_ * h; board(q, ox - 86, y2, 172, 31, 'dark', { plain: true }); text(q, D.plus, ox, y2 + 4, { font: 's', align: 0.5, color: 'M' }); text(q, D.minus, ox, y2 + 17, { font: 's', align: 0.5, color: RED });
+    } else save.kit.forEach((id, i) => { const D = HANDS[id], on = save.slot.includes(id); push({ id: `h_${id}`, x: ox - 86, y: Y, w: 172, h, go: () => put(id) }); board(q, ox - 86, Y, 172, h - 2, on ? 'card' : 'dark'); if (on) frame(q, ox - 86, Y, 172, h - 2); handIcon(id, ox - 79, Y + 13, on ? 'y' : 'l', 2);
       text(q, D.name, ox - 52, Y + 4, { font: 'b', color: on ? 'y' : 'c' }); text(q, on ? '끼웠다' : '끼운다', ox + 80, Y + 5, { font: 's', align: 1, color: on ? 'M' : 'l' }); text(q, D.plus, ox - 52, Y + 19, { font: 's', color: 'M' }); text(q, D.minus, ox - 52, Y + 32, { font: 's', color: RED }); Y += h; });
     tip(v); btn('back', ox - 50, H - 44, 100, 34, '다 됐다', () => { const C = Cn(); if (C?.phase === home || (home === 'pick' && C?.phase === 'league')) X.show(home); else X.toGym(); }, { main: true });
   }
 
   // ── 수첩 ──
-  const PAGE = ['lee', 'byeol', 'bae', 'eunha', 'jihun', 'yuseong', 'malja', 'jo', 'gyesan', 'han', ...LADDER];
-  function full() { const C = Cn(), b = C?.book ?? {}, a = PAGE.filter((id) => b[id]?.w).length + save.tech.length + save.kit.length + save.hung.length, n = PAGE.length + 4 + 12 + 5; return Math.floor(a / n * 100); }
+  const PEOPLE = PAGES.flat(), full = () => progress(save);
   /** 주인공이 사람마다 적은 관찰 한 줄 */
-  const SEEN = { lee: '점심마다 온다. 급여와 무관.', byeol: '이기고 사과함. 순서가 반대.', bae: '생선과 공을 같은 손으로 뒤집음.', eunha: '가르치면서 배움. 구조 불명.', jihun: '2군이라고 먼저 밝힘. 이유 불명.', yuseong: '기다리는 것도 공격. 기록함.', malja: '같은 일을 삼십 년. 이유 조사 중.', jo: '상사의 복수. 지시는 없었음.', gyesan: '계산이 틀리면 웃음. 재확인.', han: '늘 보고하는 지구인. 동업자인가.', sunja: '분류 불가. 칸을 새로 만듦.', haneul: '약속 미이행 상태. 전부 내 책임.', docheol: '커피를 식기 전에 마시라 함.', yuna: '나를 3%로 봄. 정확함.', xeno: '가장 강한 지구인. 벽을 안다.' };
+  const SEEN = { lee: '점심마다 온다. 급여와 무관.', byeol: '이기고 사과함. 순서가 반대.', bae: '생선과 공을 같은 손으로 뒤집음.', eunha: '가르치면서 배움. 구조 불명.', jihun: '2군이라고 먼저 밝힘. 이유 불명.', yuseong: '기다리는 것도 공격. 기록함.', malja: '같은 일을 삼십 년. 이유 조사 중.', jo: '상사의 복수. 지시는 없었음.', gyesan: '계산이 틀리면 웃음. 재확인.', han: '늘 보고하는 지구인. 동업자인가.', sunja: '분류 불가. 칸을 새로 만듦.', haneul: '약속 미이행 상태. 전부 내 책임.', docheol: '커피를 식기 전에 마시라 함.', yuna: '나를 3%로 봄. 정확함.', xeno: '가장 강한 지구인. 벽을 안다.',
+    namgu: '정류장마다 인사함. 대가 없음.', seori: '지고도 일기를 씀. 기록 동지.', bulja: '불을 끄고 와서 땀을 식힘.', noh: '틀린 답에 기뻐함. 학자의 특징.', kwon: '모든 일정에 탁구가 있음.', tak: '음식을 두고 감. 통행료인가.',
+    gangto: '산은 비켜 주지 않는다고 함. 사실.', miso: '바람의 방향을 먼저 알려 줌.', ryu: '사람을 숫자로 적음. 나와 같음.', oh: '진 사람에게 국수를 줌.', jang: '이기면 현수막을 건다고 함.', seol: '긴장하면 못 침. 고장 아님.',
+    ren: '짧게 말함. 짧게 이김.', priya: '숨소리를 셈. 나는 숨이 두 개.', mali: '내 동작을 웃으며 따라 함.', nguyen: '비를 싫어하지 않음. 별난 별.', bat: '집이 이동함. 함선과 유사.', mei: '사탕을 줌. 독 검사 음성.', arif: '심장 박자로 침. 측정 완료.',
+    clara: '오차를 사과함. 2밀리미터.', amara: '나를 보고 놀라지 않음.', ole: '겨울이 길다. 본국과 닮음.', pedro: '점수를 잃고 춤을 춤.', marco: '식사가 두 시간. 임무인가.', nina: '진 경기에도 제목을 붙임.' };
+  const TABS = [['상대', 34], ['기록', 34], ['기술', 34], ['라켓과 수', 66]];
   function book() {
-    const C = Cn(), v = head('수첩', `조사 진척 ${full()}%`), { q, ox, H, y, now } = v, tabs = [['상대', null], ['기술', () => X.show('note')], ['라켓과 수', () => open('kit')]]; let x = ox - 86; tabs.forEach(([s, run], i) => { const w = [50, 50, 70][i]; push({ id: `t${i}`, x, y: y + 2, w, h: 20, go: run ?? (() => {}) }); board(q, x, y + 2, w, 19, i ? 'dark' : 'red', { plain: true }); text(q, s, x + w / 2, y + 6, { font: 'b', align: 0.5, color: i ? 'l' : 'c' }); x += w + 1; });
-    face ??= PAGE.find((id) => met(id)) ?? 'sunja'; const cw = 34.4, ch = Math.min(42, Math.floor((H - 50 - 100 - y - 28) / 3)); PAGE.forEach((id, i) => { const X0 = ox - 86 + (i % 5) * cw, Y = y + 26 + Math.floor(i / 5) * (ch + 2), k = met(id) || (id === 'sunja' && save.wins.sunja), f = FOES[id]; push({ id: `p_${id}`, x: X0, y: Y, w: cw - 2, h: ch, go: () => { face = id; } }); bust(lookOf(id), X0, Y, cw - 2, ch, k ? f.c : 'n', { ink: !k }); if (face === id) frame(q, X0, Y, cw - 2, ch); if (C?.book[id]?.w) { rect(q, X0 + cw - 14, Y + ch - 13, 12, 12, 'k'); rect(q, X0 + cw - 13, Y + ch - 12, 10, 10, 'r'); text(q, '승', X0 + cw - 8, Y + ch - 12, { font: 's', align: 0.5 }); } });
-    const Y = y + 26 + 3 * (ch + 2) + 2, f = FOES[face], k = met(face) || (face === 'sunja' && save.wins.sunja), b = C?.book[face]; board(q, ox - 86, Y, 172, 93, 'card'); if (!k) { text(q, '아직 못 만난 상대', ox, Y + 26, { font: 'b', align: 0.5, color: 'l' }); text(q, f.rival ? '더 높은 곳에 있다' : f.guest ? '대회에 초청받아 온다' : f.bench ? '다음 시즌에 올라온다' : '구 리그에서 만난다', ox, Y + 42, { font: 's', align: 0.5, color: 'l' }); } else {
-      const no = `표본 ${String(PAGE.indexOf(face) + 1).padStart(2, '0')} ${f.name}`; text(q, no, ox - 80, Y + 6, { font: 'b' }); text(q, f.team, ox - 74 + textW(no, 'b'), Y + 7, { font: 's', color: 'l' }); if (b) text(q, `${b.w}승 ${b.l}패`, ox + 80, Y + 7, { font: 's', align: 1, color: 'y' }); const w = typeTag(q, f, ox - 80, Y + 22); text(q, TYPES[f.type].tip, ox - 74 + w, Y + 22, { font: 's', color: 'M' }); text(q, `관찰: ${SEEN[face]}`, ox - 80, Y + 50, { font: 's', color: 'y' }); if (!f.rival) { text(q, habit(f), ox - 80, Y + 36, { font: 's' }); if (b?.w) text(q, '관찰 완료', ox + 80, Y + 36, { font: 's', align: 1, color: 'M' }); } else text(q, `“${f.line}”`, ox - 80, Y + 36, { font: 's', color: 'l' });
-      if (b && !C.cur) btn('spar', ox + 2, Y + 63, 80, 26, '재조사', () => go(() => play(face, 'spar'))); text(q, b && !C.cur ? '연습 한 판' : '', ox - 80, Y + 70, { font: 's', color: 'l' });
-    }
-    btn('back', ox - 50, H - 44, 100, 34, '탁구장으로', X.toGym, { main: true });
+    const C = Cn(), v = head('수첩', `조사 진척 ${full()}%`), { q, ox, H, y } = v; let x = ox - 86;
+    TABS.forEach(([s, w], i) => { push({ id: `t${i}`, x, y: y + 2, w, h: 20, go: [() => { tab = 0; }, () => { tab = 1; }, () => X.show('note'), () => open('kit')][i] }); board(q, x, y + 2, w, 19, i === tab ? 'red' : 'dark', { plain: true }); text(q, s, x + w / 2, y + 6, { font: 'b', align: 0.5, color: i === tab ? 'c' : 'l' }); x += w + 1.3; });
+    if (tab) records(v); else people(v, C); btn('back', ox - 50, H - 44, 100, 34, '탁구장으로', X.toGym, { main: true });
+  }
+  function people(v, C) {
+    const { q, ox, H, y } = v; page ??= Math.min(DIVS.length - 1, C?.div ?? 0); const L = PAGES[page], n = L.length > 6 ? 5 : L.length > 5 ? 6 : 5, two = L.length > n, cw = 173 / n, Y0 = y + 45, ch = Math.max(26, Math.min(two ? 42 : 56, Math.floor((H - 50 - 98 - Y0) / (two ? 2 : 1)) - 2));
+    const name = page < DIVS.length ? DIVS[page].name : '라이벌', got = L.filter((id) => C?.book[id]?.w).length, turn = (d) => { page = (page + d + PAGES.length) % PAGES.length; face = PAGES[page].find(met) ?? PAGES[page][0]; };
+    push({ id: 'prev', x: ox - 86, y: y + 23, w: 40, h: 21, go: () => turn(-1) }); push({ id: 'nextp', x: ox + 46, y: y + 23, w: 40, h: 21, go: () => turn(1) }); for (const e of [-1, 1]) for (let i = 0; i < 5; i++) rect(q, ox + e * (76 + i) - (e < 0 ? 0 : 1), y + 29 + i, 1, 9 - i * 2, 'y'); text(q, name, ox - 4, y + 28, { font: 'b', align: 1 }); text(q, `${got}/${L.length}명`, ox + 4, y + 29, { font: 's', color: 'l' });
+    if (!L.includes(face)) face = L.find(met) ?? L[0];
+    L.forEach((id, i) => { const X0 = ox - 86 + i % n * cw, Y = Y0 + Math.floor(i / n) * (ch + 2), k = met(id) || (id === 'sunja' && save.wins.sunja), f = FOES[id]; push({ id: `p_${id}`, x: X0, y: Y, w: cw - 2, h: ch, go: () => { face = id; } }); bust(lookOf(id), X0, Y, cw - 2, ch, k ? f.c : 'n', { ink: !k }); if (face === id) frame(q, X0, Y, cw - 2, ch); if (C?.book[id]?.w) { rect(q, X0 + cw - 14, Y + ch - 13, 12, 12, 'k'); rect(q, X0 + cw - 13, Y + ch - 12, 10, 10, 'r'); text(q, '승', X0 + cw - 8, Y + ch - 12, { font: 's', align: 0.5 }); } });
+    const Y = Y0 + (two ? 2 : 1) * (ch + 2) + 2, f = FOES[face], k = met(face) || (face === 'sunja' && save.wins.sunja), b = C?.book[face], kn = know(face); board(q, ox - 86, Y, 172, 93, 'card');
+    if (!k) { text(q, kn ? f.name : '아직 못 만난 상대', ox, Y + 22, { font: 'b', align: 0.5, color: kn ? 'c' : 'l' }); if (kn) text(q, `옆에서 봤다. ${habit(f)}`, ox, Y + 38, { font: 's', align: 0.5, color: 'y' }); text(q, f.rival ? '더 높은 곳에 있다' : f.guest ? '대회에 초청받아 온다' : f.bench ? '다음 시즌에 올라온다' : `${DIVS[f.div].name}에서 만난다`, ox, Y + (kn ? 54 : 42), { font: 's', align: 0.5, color: 'l' }); return; }
+    const no = `표본 ${String(PEOPLE.indexOf(face) + 1).padStart(2, '0')} ${f.name}`; text(q, no, ox - 80, Y + 6, { font: 'b' }); if (textW(no, 'b') + textW(f.team, 's') < 118) text(q, f.team, ox - 74 + textW(no, 'b'), Y + 7, { font: 's', color: 'l' }); if (b) text(q, `${b.w}승 ${b.l}패`, ox + 80, Y + 7, { font: 's', align: 1, color: 'y' }); const w = typeTag(q, f, ox - 80, Y + 22); text(q, TYPES[f.type].tip, ox - 74 + w, Y + 22, { font: 's', color: 'M' });
+    text(q, f.rival ? (kn > 1 ? '관찰 완료. 더 숨긴 것이 없다' : `진심으로 이긴 횟수 ${b?.d ?? 0}/${face === 'xeno' ? 1 : 2}`) : habit(f), ox - 80, Y + 36, { font: 's', color: kn > 1 ? 'c' : 'y' }); if (!f.rival && kn > 1) text(q, '관찰 완료', ox + 80, Y + 36, { font: 's', align: 1, color: 'M' }); text(q, `관찰: ${SEEN[face]}`, ox - 80, Y + 50, { font: 's', color: 'y' });
+    if (b && !C.cur) btn('spar', ox + 2, Y + 63, 80, 26, '재조사', () => go(() => play(face, 'spar'))); text(q, b && !C.cur ? '연습 한 판' : '', ox - 80, Y + 70, { font: 's', color: 'l' });
+  }
+  /** 다시 보기: 만화 일곱 쪽, 제노의 낡은 수첩 다섯 장, 결말 넷 */
+  function records(v) {
+    const { q, ox, H, y } = v, seen = (id) => save.seen.includes(id), again = (lines) => () => go(() => X.replay(lines, () => open('book'))), h = Math.min(30, Math.floor((H - 50 - y - 26 - 42) / 7)); let Y = y + 27;
+    const tile = (id, x, w, on, s, run, c = 'card') => { if (on) push({ id, x, y: Y, w, h: h - 2, go: run }); board(q, x, Y, w, h - 2, on ? c : 'dark', { plain: !on }); text(q, on ? s : '? ? ?', x + w / 2, Y + h / 2 - 7, { font: 's', align: 0.5, color: on ? 'c' : 'l' }); }, title = (s, r) => { text(q, s, ox - 86, Y, { font: 'b', color: 'y' }); text(q, r, ox + 86, Y + 1, { font: 's', align: 1, color: 'l' }); Y += 14; };
+    const L = Object.entries(COMICS); title('만화', `${L.filter(([, c]) => seen(c[1])).length}/${L.length}`); L.forEach(([id, [s, at]], i) => { tile(`c_${id}`, ox - 86 + i % 2 * 87, 85, seen(at), s, again([['#comic', id]])); if (i % 2 || i === L.length - 1) Y += h; });
+    title('제노의 낡은 수첩', `${OLD_AT.filter(seen).length}/5장`); OLD.forEach((_, i) => tile(`o_${i}`, ox - 86 + i * 34.7, 33.2, seen(OLD_AT[i]), `${i + 1}장`, again([['#old', i]]))); Y += h;
+    title('최종 보고서', `${(save.ends ?? []).length}/4`); ENDS.forEach((e, i) => { tile(`e_${e.id}`, ox - 86 + i % 2 * 87, 85, save.ends?.includes(e.id), e.name, again([['#comic', `e_${e.id}`]]), 'red'); if (i % 2) Y += h; });
+  }
+  /** 최종 보고서: 마지막 줄을 고른다. 지구인을 얼마나 들여다봤느냐에 따라 열린다 */
+  function final() {
+    const C = Cn(); if (C.phase !== 'champ' || C.div !== CR.TOP) return X.toGym(); const v = head(C.title ? '보고서 정정' : '최종 보고서'), { q, ox, H, y } = v, h = Math.min(56, Math.floor((H - 50 - y - 22) / 4)); text(q, C.title ? '작년의 마지막 줄을 고쳐 쓴다' : '마지막 줄은 내가 고른다. 내년에 고칠 수 있다', ox - 86, y + 2, { font: 's', color: 'l' });
+    ENDS.forEach((e, i) => { const Y = y + 18 + i * h, ok = e.ok(save), on = pickEnd === e.id, had = save.ends?.includes(e.id); if (ok) push({ id: `e_${e.id}`, x: ox - 86, y: Y, w: 172, h: h - 3, go: () => { pickEnd = e.id; } }); board(q, ox - 86, Y, 172, h - 3, on ? 'card' : 'dark', { plain: !ok }); if (on) frame(q, ox - 86, Y, 172, h - 3); text(q, ok ? e.line[0] : '조사 부족', ox - 78, Y + h / 2 - 16, { font: 'b', color: ok ? 'c' : 'l' }); text(q, ok ? e.line[1] : e.need(save), ox - 78, Y + h / 2 - 1, { font: ok ? 'b' : 's', color: ok ? 'y' : 'l' }); if (had) text(q, '보낸 적 있다', ox + 80, Y + 6, { font: 's', align: 1, color: 'M' }); });
+    if (pickEnd) btn('send', ox - 86, H - 44, 112, 34, '송신한다', () => go(() => { const id = pickEnd; pickEnd = null; save.ends ??= []; if (!save.ends.includes(id)) save.ends.push(id); save.lastEnd = id; CR.promote(C); store(); X.ending(id); }), { main: true }); else { board(q, ox - 86, H - 40, 112, 26, 'dark', { plain: true }); text(q, '위에서 고른다', ox - 30, H - 32, { font: 's', align: 0.5, color: 'l' }); } btn('back', ox + 30, H - 44, 56, 34, '탁구장으로', X.toGym);
   }
 
   // ── 길: 다섯 부 ──
   function path() {
-    const C = Cn(), at = C ? (C.phase === 'soon' ? C.div + 1 : C.div) : 0, v = head('세계 챔피언까지'), { q, ox, H, y, now } = v, h = Math.min(50, Math.floor((H - 50 - y - 22) / 5)); text(q, '리그 4위 안, 대회 우승, 그러면 윗부다', ox - 86, y + 2, { font: 's', color: 'l' });
-    [4, 3, 2, 1, 0].forEach((i, j) => { const D = DIVS[i], Y = y + 18 + j * h, on = i === at, done = i < at, know = save.hung.includes(D.host) || met(D.host) || D.host === 'sunja'; board(q, ox - 86, Y, 172, h - 3, on ? 'red' : done ? 'card' : 'dark', { plain: !on }); bust(D.host, ox - 82, Y + 3, 28, h - 10, know ? FOES[D.host].c : 'n', { ink: !know, face: done ? 'down' : null }); const T = Y + Math.round((h - 30) / 2); text(q, D.name, ox - 46, T, { font: 'b', color: on || done ? 'c' : 'l' }); text(q, done ? `${D.cup} 우승` : on ? S_(C) : `${D.cup}. ${know ? FOES[D.host].name : '누군가'}의 대회`, ox - 46, T + 14, { font: 's', color: on ? '#ffe3b0' : 'l' }); racketIcon(ox + 74, Y + h / 2 - 5, X.PEG[D.host], done, 0.6); });
+    const C = Cn(), at = C?.title ? DIVS.length : C ? C.div : 0, v = head('지구 정복까지', C?.title ? '정복 완료' : `5분의 ${at}`), { q, ox, H, y } = v, h = Math.min(50, Math.floor((H - 50 - y - 22) / 5)); text(q, C?.title ? `세계 챔피언. 방어 ${C.title.n}번` : '리그 4위 안, 대회 우승, 그러면 윗부다', ox - 86, y + 2, { font: 's', color: 'l' });
+    [4, 3, 2, 1, 0].forEach((i, j) => { const D = DIVS[i], Y = y + 18 + j * h, on = i === at, done = i < at, seen = save.hung.includes(D.host) || met(D.host) || D.host === 'sunja'; board(q, ox - 86, Y, 172, h - 3, on ? 'red' : done ? 'card' : 'dark', { plain: !on }); bust(D.host, ox - 82, Y + 3, 28, h - 10, seen ? FOES[D.host].c : 'n', { ink: !seen, face: done ? 'down' : null }); const T = Y + Math.round((h - 30) / 2); text(q, D.name, ox - 46, T, { font: 'b', color: on || done ? 'c' : 'l' }); text(q, done ? `${D.cup} 우승` : on ? S_(C) : `${D.cup}. ${seen ? FOES[D.host].name : '누군가'}의 대회`, ox - 46, T + 14, { font: 's', color: on ? '#ffe3b0' : 'l' }); racketIcon(ox + 74, Y + h / 2 - 5, X.PEG[D.host], done, 0.6); });
     btn('back', ox - 50, H - 44, 100, 34, '탁구장으로', X.toGym, { main: true });
   }
-  const S_ = (C) => (!C ? '아직 신청 전이다' : C.phase === 'soon' ? '맨 아랫줄에 이름이 있다' : C.season.r ? `지금 ${CR.place(C.season)}위` : '맨 아랫줄에서 시작한다');
-  /** 시 리그 순위표의 맨 아랫줄. 여기까지가 지금 만든 데다 */
-  function soon() {
-    const v = head(DIVS[1].name, '8위'), { q, ox, H, y } = v, h = Math.min(22, Math.floor((H - 50 - 40 - y - 4) / 8)); for (let i = 0; i < 8; i++) { const Y = y + 4 + i * h, me = i === 7, su = i === 6; board(q, ox - 86, Y, 172, h - 1, me ? 'red' : 'dark', { plain: !me }); const T = Y + Math.round((h - 12) / 2); text(q, `${i + 1}`, ox - 76, T, { font: 'b', align: 0.5, color: me ? 'c' : 'l' }); text(q, me ? '도민구' : su ? '오순자' : '? ? ?', ox - 52, T, { font: 'b', color: me || su ? 'c' : 'l' }); text(q, me || su ? '새마을' : '', ox - 10, T + 1, { font: 's', color: me ? '#ffe3b0' : 'l' }); if (su) text(q, '같이 올라왔다', ox + 80, T + 1, { font: 's', align: 1, color: 'y' }); }
-    const Y = y + 8 + 8 * h; text(q, '시 리그는 아직 만드는 중이다.', ox, Y + 2, { font: 's', align: 0.5 }); text(q, '구 리그를 한 시즌 더 칠 수 있다.', ox, Y + 16, { font: 's', align: 0.5, color: 'l' });
-    btn('next', ox - 86, H - 44, 112, 34, '한 시즌 더', () => go(reopen), { main: true }); btn('back', ox + 30, H - 44, 56, 34, '탁구장으로', X.toGym);
-  }
+  const S_ = (C) => (!C ? '아직 신청 전이다' : C.season.r ? `지금 ${CR.place(C.season)}위` : '맨 아랫줄에서 시작한다');
 
   // ── 결과 ──
+  /** 끼운 수가 통했나: 그 수가 터진 랠리에서 딴 점수로 말한다 */
+  function triedLine(M, w) { const L = (M.hands ?? []).filter((h) => !['corner', 'rush'].includes(h)), best = L.map((h) => [h, M.won?.[h] ?? 0]).sort((a, b) => b[1] - a[1])[0]; if (!best || M.kind === 'show') return null; return best[1] ? [`가설 적중. 「${HANDS[best[0]].name}」로 ${best[1]}점`, 'M'] : w ? null : [`정정. 「${HANDS[best[0]].name}」, 효과 없음`, RED]; }
   function end() {
     if (X.overT() < 1.1) return; const M = X.mode(), m = X.m(), C = Cn(), f = M.foe, w = m.winner === 'me'; X.dim(); const { q, ox, oy, H, now } = V(), champ = M.end === 'champ', low = H < 350, y = TOON.on ? Math.max(oy + 6, 24) : Math.max(oy + 30, 46), D = TOON.on ? 26 : 0, BIG = TOON.on ? 92 : 0;
-    (w ? gold : big)(champ ? `${DIVS[C.div].cup} 우승` : w ? '이겼다' : M.end === 'out' ? '탈락' : '졌다', ox, y, champ ? 2 : 3, 0.5);
+    (w ? gold : big)(champ ? (C.title && M.wasTitle ? '방어 성공' : `${DIVS[M.div].cup} 우승`) : w ? '이겼다' : M.end === 'out' ? (M.wasTitle ? '타이틀 상실' : '탈락') : '졌다', ox, y, champ ? 2 : 3, 0.5);
     drawFigure(q, X.heroKey(), w ? 'fist' : 'again', w ? 1 + Math.floor(now * 3) % 2 : Math.min(3, Math.floor((X.overT() - 0.7) * 3.2)), ox - (TOON.on ? 42 : 38), y + 106 + D, { size: BIG }); drawFigure(q, lookOf(f.id), w ? 'kneel' : 'fist', w ? 2 : 1 + Math.floor(now * 3) % 2, ox + 42, y + 106 + D, { flip: true, face: w ? 'down' : 'happy', size: BIG });
     const Y = y + 114 + D, L = []; if (M.move) { const { from, to } = M.move; L.push([C.season.r === 1 ? `${to}위로 출발` : from === to ? `순위 그대로 ${to}위` : `${from}위에서 ${to}위로`, to < from ? 'M' : to > from ? RED : 'c']); } if (M.kind === 'show') L.push([w ? '세계 1위를 이겼다' : m.score.me ? `세계 1위에게 ${m.score.me}점` : '한 점도 못 땄다. 아직은', 'y']);
-    if (!w) L.push([TYPES[f.type].tip, 'M']); if (M.fresh && !f.rival && !low) L.push([`${w ? '위협 등급 재산정' : '관찰 기록'}. ${f.habits.length ? HABITS[f.habits[0]].name : '버릇 없음'}`, 'c']); const rowsH = L.length * 15 + 23; board(q, ox - 84, Y, 168, rowsH, 'card'); text(q, `${f.name}: ${w ? f.win : f.loss}`, ox, Y + 6, { font: 's', align: 0.5, color: 'l' }); L.forEach(([s, c], i) => text(q, s, ox, Y + 21 + i * 15, { font: i || M.kind === 'spar' ? 's' : 'b', align: 0.5, color: c }));
+    const T = triedLine(M, w); if (T) L.push(T); if (!w) L.push([(C.book[f.id]?.l ?? 0) > 2 && !low ? `오순자: ${HINT[f.type]}` : TYPES[f.type].tip, 'M']); if (M.learned && !M.fresh && !f.rival && !low) L.push(['버릇을 다 적었다. 수첩 갱신', 'c']); if (M.fresh && !f.rival && !low) L.push([`${w ? '위협 등급 재산정' : '관찰 기록'}. ${f.habits.length ? (w ? HABITS[f.habits[0]].name : '버릇은 반만 적음') : '버릇 없음'}`, 'c']); const rowsH = L.length * 15 + 23; board(q, ox - 84, Y, 168, rowsH, 'card'); text(q, `${f.name}: ${w ? f.win : f.loss}`, ox, Y + 6, { font: 's', align: 0.5, color: 'l' }); L.forEach(([s, c], i) => text(q, s, ox, Y + 21 + i * 15, { font: i || M.kind === 'spar' ? 's' : 'b', align: 0.5, color: c }));
     let Z = Y + rowsH + 4; for (const id of M.got) { board(q, ox - 84, Z, 168, 32, 'red'); handIcon(id, ox - 77, Z + 6, 'y', 2); text(q, `「${HANDS[id].name}」`, ox - 54, Z + 4, { font: 'b', color: 'y' }); text(q, '이 수를 베꼈다', ox - 51, Z + 18, { font: 's' }); Z += 35; } if (!w && !(low && M.kind === 'cup')) X.whyLine(Z + 3);
-    if (M.kind === 'cup' && !champ) for (let i = 0; i < C.cup.all; i++) ballIcon(ox + (i - (C.cup.all - 1) / 2) * 26, H - 103, i < M.balls || (!w && i === M.balls && X.overT() < 1.9 && Math.floor(X.overT() * 10) % 2 === 0), 1.5);
+    if (M.kind === 'cup' && !champ && !M.wasTitle) for (let i = 0; i < C.cup.all; i++) ballIcon(ox + (i - (C.cup.all - 1) / 2) * 26, H - 103, i < M.balls || (!w && i === M.balls && X.overT() < 1.9 && Math.floor(X.overT() * 10) % 2 === 0), 1.5);
     const go2 = (label, run) => btn('next', ox - 74, H - 84, 148, 36, label, () => go(run), { main: true });
-    if (M.kind === 'league') go2('순위표', () => open('table')); else if (M.kind === 'show') go2('탁구장으로', X.enterGym); else if (M.end === 'next') go2(`${CR.ROUNDS[M.round + 1]}으로`, () => (C.cup.i === 2 && !save.seen.includes('promise') && !save.hung.includes('sunja') ? X.enterGym() : open('cup'))); else if (M.end === 'again') go2('…다시.', () => { CR.beginCup(C); store(); play(C.cur.id, 'cup', true); }); else if (M.end === 'champ') go2(M.guest ? `${JOSA(f.name, '이', '가')} 온다` : '탁구장으로', M.guest ? X.visit : X.enterGym); else go2('탁구장으로', X.enterGym);
+    if (M.kind === 'league') go2('순위표', () => open('table')); else if (M.kind === 'show') go2('탁구장으로', X.enterGym); else if (M.end === 'next') go2(`${CR.ROUNDS[M.round + 1]}으로`, () => (C.cup.i === 2 && !save.seen.includes(['promise', 0, 0, 0, 'cup4'][M.div] || 'promise') && [0, CR.TOP].includes(M.div) ? X.enterGym() : open('cup'))); else if (M.end === 'again') go2('…다시.', () => { CR.beginCup(C); store(); play(C.cur.id, 'cup', true); }); else if (M.end === 'champ') go2(M.guest ? `${JOSA(f.name, '이', '가')} 온다` : '탁구장으로', M.guest ? X.visit : X.enterGym); else go2('탁구장으로', X.enterGym);
     if (['next', 'again'].includes(M.end)) { btn('kit', ox - 74, H - 44, 72, 28, '라켓과 수', () => { open('kit'); home = 'cup'; }); btn('hub', ox + 2, H - 44, 72, 28, '탁구장으로', X.toGym); } else if (M.kind === 'league') btn('hub', ox - 74, H - 44, 148, 28, '탁구장으로', X.toGym);
   }
   /** 경기 앞 카드의 글: [위의 작은 글, 큰 제목, 한마디, 규칙 두 줄] */
   function card0() {
-    const M = X.mode(), f = M.foe, C = Cn(), S = C.season, T = TYPES[f.type], D = DIVS[C.div]; const what = M.kind === 'league' ? `${D.name} ${S.r + 1}/${S.rounds}` : M.kind === 'cup' ? `${D.cup} ${CR.ROUNDS[C.cup.i]} · 공 ${C.cup.balls}개` : M.kind === 'show' ? '시범전 · 3점 먼저' : '연습 한 판';
-    return { what, title: `${f.team} · ${T.name}`, say: f.line, rule: M.deep ? null : T.rule };
+    const M = X.mode(), f = M.foe, C = Cn(), S = C.season, T = TYPES[f.type], D = DIVS[C.div]; const what = M.kind === 'league' ? `${D.name} ${S.r + 1}/${S.rounds}` : M.kind === 'cup' && C.title ? `타이틀 방어전 · ${C.title.n + 1}번째` : M.kind === 'cup' ? `${D.cup} ${CR.ROUNDS[C.cup.i]} · 공 ${C.cup.balls}개` : M.kind === 'show' ? `시범전 · ${CR.SHOW[C.div]?.[0] ?? 3}점 먼저` : '연습 한 판';
+    return { what, title: `${f.team} · ${T.name}`, say: f.line, rule: M.deep && FOES[f.id].div === C.div ? null : T.rule };
   }
   /** 벤치에 놀러 온 사람의 한마디 */
-  const word = (id) => (id === 'sunja' ? '시 리그는 공이 다르다.' : FOES[id].win);
-  return { word, screens: { pick, table, cup, kit, book, path, soon }, open, play, resume, reopen, settle, end, card0, full, show3: () => play('xeno', 'show') };
+  const word = (id) => (id === 'sunja' ? ['시 리그는 공이 다르다.', '전국은 멀다. 밥 먹고 가.', '비행기는 처음이다.', '지면 집에 가자. 이기고.', '회비는 냈냐.'][Math.max(0, (Cn()?.div ?? 0) - 1)] ?? FOES[id].win : FOES[id].win);
+  return { word, screens: { pick, table, cup, kit, book, path, final }, open, play, resume, reopen, settle, end, card0, full, show3: () => play('xeno', 'show') };
 }
