@@ -1,6 +1,7 @@
 // 만화 칸: 이야기가 꺾이는 일곱 곳과 결말 넷에서 세로 한 쪽이 열린다. 누를 때마다 한 칸씩, 한 칸에 글은 한 줄.
 // 따로 그린 삽화는 쓰지 않는다. 인물은 경기의 동작표를 크게 쓰고 배경은 색 면으로 그린다. docs/career-design.md 16절
-import { prop } from './props.js?v=39';
+import { prop } from './props.js?v=40';
+import { globe } from './road.js?v=40';
 const INK = '#3a2540', CREAM = '#f3ead6', PAPER = '#e2dfdb', NIGHT = '#383b59', SKY = '#454a6d', SUN = '#f4d38e', SAGE = '#7fa088', LAV = '#b4a7bd', WALL = '#d8bfb0', FLOOR = '#d5d0cf', ROSE = '#9d6680';
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, h2 = (v) => Math.round(v * 2) / 2;
 /** 앞사람과 색만 다른 외계 정찰병 */
@@ -23,6 +24,7 @@ function kit(X, q, w, h, t, talk) {
   const K = { F, P, O, w, h, t, q,
     /** 가까이 잡은 얼굴은 짧은 화면에서 말풍선에 가리지 않게 내려 그린다 */
     fig: (who, anim, f, x, y, size, flip = false) => { if (talk && y > 1) y += Math.max(0, 33 - y * h + size) / h; if (y <= 1) S(x * w, y * h - 0.5, size * 0.3, size * 0.045, 0.26); X.figure(q, who === 'minku' ? X.hero() : who, anim, f, h2(x * w), h2(y * h), size, flip); },
+    globe: (x, y, r) => globe(q, h2(x), h2(y), r),
     prop: (n, x, y, s, o) => prop(q, n, x * w, y * h, s, o), shade: S, veil: V,
     ball: (x, y, r = 2.5) => { O(x, y, r + 0.5, INK); O(x, y, r, '#b86a48'); O(x - r * 0.18, y - r * 0.2, r * 0.8, '#e08a52'); F(x - r * 0.5, y - r * 0.6, 1, 1, '#fff6e4'); },
     /** 머리 위의 더듬이 한 쌍. x: 가운데, y: 머리끝 */
@@ -55,6 +57,11 @@ export const PAGES = {
     { h: 0.95, half: 1, cap: '머리띠도 줬다.', draw: (K) => { K.F(0, 0, K.w, K.h, LAV); K.rays(K.w * 0.5, K.h * 0.6, '#c6bbcf', 12); K.fig('minku', 'sign', 0, 0.5, (K.h * 1.7 + 20) / K.h, K.h * 1.7); } },
     { h: 1.05, cap: '벽값 대신 청소. 아침 일곱 시.', draw: (K) => { K.hall(K.h * 0.76, true); K.fig('minku', 'idle', 0, 0.3, 0.98, Math.min(54, K.h - 24)); K.fig('sunja', 'sign', 0, 0.72, 0.98, Math.min(46, K.h - 28)); for (const [n, x] of [['broom', 0.46], ['bucket', 0.57], ['pan', 0.12]]) { K.shade(K.w * x + 1, K.h * 0.96, 10, 1.8); K.prop(n, x, 0.98, n === 'broom' ? 0.75 : 0.5); } K.prop('clock', 0.91, 0.27, 0.75, { mid: true }); } },
     { h: 1.2, cap: '벽에 치면 신호가 간다. 십 년째 답이 없다.', draw: (K) => { K.wall(K.h * 0.8); K.prop('patch', 0.76, 0.46, 1, { mid: true }); const r = rnd(11); for (let i = 0; i < 40; i++) { const x = K.w * 0.76 + (r() - 0.5) * 64, y = K.h * 0.46 + (r() - 0.5) * 52; K.O(x + 0.5, y + 0.5, 1.5, 'rgba(255,240,220,.5)'); K.O(x, y, 1.5, 'rgba(94,62,66,.55)'); } K.fig('minku', 'wall', 0, 0.3, 0.97, Math.min(62, K.h - 26)); K.ball(K.w * 0.6, K.h * 0.46); } }],
+  champ: [
+    { h: 1.35, say: ['sunja', '저 사람. 세계 챔피언.'], at: 0.3, draw: (K) => { const { w, h, q } = K; K.hall(h * 0.78, true); K.veil([[0, 0], [w, 0], [w, h], [0, h]], 0.34, NIGHT); const s = Math.min(1, (h - 34) / 88), x = w * 0.68, y = h * 0.97, a = x - 35 * s, b = y - 61 * s, c = 52 * s, d = 43 * s; K.veil([[a, b], [a + c, b], [a + c + 26, h], [a - 60, h]], 0.16, '#cfe6ff'); K.shade(x, y - 1, 44 * s, 3, 0.34); K.prop('tv', 0.68, 0.97, s);
+      q.save(); q.beginPath(); q.rect(a, b, c, d); q.clip(); K.F(a, b, c, d, '#8fb0d8'); for (let i = 0; i < 7; i++) K.F(a + i * 9 * s, b + 5 + i % 2 * 3, 5, 12, i % 2 ? '#6f8fc0' : '#7c9ccb'); K.F(a, b + d * 0.72, c, d, '#47659a'); K.fig('xeno', 'fist', Math.floor(K.t * 2) % 2, (a + c / 2) / w, (b + d + 9) / h, 50 * s, true); for (let i = 0; i < d; i += 2) K.F(a, b + i, c, 0.5, 'rgba(30,30,70,.22)'); K.F(a, b + (K.t * 14) % (d + 12) - 6, c, 4, 'rgba(255,255,255,.12)'); q.restore(); K.fig('sunja', 'sign', 0, 0.2, 0.98, Math.min(58, h - 40)); } },
+    { h: 1, cap: '아직 아무도 못 이겼다.', draw: (K) => { K.arena(K.h * 0.78); K.shade(K.w * 0.87, K.h * 0.96, 15, 2.4); K.prop('cup', 0.86, 0.97, 0.75); K.fig('xeno', 'fist', 1, 0.6, 0.98, Math.min(84, K.h - 14), true); } },
+    { h: 1.15, cap: '저 사람만 꺾으면 지구는 내 것.', draw: (K) => { K.F(0, 0, K.w, K.h, NIGHT); K.rays(K.w * 0.72, K.h * 0.56, SKY, 14); K.stars(9, 24); K.globe(K.w * 0.72, K.h * 0.58, Math.min(32, K.h * 0.3)); K.fig('minku', 'sign', 0, 0.27, 1.26, K.h * 1.26 - 34); } }],
   peg: [
     { h: 1, cap: '삼십 년 전. 오순자, 첫 우승.', draw: (K) => { K.arena(K.h * 0.78); K.shade(K.w * 0.79, K.h * 0.96, 15, 2.4); K.prop('cup', 0.78, 0.97, 0.75); K.fig('sunja', 'fist', 1, 0.45, 0.97, 78); K.fade('#c69a6e', 0.38); } },
     { h: 1.05, cap: '이십 년 전에도, 벽에 치는 애가 있었다.', draw: (K) => { K.wall(K.h * 0.8, 14); K.fig('xeno', 'wall', 0, 0.4, 0.97, 62, true); K.ball(K.w * 0.66, K.h * 0.4); K.fig('sunja', 'idle', 0, 0.12, 0.99, 56, true); K.fade('#7d5a52', 0.42); } },

@@ -1,6 +1,6 @@
 // 이기면 무엇을 얻나: 기술, 상대의 물건, 제노의 목격담. 치기 전에 알려 주고, 지면 놓친 것을 보여 준다. 숫자는 하나도 올려 주지 않는다. docs/career-design.md 22절
-import { FOES, TYPES } from './foes.js?v=39';
-import { GOODS } from './closet.js?v=39';
+import { FOES, TYPES } from './foes.js?v=40';
+import { GOODS } from './closet.js?v=40';
 
 /** 이 사람을 이기면 받는 물건(closet.js 의 GOODS). 기술을 주는 사람은 물건이 없다 */
 export const DROP = {

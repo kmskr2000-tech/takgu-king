@@ -1,6 +1,6 @@
 // 옷장: 탁구채, 윗옷, 바지, 머리, 기술 효과. 거의 다 겉모습만 바꾼다. 일곱 가지에만 작은 효과가 하나씩 있다(GEAR).
 // 얻는 길은 둘: 누군가를 이기거나(when), 회비로 산다(cost). 뽑기는 없다. 상대에게 받는 것(loot)은 누가 무엇을 주는지가 prize.js 에 있다.
-import { AT } from './flat/wear.js?v=39';
+import { AT } from './flat/wear.js?v=40';
 const beat = (id) => (s) => (s.career?.book[id]?.w ?? 0) > 0, champion = (s) => !!s.career?.title || !!s.career?.trophies?.some((t) => t.div === 4);
 const it = (kind, slot, name, cost, say, when) => ({ kind, slot, name, cost, say, when });
 const SLOT = { bat: 'rubber', top: 'top', head: 'band', fx: 'fx' }, loot = (id, kind, name, say, who) => [id, it(kind, SLOT[kind], name, 0, say, [(s) => !!s.loot?.includes(id), `${who}에게 이긴다`])];

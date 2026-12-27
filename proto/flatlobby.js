@@ -1,12 +1,13 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=39';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=39';
-import { RUG } from './ui.js?v=39';
-import * as CR from './career.js?v=39';
-import { DIVS, FOES } from './foes.js?v=39';
-import { makeLobby, PART } from './lobby.js?v=39';
-import { levelOf } from './base.js?v=39';
-import { tag } from './sign.js?v=39';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=40';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=40';
+import { RUG } from './ui.js?v=40';
+import * as CR from './career.js?v=40';
+import { DIVS, FOES } from './foes.js?v=40';
+import { makeLobby, PART } from './lobby.js?v=40';
+import { levelOf } from './base.js?v=40';
+import { face, globe } from './road.js?v=40';
+import { tag } from './sign.js?v=40';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -43,19 +44,22 @@ export function makeFlatLobby(X) {
     push({ id: 'hero', x: ox - 20, y: g - 52, w: 40, h: 74, go: () => { press = now; said = { x: ox + 4, y: g - 54, s: SAYS[Math.floor(now) % SAYS.length], t: now, me: true }; } });
   }
   /** 다섯 부 가운데 어디까지 왔나 */
-  function road(q, y) {
-    const { ox } = X.view(), C = save.career, now_ = C ? C.div : 0, w = 32, S = C?.season, part = !C ? 0 : C.title || C.phase === 'champ' ? 1 : C.phase === 'cup' ? 0.75 + C.cup.i * 0.08 : S && C.phase === 'league' ? S.r / S.rounds * 0.75 : 0;
-    PART.forEach((s, i) => { const x = ox - w * 2.5 + i * w, on = i === now_, k = i < now_ ? 1 : on ? Math.max(0.08, part) : 0; F(q, x + 1, y, w - 2, 2.5, '#c3bcbd'); if (k) F(q, x + 1, y, (w - 2) * k, 2.5, i < now_ ? PAL.sage : MAUVE); text(q, s, x + w / 2, y + 4, { font: 's', align: 0.5, color: on ? PAL.mauve2 : i < now_ ? PAL.green2 : '#8f8796' }); });
-    push({ id: 'road', x: ox - w * 2.5, y: y - 3, w: w * 5, h: 20, go: () => X.go('path') });
+  const roadY = () => place().top + 30, slot = (i) => [X.view().ox - 83 + i * 32, roadY(), 30];
+  function road(q, y = roadY()) {
+    if (!save.career?.season) return; /* 다섯 층을 그리기 전에는 띠도 없다 */ const { ox } = X.view(), C = save.career, now_ = C ? C.div : 0, w = 32, S = C?.season, part = !C ? 0 : C.title || C.phase === 'champ' ? 1 : C.phase === 'cup' ? 0.75 + C.cup.i * 0.08 : S && C.phase === 'league' ? S.r / S.rounds * 0.75 : 0;
+    plate(q, ox - 90, y - 9, 180, 25, CREAM, { n: 4 });
+    PART.forEach((s, i) => { const x = ox - 84 + i * w, on = i === now_, k = i < now_ ? 1 : on ? Math.max(0.08, part) : 0; F(q, x + 1, y, w - 2, 2.5, '#cfc3cc'); if (k) F(q, x + 1, y, (w - 2) * k, 2.5, i < now_ ? PAL.sage : MAUVE); text(q, s, x + w / 2, y + 4, { font: 's', align: 0.5, color: on ? PAL.mauve2 : i < now_ ? PAL.green2 : '#6f647a' }); });
+    face(q, ox - 84 + w * (now_ + Math.min(0.96, Math.max(0.1, part))), y + 0.5, 1); globe(q, ox + 83, y + 1.5, 5.5);
+    push({ id: 'road', x: ox - 84, y: y - 6, w: w * 5 + 12, h: 23, go: () => X.go('path') });
   }
   function pills(q, menu) {
-    const { W, top } = place(), C = save.career, D = C ? C.div : 0, s = !C?.season ? '첫걸음' : C.title && C.phase !== 'cup' ? `챔피언 ${C.season.r ? `${CR.place(C.season)}위` : '방어 시즌'}` : C.phase === 'cup' ? DIVS[C.div].cup : `${DIVS[D].name} ${C.season.r ? `${CR.place(C.season)}위` : '새 시즌'}`;
-    pill(q, 'goalR', 6, top, textW(s, 'b') + 16, X.goal); text(q, s, 14, top + 3.5, { font: 'b', color: INK });
+    const { W, top } = place(), C = save.career, D = C ? C.div : 0, s = !C?.season ? null : C.title && C.phase !== 'cup' ? `챔피언 ${C.season.r ? `${CR.place(C.season)}위` : '방어 시즌'}` : C.phase === 'cup' ? DIVS[C.div].cup : `${DIVS[D].name} ${C.season.r ? `${CR.place(C.season)}위` : '새 시즌'}`;
+    if (s) { pill(q, 'goalR', 6, top, textW(s, 'b') + 16, X.goal); text(q, s, 14, top + 3.5, { font: 'b', color: INK }); }
     if (menu?.ledger.open()) { const n = `${X.dues()}`, k = textW(n, 'b') + 25; pill(q, 'duesR', W - 29 - k, top, k, menu.ledger.go); icon(q, 'coin', W - 29 - k + 10, top + 9, 1.2); text(q, n, W - 29 - 8, top + 3.5, { font: 'b', color: INK, align: 1 }); }
     icon(q, 'gear', W - 15, top + 9, 1.35, X.down('gear') ? MAUVE : INK); push({ id: 'gear', x: W - 27, y: top - 6, w: 26, h: 30, go: X.setup });
   }
   function lobby(task, run, menu) {
-    const { W, ox, g, card, go } = place(); X.front(); const { q, now } = X.view(); pills(q, menu); road(q, place().top + 23);
+    const { W, ox, g, card, go } = place(); X.front(); const { q, now } = X.view(); pills(q, menu); road(q);
     const x = Math.max(6, ox - 88), cw = Math.min(W - 12, 176), ids = base.next().slice(0, 3), n = ids.length; plate(q, x, card, cw, 26, CREAM, { n: 4 });
     text(q, base.eyebrow(), x + 7, card + 3, { font: 's', color: PAL.mauve2 }); text(q, task.why, x + 7, card + 14, { font: 's', color: INK });
     ids.forEach((id, i) => bust_(q, id, x + cw - 4 - (n - i) * 24, card - 8, 22, 32, col(FOES[id].c), { now: now + i }));
@@ -115,5 +119,5 @@ export function makeFlatLobby(X) {
     const w = textW(what, 'b') + 20; plate(q, ox - w / 2, y - 25, w, 18, MAUVE, { n: 5 }); text(q, what, ox, y - 21.5, { font: 'b', align: 0.5 }); text(q, title, ox, y + h + 9, { font: 'b', align: 0.5, color: PAL.mauve2 }); text(q, `“${say}”`, ox, y + h + 24, { align: 0.5, color: INK }); text(q, to, ox, y + h + 39, { font: 's', align: 0.5, color: PAL.gray2 });
     if (rule?.length) { const b = Math.max(...rule.map((l) => textW(l, 's'))) + 20, Y = Math.min(H - 42, y + h + 56); plate(q, ox - b / 2, Y, b, rule.length * 14 + 8, NAVY, { n: 3 }); rule.forEach((l, i) => text(q, l, ox, Y + 6 + i * 14, { font: 's', align: 0.5, color: i ? SUN : CREAM })); }
   }
-  return { ...base, at, scene, lobby, title, score, versus };
+  return { ...base, at, road, slot, scene, lobby, title, score, versus };
 }
