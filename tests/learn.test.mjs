@@ -37,6 +37,6 @@ test('이겨서 본 응용기는 벽에서 따라 쳐야 내 것이고, 그것�
 test('판이 끝나면 적히고, 처음 찾은 합체기는 본국에 보고한다. 못 찾으면 세 판 뒤에 귀띔이 온다', () => {
   const s = career({ kit: ['float', 'beat', 'color'], seen: STORY.SCENES.map((c) => c.id) }), before = STORY.progress(s); assert.deepEqual(clue(s, 'bolt'), ['float', null]); assert.deepEqual(clue(s, 'wall'), [null, 'color']);
   assert.deepEqual(record(s, { bursts: { float: MASTER }, fuses: { bolt: 2 }, foe: 'sunja', end: true }), ['bolt']); assert.ok(mastered(s, 'float')); assert.deepEqual(clue(s, 'bolt'), ['float', 'beat']); assert.ok(STORY.progress(s) > before);
-  let c = FLOW.nextScene(s); assert.equal(c.id, 'fuse_first'); c.take(s); assert.equal(FLOW.nextScene(s), null); record(s, { fuses: { clash: 1 }, end: true }); c = FLOW.nextScene(s); assert.equal(c.id, 'fuse_clash'); c.take(s);
-  record(s, { end: true }); assert.equal(nudge(s), 'rainbow'); c = FLOW.nextScene(s); assert.equal(c.id, 'hint_rainbow'); c.take(s); assert.equal(FLOW.nextScene(s), null); assert.deepEqual(clue(s, 'rainbow'), ['float', 'color']);
+  let c = FLOW.nextScene(s); assert.equal(c.id, 'fuse_first'); c.take(s); assert.equal(FLOW.nextScene(s), null); record(s, { fuses: { clash: 1 }, end: true }); assert.equal(FLOW.nextScene(s), null, '같은 판에는 하나만'); s.wins.a = 1; c = FLOW.nextScene(s); assert.equal(c.id, 'fuse_clash'); c.take(s);
+  record(s, { end: true }); assert.equal(nudge(s), 'rainbow'); s.wins.a = 2; c = FLOW.nextScene(s); assert.equal(c.id, 'hint_rainbow'); c.take(s); assert.equal(FLOW.nextScene(s), null); assert.deepEqual(clue(s, 'rainbow'), ['float', 'color']);
 });

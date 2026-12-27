@@ -1,29 +1,29 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=31';
-import { Cam } from './cam.js?v=31';
-import { HD } from './hd.js?v=31';
-import * as TN from './toon.js?v=31';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=31';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=31';
-import * as LG from './league.js?v=31';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=31';
-import { POSES } from './sprites.js?v=31';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=31';
-import * as FLOW from './flow.js?v=31';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=31';
-import * as GYM from './gym.js?v=31';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=31';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=31';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=31';
-import { LADDER, NEED } from './flow.js?v=31';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=31';
-import { FOES, TYPES } from './foes.js?v=31';
-import { lookOf as faceOf, makeSeason } from './season.js?v=31';
-import { endScene, OLD, WEAR } from './story.js?v=31';
-import * as COMIC from './comic.js?v=31';
-import * as CL from './closet.js?v=31';
-import { makeLobby } from './lobby.js?v=31';
-import { makeFlatLobby } from './flatlobby.js?v=31';
+import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=32';
+import { Cam } from './cam.js?v=32';
+import { HD } from './hd.js?v=32';
+import * as TN from './toon.js?v=32';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=32';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=32';
+import * as LG from './league.js?v=32';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=32';
+import { POSES } from './sprites.js?v=32';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=32';
+import * as FLOW from './flow.js?v=32';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=32';
+import * as GYM from './gym.js?v=32';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=32';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=32';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=32';
+import { LADDER, NEED } from './flow.js?v=32';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=32';
+import { FOES, TYPES } from './foes.js?v=32';
+import { lookOf as faceOf, makeSeason } from './season.js?v=32';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=32';
+import * as COMIC from './comic.js?v=32';
+import * as CL from './closet.js?v=32';
+import { makeLobby } from './lobby.js?v=32';
+import { makeFlatLobby } from './flatlobby.js?v=32';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
@@ -181,7 +181,7 @@ function runTask({ go: [kind, arg] }, quick = false) {
   if (kind === 'intro') { screen = 'intro'; introC = { i: 0, t: 0, n: 0 }; } else if (kind === 'drill') startDrill(arg); else if (kind === 'match') start(arg, { quick }); else if (kind === 'league') leagueOpenScreen(); else { screen = kind; m = null; }
 }
 /** 한 판이 끝난 뒤: 새로 온 사람이 있으면 탁구장, 아니면 바로 다음 할 일 */
-const onward = () => (FLOW.mustSee(save) ? { label: '탁구장으로', run: toGym } : ((t) => ({ label: t.label, why: t.why, run: () => go(() => runTask(t)) }))(FLOW.nextTask(save)));
+const onward = () => (FLOW.mustSee(save) ? { label: '탁구장으로', run: toGym } : ((t) => ({ label: t.label, why: t.why, kind: t.go[0], run: () => go(() => runTask(t)) }))(FLOW.nextTask(save)));
 function introEnd() { if (!save.seen.includes('intro')) save.seen.push('intro'); store(); startDrill('tutorial'); }
 
 /** 지난 만화와 수첩, 결말을 다시 본다. 본 것으로 적지 않고, 끝나면 after */
@@ -258,7 +258,7 @@ function startDrill(name) {
 }
 const step = () => (drill ? drill.lesson ?? DRILLS[drill.name][drill.i] : null);
 function learned() {
-  const id = drill.name; drill.done = 2; pops.length = 0; sfx.win(); play(hero, 'fist', 1.4); if (!save.kit.includes(id)) save.kit.push(id); drill.put = !save.slot.includes(id) && save.slot.length < slotsOf(save.hung); if (drill.put) { save.slot.push(id); save.career?.cup?.base?.push(id); } store();
+  const id = drill.name; drill.done = 2; pops.length = 0; sfx.win(); play(hero, 'fist', 1.4); if (!save.kit.includes(id)) { save.kit.push(id); taughtNow(save); } drill.put = !save.slot.includes(id) && save.slot.length < slotsOf(save.hung); if (drill.put) { save.slot.push(id); save.career?.cup?.base?.push(id); } store();
 }
 function drillEvent(e) {
   const s = step(); if (!s || drill.done || !s.ok(e)) return;
@@ -267,7 +267,7 @@ function drillEvent(e) {
     if (drill.i + 1 < DRILLS[drill.name].length) { drill.i += 1; drill.n = 0; } else {
       drill.done = drill.name === 'tutorial' ? 2 : 1.6; sfx.win(); play(hero, 'fist', 1.4);
       if (drill.name === 'tutorial') save.tut = true;
-      if (TECH[drill.name] && !save.tech.includes(drill.name)) save.tech.push(drill.name);
+      if (TECH[drill.name] && !save.tech.includes(drill.name)) { save.tech.push(drill.name); if (save.career) taughtNow(save); }
       store();
     }
   }
@@ -353,7 +353,7 @@ function fused(e) {
 /** 랠리가 끝날 때마다 적어 둔다. 도중에 나가도 찾은 것은 남는다 */
 function jot(end = false) {
   if (!FULL || mode.spar || m.R.wall) return; record(save, { bursts: mode.bursts, fuses: mode.fuses, foe: mode.foe?.id ?? mode.rival, ...(end ? { hands: mode.hands ?? [], base: RACKET[save.racket].base, end } : {}) });
-  const say = mode.found?.length ? '신기술 발견!' : mode.star?.length ? `${nameOf(mode.star[0])}, 손에 익었다` : null; if (say) pop(say, ox, oy + 204, { len: 1.4, slow: true, box: true }); (mode.finds ??= []).push(...(mode.found ?? [])); mode.tot ??= {}; for (const id in mode.bursts ?? {}) mode.tot[id] = (mode.tot[id] ?? 0) + mode.bursts[id]; mode.bursts = {}; mode.fuses = {}; mode.found = []; mode.star = [];
+  const say = mode.found?.length ? '합체기 발견!' : mode.star?.length ? `${nameOf(mode.star[0])}, 손에 익었다` : null; if (say) pop(say, ox, oy + 204, { len: 1.4, slow: true, box: true }); (mode.finds ??= []).push(...(mode.found ?? [])); mode.tot ??= {}; for (const id in mode.bursts ?? {}) mode.tot[id] = (mode.tot[id] ?? 0) + mode.bursts[id]; mode.bursts = {}; mode.fuses = {}; mode.found = []; mode.star = [];
 }
 function onEvent(e) {
   const HX = ox + project(m.heroX, HIT_Y)[0], HY = oy + project(50, HIT_Y)[1];
