@@ -1,7 +1,9 @@
 // 옷장: 탁구채, 윗옷, 바지, 머리, 기술 효과. 거의 다 겉모습만 바꾼다. 일곱 가지에만 작은 효과가 하나씩 있다(GEAR).
-// 얻는 길은 둘: 누군가를 이기거나(when), 회비로 산다(cost). 뽑기는 없다.
+// 얻는 길은 둘: 누군가를 이기거나(when), 회비로 산다(cost). 뽑기는 없다. 상대에게 받는 것(loot)은 누가 무엇을 주는지가 prize.js 에 있다.
+import { AT } from './flat/wear.js?v=39';
 const beat = (id) => (s) => (s.career?.book[id]?.w ?? 0) > 0, champion = (s) => !!s.career?.title || !!s.career?.trophies?.some((t) => t.div === 4);
 const it = (kind, slot, name, cost, say, when) => ({ kind, slot, name, cost, say, when });
+const SLOT = { bat: 'rubber', top: 'top', head: 'band', fx: 'fx' }, loot = (id, kind, name, say, who) => [id, it(kind, SLOT[kind], name, 0, say, [(s) => !!s.loot?.includes(id), `${who}에게 이긴다`])];
 export const KINDS = [['bat', '탁구채'], ['top', '윗옷'], ['pants', '바지'], ['head', '머리'], ['fx', '효과']];
 /** 새로 더한 것. 이름이 곧 save.wear 에 들어가는 값이다. 예전 것(BALLS)은 main.js 에 그대로 있다 */
 export const GOODS = {
@@ -10,6 +12,13 @@ export const GOODS = {
   black: it('pants', 'pants', '검은 바지', 60, '때가 안 탄다.'), wine: it('pants', 'pants', '빨간 바지', 80, '빨라 보인다.'), sage: it('pants', 'pants', '초록 추리닝', 80, '동네 형의 바지.'), sky: it('pants', 'pants', '하늘색 바지', 80, '가볍다.'), white: it('pants', 'pants', '흰 바지', 120, '넘어지면 끝이다.'), sun: it('pants', 'pants', '금색 바지', 200, '눈에 띈다.'),
   bucket: it('head', 'band', '벙거지', 80, '더듬이 자리가 있다.'), beanie: it('head', 'band', '방울 털모자', 120, '겨울 정찰용.'), straw: it('head', 'band', '밀짚모자', 120, '논에서 빌렸다.'), phones: it('head', 'band', '헤드폰', 180, '본국 신호는 안 잡힌다.'), duck: it('head', 'band', '고무 오리', 250, '떨어진 적이 없다.'), crown: it('head', 'band', '왕관', 0, '지구에서 가장 강한 자.', [champion, '세계 챔피언이 된다']),
   petal: it('fx', 'fx', '벚꽃', 100, '칠 때마다 꽃잎이 날린다.'), star: it('fx', 'fx', '별똥별', 100, '공이 별을 끌고 간다.'), water: it('fx', 'fx', '물보라', 150, '시원하게 튄다.'), fire: it('fx', 'fx', '불꽃', 200, '공에 불이 붙는다.'), bolt: it('fx', 'fx', '번개', 200, '결정타에 벼락이 친다.'), ufo: it('fx', 'fx', '외계 신호', 300, '본국에서 보고 있다.'),
+  ...Object.fromEntries([
+    ['tie', 'head', '회식 넥타이', '밤 열 시의 이과장.', '이과장'], ['fish', 'bat', '고등어', '중앙시장 새벽 물건.', '최영배'], ['hanbit', 'top', '한빛 유니폼', '2군의 등번호.', '오지훈'], ['clip', 'bat', '결재판', '아직 결재 중이다.', '조주임'], ['calc', 'bat', '계산기', '이길 확률은 안 나온다.', '김계산'],
+    ['cap', 'head', '마을 모자', '새벽종이 울리면 쓴다.', '한국장'], ['helmet', 'head', '소방 헬멧', '머리에 불이 나도 된다.', '강반장'], ['scholar', 'head', '학사모', '지구 학위 하나.', '노교수'], ['phone', 'bat', '전화기', '받으면 비서실이다.', '권비서'], ['rider', 'head', '배달 헬멧', '식기 전에 도착한다.', '탁배달'],
+    ['watch', 'bat', '초시계', '랠리를 잰다.', '류기록'], ['ladle', 'bat', '국자', '부산 앞바다를 뜬다.', '오분식'], ['gat', 'head', '갓', '체면이 먼저다.', '장군수'], ['snow', 'fx', '첫눈', '떨리던 손에서 내린다.', '설하나'],
+    ['coco', 'bat', '코코넛', '치면 물소리가 난다.', '말리'], ['cone', 'head', '고깔 모자', '골목 비를 가린다.', '응우옌 안'], ['fur', 'head', '초원 털모자', '말도 부러워한다.', '바트'], ['steam', 'bat', '만두 찜통', '뚜껑은 열지 마시오.', '린 할머니'], ['drum', 'fx', '북소리', '심장이 박자를 친다.', '아리프'], ['lotus', 'fx', '연꽃', '숨을 쉬면 핀다.', '프리야'],
+    ['rule', 'bat', '나무 자', '2밀리미터까지 잰다.', '클라라'], ['wrap', 'head', '색 두건', '색이 많을수록 강하다.', '아마라'], ['horn', 'head', '뿔 투구', '바다를 건너온 것.', '올레'], ['tambo', 'bat', '탬버린', '잃은 점수도 박수다.', '페드로'], ['pizza', 'bat', '피자 한 조각', '치즈가 회전을 먹는다.', '마르코'], ['beret', 'head', '화가 모자', '진 경기에도 제목이 있다.', '니나'],
+  ].map((a) => loot(...a))),
 };
 /** 쓰면 생기는 작은 효과. 하나에 하나뿐이고, 박자와 판정 폭은 건드리지 않는다. 앞의 다섯은 경기에(sim.js 의 gear), 뒤의 둘은 경기 밖에 듣는다 */
 export const GEAR = {
@@ -23,10 +32,11 @@ export function buyWear(s, id) { const g = s.gym, d = GOODS[id]; if (!g || !d ||
 
 // ── 옷감 ────────────────────────────────────────────
 const rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-const cream = rgb('#f3ead6'), navy = rgb('#454a6d'), ink = rgb('#3a2540'), deep = rgb('#574274'), moon = rgb('#e9bf62'), BAND = ['#d8434a', '#e9bf62', '#5b8a6b', '#f3ead6', '#5b80b8', '#e093a8'].map(rgb);
+const cream = rgb('#f3ead6'), navy = rgb('#454a6d'), ink = rgb('#3a2540'), deep = rgb('#574274'), moon = rgb('#e9bf62'), teal = rgb('#3f7f86'), BAND = ['#d8434a', '#e9bf62', '#5b8a6b', '#f3ead6', '#5b80b8', '#e093a8'].map(rgb);
 const SPOT = [[132, 128, 17], [176, 118, 13], [208, 140, 18], [160, 160, 15], [196, 176, 14], [140, 190, 16], [228, 172, 15], [110, 156, 15], [178, 204, 13], [250, 130, 15], [90, 190, 14], [230, 204, 13]], DOT = [[128, 120], [150, 142], [178, 124], [204, 146], [168, 170], [138, 176], [196, 188], [224, 126], [226, 168], [112, 148], [158, 200], [250, 146], [98, 178], [212, 206]];
 /** 무늬 있는 윗옷: 칸 안의 자리에 따라 색이 정해진다 */
 export const CLOTH = {
+  hanbit: (x, y) => (y % 60 < 9 ? cream : y % 60 < 14 ? moon : teal),
   stripe: (x, y) => (y % 22 < 11 ? cream : navy), rainbow: (x, y) => BAND[Math.floor(y / 11) % 6],
   cow: (x, y) => (SPOT.some(([a, b, r]) => (x - a) ** 2 / 1.3 + (y - b) ** 2 < r * r) ? ink : cream), space: (x, y) => (DOT.some(([a, b]) => Math.abs(x - a) + Math.abs(y - b) < 5) ? moon : deep),
 };
@@ -54,6 +64,19 @@ export const BATS = {
   bun: (q) => { path(q, [[-3, 12], [-13, 31], [0, 26], [13, 31], [3, 12]], '#c79547', 3); oval(q, 0, -6, 15, 22, '#c69a6e', 3); oval(q, 0, -5, 10, 15, '#e08a52'); for (const y of [-6, 1, 8]) path(q, [[-8, y], [0, y + 4], [8, y], [8, y + 2.5], [0, y + 6.5], [-8, y + 2.5]], '#7d5a52'); oval(q, -5, -16, 2.6, 2.6, '#241a2e'); oval(q, 5, -16, 2.6, 2.6, '#241a2e'); },
   saucer: (q) => { HILT(q, '#74738a', 6); oval(q, 0, -9, 12, 13, '#7fa088', 3); oval(q, 0, 0, 25, 10.5, '#8d8c9c', 3); oval(q, 0, -2, 19, 5, '#d8cdbd'); for (const x of [-16, 0, 16]) oval(q, x, 4, 3.2, 3, '#e9bf62'); },
 };
+/** 상대에게 받은 것. 제미나이 그림 한 장(flat/wear.png)에서 떼어 쓴다. [원점에서 왼쪽 위까지 x, y, 도트 하나의 크기] */
+let gifts = null; export const setGifts = (i) => { gifts = i; };
+const PUT = {};
+const gift = (id) => (q) => { if (!gifts) return; const [x, y, w, h] = AT[id], [a, b, k] = PUT[id]; q.imageSmoothingEnabled = false; q.drawImage(gifts, x, y, w, h, a * k, b * k, w * k, h * k); q.imageSmoothingEnabled = true; };
+for (const id of ['fish', 'clip', 'calc', 'phone', 'watch', 'ladle', 'coco', 'steam', 'rule', 'pizza', 'tambo']) if (AT[id]) { const [, , w, h] = AT[id], k = 62 / h; PUT[id] = [-w / 2, -28 / k, k]; BATS[id] = gift(id); }
+const inks = new Map();
+/** 받은 것 하나를 원래 점 크기로 그린다. x, y: 한가운데. got 이 거짓이면 그림자만 보인다. docs/career-design.md 22절 */
+export function present(q, id, x, y, got = true) {
+  const g = GOODS[id], a = q.globalAlpha; if (g.kind === 'fx') { flare(q, id, x, y, 0.5, got ? 1 : 0.4); q.globalAlpha = a; return; }
+  let c = inks.get(`${id}${got}`); if (!c) { if (AT[id] && !gifts) return; const [sx, sy, w, h] = AT[id] ?? [0, 0, 32, 30]; c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d'); if (AT[id]) p.drawImage(gifts, sx, sy, w, h, 0, 0, w, h); else { const T = [[6, 1], [12, 1], [14, 4], [18, 4], [20, 1], [26, 1], [31, 9], [26, 14], [25, 12], [25, 29], [7, 29], [7, 12], [6, 14], [1, 9]], at = (X, Y) => { let k = false; for (let i = 0, j = T.length - 1; i < T.length; j = i++) if ((T[i][1] > Y) !== (T[j][1] > Y) && X < (T[j][0] - T[i][0]) * (Y - T[i][1]) / (T[j][1] - T[i][1]) + T[i][0]) k = !k; return k; }; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) if (at(X + 0.5, Y + 0.5)) { const e = !at(X - 0.5, Y + 0.5) || !at(X + 1.5, Y + 0.5) || !at(X + 0.5, Y - 0.5) || !at(X + 0.5, Y + 1.5); p.fillStyle = e ? L : `rgb(${CLOTH[id](X * 4, Y * 4 + 20).join(',')})`; p.fillRect(X, Y, 1, 1); } }
+    if (!got) { p.globalCompositeOperation = 'source-in'; p.fillStyle = '#8f7c97'; p.fillRect(0, 0, w, h); } inks.set(`${id}${got}`, c); }
+  q.imageSmoothingEnabled = false; q.drawImage(c, Math.round((x - c.width / 4) * 2) / 2, Math.round((y - c.height / 4) * 2) / 2, c.width / 2, c.height / 2); q.imageSmoothingEnabled = true;
+}
 let duck = null; 
 /** 창고의 오리(Tiny Treats, CC0)를 게임 색으로 */
 export const setDuck = (i) => { duck = document.createElement('canvas'); duck.width = i.width; duck.height = i.height; const g = duck.getContext('2d'); g.drawImage(i, 0, 0); const im = g.getImageData(0, 0, i.width, i.height), d = im.data; for (let k = 0; k < d.length; k += 4) if (d[k + 3]) { const r = d[k], l = r + d[k + 1] + d[k + 2]; d.set(l < 200 ? rgb(L) : r > 150 && d[k + 1] < 110 ? rgb('#d8434a') : l > 520 ? rgb('#f4d38e') : l > 380 ? rgb('#e9bf62') : rgb('#c79547'), k); d[k + 3] = 255; } g.putImageData(im, 0, 0); };
@@ -66,6 +89,7 @@ export const HATS = {
   crown: (q) => { path(q, [[-34, -20], [-40, -58], [-20, -42], [0, -66], [20, -42], [40, -58], [34, -20]], '#e9bf62', 4); path(q, [[-34, -31], [34, -31], [34, -21], [-34, -21]], '#c79547'); for (const [x, c] of [[-19, '#5b80b8'], [0, '#d8434a'], [19, '#5b80b8']]) oval(q, x, -27, 4.5, 4.5, c); },
   duck: (q) => { if (!duck) return; q.imageSmoothingEnabled = false; q.drawImage(duck, -22, -71, 44, 46); q.imageSmoothingEnabled = true; },
 };
+for (const [id, drop] of Object.entries({ tie: 22, cap: 0, helmet: -3, scholar: -2, rider: 12, gat: -2, cone: -4, fur: 14, horn: -8, beret: -14, wrap: 18 })) if (AT[id]) { const [, , w, h] = AT[id], k = ['cone', 'scholar', 'cap', 'helmet', 'gat', 'wrap'].includes(id) ? 2.45 : 2.7; PUT[id] = [-w / 2, drop / k - h, k]; HATS[id] = gift(id); }
 export function feelers(q) { for (const s of [-1, 1]) { path(q, [[s * 13, -30], [s * 20, -32], [s * 31, -58], [s * 26, -60]], '#7fa088', 4); oval(q, s * 31, -64, 8.5, 8.5, '#f2b189', 4); } }
 /** 한 칸에 모자, 더듬이, 탁구채를 얹는다 */
 export function dress(q, n, { band, rubber, face }) {
@@ -79,6 +103,7 @@ export function dress(q, n, { band, rubber, face }) {
 const C = { pink: '#e093a8', cream: '#f3ead6', yellow: '#e9bf62', sun: '#f4d38e', blue: '#5b80b8', ice: '#a9c4e6', red: '#d8434a', orange: '#e08a52', sage: '#7fa088', lime: '#b9e08a' };
 export const FX = {
   petal: { c: [C.pink, C.cream, C.pink], big: 0, sway: 1 }, star: { c: [C.yellow, C.cream, C.sun], big: 1 }, bolt: { c: [C.sun, C.cream, C.yellow], big: 2 }, water: { c: [C.ice, C.cream, C.blue], big: 3 }, fire: { c: [C.orange, C.yellow, C.red], big: 4 }, ufo: { c: [C.lime, C.sage, C.cream], big: 5 },
+  snow: { c: [C.cream, C.ice, C.cream], big: 1, sway: 1 }, drum: { c: [C.orange, C.cream, C.red], big: 5 }, lotus: { c: [C.pink, C.sun, C.lime], big: 0, sway: 1 },
 };
 let sheet = null; const tint = new Map(); export const setSheet = (i) => { sheet = i; tint.clear(); };
 /** 결정타와 옷장 그림. 창고의 CC0 입자 그림(Kenney)을 두 색 도트로 굳힌 것 */
@@ -88,6 +113,7 @@ export function flare(q, id, x, y, k, alpha = 1) {
 }
 const D = { // 점 하나는 반 칸
   petal: ['.11.', '1112', '.12.'], star: ['..1..', '..1..', '11211', '..1..', '..1..'], bolt: ['..11', '.11.', '1111', '.11.', '11..'], water: ['.1.', '111', '121', '.1.'], fire: ['..1.', '.11.', '1121', '1221', '.11.'], ufo: ['.11.', '1..1', '1..1', '.11.'],
+  snow: ['1.1.1', '.121.', '12221', '.121.', '1.1.1'], drum: ['.111.', '1...1', '1.2.1', '1...1', '.111.'], lotus: ['..1..', '1.1.1', '11211', '.111.'],
 };
 /** 조각 하나. s: 1이 보통 크기 */
 export function bit(q, id, x, y, s, i = 0) {
