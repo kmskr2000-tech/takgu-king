@@ -1,37 +1,38 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { ballX, COUNTER, createMatch, flown, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=37';
-import { Cam } from './cam.js?v=37';
-import { HD } from './hd.js?v=37';
-import * as TN from './toon.js?v=37';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=37';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=37';
-import * as LG from './league.js?v=37';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=37';
-import { POSES } from './sprites.js?v=37';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=37';
-import * as FLOW from './flow.js?v=37';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=37';
-import * as GYM from './gym.js?v=37';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=37';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=37';
-import * as PL from './ploy.js?v=37';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=37';
-import { LADDER, NEED } from './flow.js?v=37';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=37';
-import { AIR, FOES, PLOY, TYPES } from './foes.js?v=37';
-import { lookOf as faceOf, makeSeason } from './season.js?v=37';
-import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=37';
-import * as COMIC from './comic.js?v=37';
-import { prop as storyProp, load as loadProps } from './props.js?v=37';
-import * as CL from './closet.js?v=37';
-import { makeLobby } from './lobby.js?v=37';
-import { makeFlatLobby } from './flatlobby.js?v=37';
+import { ballX, COUNTER, createMatch, flown, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=38';
+import { Cam } from './cam.js?v=38';
+import { HD } from './hd.js?v=38';
+import * as TN from './toon.js?v=38';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=38';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=38';
+import * as LG from './league.js?v=38';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=38';
+import { POSES } from './sprites.js?v=38';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=38';
+import * as FLOW from './flow.js?v=38';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=38';
+import * as GYM from './gym.js?v=38';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=38';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=38';
+import * as PL from './ploy.js?v=38';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=38';
+import { LADDER, NEED } from './flow.js?v=38';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=38';
+import { AIR, FOES, PLOY, TYPES } from './foes.js?v=38';
+import { lookOf as faceOf, makeSeason } from './season.js?v=38';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=38';
+import * as COMIC from './comic.js?v=38';
+import { prop as storyProp, load as loadProps } from './props.js?v=38';
+import * as SG from './sign.js?v=38';
+import * as CL from './closet.js?v=38';
+import { makeLobby } from './lobby.js?v=38';
+import { makeFlatLobby } from './flatlobby.js?v=38';
 
-if (/[?&]full\b/.test(location.search)) loadProps();
+if (/[?&]full\b/.test(location.search)) { loadProps(); SG.load(); }
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
 let hd = null; const { TOON } = TN;
-if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(37, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
+if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(38, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
 if (!hd && /[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
 if (hd && !TOON.on) try { await loadArt(28); } catch (e) { console.warn('art', e.message); }
 let U = hd ? 2 : 1, tilt = [0, 0];
@@ -373,7 +374,7 @@ function onEvent(e) {
   } else if (e.type === 'read') { sfx.read(); tell('읽혔다!', 'q', () => pop('읽혔다!', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'q', font: 'b', len: 0.9 }));
   } else if (e.type === 'ploy') { sfx.read(); named(e.id);
   } else if (e.type === 'broke') { sfx.chance(); tell(e.id === 'slide' ? '셋을 다 받았다!' : '한 수를 받아냈다!', 'M', () => pop('받아냈다!', HX, HY - 46, { color: 'M', font: 'b', len: 0.9 }));
-  } else if (e.type === 'weather' || e.type === 'omen') { const s = m.sky, on = e.type === 'omen'; pop(s.dir ? (on ? '다음 점에 바람이 바뀐다' : '바람이 바뀌었다') : s.wet ? (on ? '다음 점에 한 칸 더 젖는다' : '젖은 칸이 둘이다') : on ? '다음 점에 자리를 바꾼다' : '자리를 바꿨다', ox, oy + 154, { len: 1.3, slow: true, note: true });
+  } else if (e.type === 'weather' || e.type === 'omen') { const s = m.sky, on = e.type === 'omen'; pop(s.dir ? (on ? '다음 점에 바람이 바뀐다' : '바람이 바뀌었다') : s.wet ? (on ? '다음 점에 한 칸 더 젖는다' : '젖은 칸이 둘이다') : on ? '다음 점에 자리를 바꾼다' : '자리를 바꿨다', ox, oy + 154, { len: 1.3, slow: true, note: true, icon: s.dir ? 'wind' : s.wet ? 'drop' : 'sun' });
   } else if (e.type === 'roof') { mode.roofT = now; sfx.fuse(); shake = Math.max(shake, 3); pop('지붕이 열린다!', ox, oy + 112, { color: 'y', font: 'b', k: 2, hot: true, len: 1.3, slow: true }); pop('바람과 해가 들어온다', ox, oy + 142, { len: 1.3, slow: true, note: true });
   } else if (e.type === 'jammed') { tell('몸에 붙었다', 'r', () => pop('몸에 붙었다', HX, HY - 46, { color: 'r', font: 'b', len: 0.9 }));
   } else if (e.type === 'hand') { mode.lit = { id: e.id, t: now }; (mode.rally ??= {})[e.id] = 1; if (HANDS[e.id].pop) tell(HANDS[e.id].pop, 'y', () => pop(HANDS[e.id].pop, ox + project(m.oppX, 1.08)[0], oy + 40, { color: 'y', font: 'b', len: 0.9 }));
@@ -529,7 +530,7 @@ function court() {
   return ink;
 }
 /** 한 수와 날씨를 그리는 쪽(ploy.js)에 넘기는 것 */
-const plays = () => ({ q, m, ox, oy, W, H, now, project, rect: (g, x, y, w, h, c) => rect(g, x, y, w, h, c), text, textW, board, stroke: (k, x, y, c) => strokeIcon(k, x, y, c, 0.9), flat: TOON.flat });
+const plays = () => ({ q, m, ox, oy, W, H, now, project, rect: (g, x, y, w, h, c) => rect(g, x, y, w, h, c), text, textW, board, stroke: (k, x, y, c, s = 0.9) => strokeIcon(k, x, y, c, s), flat: TOON.flat, lay: TOON.flat ? TN.FL.lay : null });
 // 공의 구질: 색으로 읽는다
 const lookOf = (b) => (b.veil && !b.bounced ? 'push' : b.kind); // 마도철의 공은 튀기 전까지 색을 숨긴다
 const KIND = { slow: ['w', '#ffffff'], jam: ['r', '#ffb0a0'], push: ['O', '#ffc27a'], cut: ['a', '#e6d4ff'], drive: ['v', '#ffffff'], kill: ['q', '#ffffff'] };
@@ -540,6 +541,7 @@ function lanePanel(i, c) {
   for (let y = Math.round(y0); y < y1; y++) { const f = (y + 80) / 310, l = Math.round(ox + (x0 - 50) / 50 * NEAR * f), r = Math.round(ox + (x1 - 50) / 50 * NEAR * f), edge = y === Math.round(y0) || y >= y1 - 1; for (let x = l; x <= r; x++) if (edge || x === l || x === r || ((x + y + on) & 3) === 0) rect(q, x, oy + y, 1, 1, c); }
 }
 function counter(x, y, t) {
+  if (TOON.flat) { const b = SG.tag(plays(), x, y + 1, [[TECH[t].name, SG.SUN]], { extra: 7, pad: 8 }); for (let i = 0; i < 4; i++) rect(q, b.at + 3.5 - i, y + (t === 'drive' ? 5 + i : 8.5 - i), i * 2 + 1, 1, SG.CREAM); return; }
   const w = textW(TECH[t].name, 's') + 18; x = Math.round(Math.min(x, W - w - (ART.on ? 5 : hd ? 16 : 2))); if (ART.on) board(q, x, y, w, 15, 'dark', { depth: 1, plain: true }); else { rect(q, x, y, w, 14, 'k'); rect(q, x, y, w, 1, 'y'); } text(q, TECH[t].name, x + 13, y + 3, { font: 's', color: 'y' });
   for (let i = 0; i < 4; i++) rect(q, x + 6 - i, y + (t === 'drive' ? 4 + i : 10 - i), i * 2 + 1, 1, 'c');
 }
@@ -580,8 +582,10 @@ function hud() {
     if (m.R.rule === 'mirror') for (let i = 1; i < m.R.poise; i++) rect(q, x + Math.round(w * i / m.R.poise), y + 20, 1, 6, 'k'); }
     if (m.R.rule === 'data' && !m.R.histN) { // 진심이면 노트를 덮는다.
       // 유나의 노트: 최근 다섯 공의 방향, 불 켜진 칸이 다음 예측
-      const n = [0, 0, 0]; for (const l of m.hist) n[l] += 1; const g = m.predict(), off = m.streak >= 4, bx = ox - 34, by = Math.max(y + 38, oy + 32); rect(q, bx - 1, by - 1, 70, 16, 'k'); rect(q, bx, by, 68, 14, 'c'); rect(q, bx, by, 68, 1, 'q');
-      for (let i = 0; i < 3; i++) { const X = bx + 2 + i * 22, on = i === g && !off; rect(q, X, by + 2, 20, 11, on ? 'q' : 'l'); for (let k = 0; k < n[i]; k++) rect(q, X + 3 + k * 3, by + 4, 2, 7, on ? 'R' : 'g'); }
+      const n = [0, 0, 0]; for (const l of m.hist) n[l] += 1; const g = m.predict(), off = m.streak >= 4, bx = ox - 34, by = Math.max(y + 38, oy + 32);
+      if (TOON.flat) { const b = SG.tag(plays(), ox, by + 1, [], { icon: 'note', extra: 52, align: 0.5 }).at; for (let i = 0; i < 3; i++) { const X = b + i * 18, on = i === g && !off; rect(q, X, by + 10, 15, 1, on ? SG.HOT : SG.OFF); for (let k = 0; k < 5; k++) if (k < n[i] || !k) rect(q, X + k * 3, by + 5, 2, 4, k < n[i] ? (on ? '#ffd0c0' : SG.CREAM) : SG.OFF); if (on) for (let k = 0; k < 3; k++) rect(q, X + 5.5 + k * 0.5, by + 14.5 + k * 0.5, 3 - k, 0.5, SG.HOT); } } else {
+      rect(q, bx - 1, by - 1, 70, 16, 'k'); rect(q, bx, by, 68, 14, 'c'); rect(q, bx, by, 68, 1, 'q');
+      for (let i = 0; i < 3; i++) { const X = bx + 2 + i * 22, on = i === g && !off; rect(q, X, by + 2, 20, 11, on ? 'q' : 'l'); for (let k = 0; k < n[i]; k++) rect(q, X + 3 + k * 3, by + 4, 2, 7, on ? 'R' : 'g'); } }
     }
     if (m.sky && !m.over) PL.chip(plays(), 5, y + 60);
     const own = save.tech[m.points % Math.max(1, save.tech.length)];
@@ -608,13 +612,13 @@ function handTray() {
     icon(id, x + 5, Y + 5, on ? 'k' : FULL ? '#8391b0' : 'y', 1); if (half && !on) { q.save(); q.beginPath(); q.rect(x, Y + S / 2, S, S / 2); q.clip(); icon(id, x + 5, Y + 5, 'y', 1); q.restore(); }
   });
   if (at < 0) return; const id = L[at], X = x0 + w - 11, b = Math.floor(now * 6) % 2; strokeIcon(cues[at][0], X, y + S / 2 + 4 - (cues[at][0] === 'up' ? b : 0), 'y', 1.5);
-  if ((save.skill?.[id] ?? 0) + (mode.bursts?.[id] ?? 0) < 4) { const s = cues[at][1], tw = textW(s, 's') + 12; rect(q, W - tw - 5, y - 16, tw, 14, 'k'); text(q, s, W - tw + 1, y - 13, { font: 's', color: 'c' }); }
+  if ((save.skill?.[id] ?? 0) + (mode.bursts?.[id] ?? 0) < 4) { const s = cues[at][1], tw = textW(s, 's') + 12; if (TOON.flat) { SG.tag(plays(), W - 5, y - 15, [[s]], { align: 1 }); return; } rect(q, W - tw - 5, y - 16, tw, 14, 'k'); text(q, s, W - tw + 1, y - 13, { font: 's', color: 'c' }); }
 }
 /** 상대에게 걸린 덤은 머리 위의 별 셋, 나를 봐주는 덤은 내 머리 위의 방패로 보인다 */
 function bindMarks() {
   const B = m.bind; if (!B || m.R.wall || m.over || !['in', 'out'].includes(m.phase)) return; const bad = B.slow || B.stiff || B.mid > 0 || B.reel > 0 || B.breath, good = B.guard || B.wide || B.free;
   if (bad) { const p = project(m.oppX, 1.08), y = oy + p[1] - 74 * p[2] * (hd ? 1 : 0.8); for (let i = 0; i < 3; i++) { const a = now * 5 + i * 2.09, x = ox + p[0] + Math.cos(a) * 13, Y = y + Math.sin(a) * 4; rect(q, x - 2, Y - 2, 5, 5, 'k'); rect(q, x - 1.5, Y - 0.5, 4, 2, 'y'); rect(q, x - 0.5, Y - 1.5, 2, 4, 'y'); } }
-  if (good) { const p = project(m.heroX, HIT_Y), x = ox + p[0], y = oy + p[1] - 92; rect(q, x - 5, y - 5, 10, 8, 'k'); rect(q, x - 4, y + 3, 8, 2, 'k'); rect(q, x - 2, y + 5, 4, 1, 'k'); rect(q, x - 4, y - 4, 8, 6, 'M'); rect(q, x - 3, y + 2, 6, 2, 'M'); rect(q, x - 0.5, y - 4, 1, 8, 'c'); }
+  if (good) { const p = project(m.heroX, HIT_Y), x = ox + p[0], y = oy + p[1] - 92; if (TOON.flat && SG.wide('shield')) { SG.pic(q, 'shield', x, y - 2); return; } rect(q, x - 5, y - 5, 10, 8, 'k'); rect(q, x - 4, y + 3, 8, 2, 'k'); rect(q, x - 2, y + 5, 4, 1, 'k'); rect(q, x - 4, y - 4, 8, 6, 'M'); rect(q, x - 3, y + 2, 6, 2, 'M'); rect(q, x - 0.5, y - 4, 1, 8, 'c'); }
 }
 /** 응용기 따라 치기: 위에는 칠 순서, 아래에는 가르쳐 주는 사람의 한마디 */
 function lesson(s) {
@@ -642,6 +646,7 @@ function pauseButton() {
 function whyBand(y) {
   const k = why ? now - why.t : 9; if (k > (why?.s ? 1.6 : 0.9) || m.over) return;
   const t = why.say ?? (why.run ? '흔들렸다!' : '버텼다.'), c = why.c ?? (why.run ? 'O' : 'l'), tw = textW(t, 'b'), w = tw + (why.s ? textW(why.s, 'b') + 5 : 0) + 18, h = 20, x = Math.round(ox - w / 2), Y = Math.round(y - Math.max(0, 1 - k / 0.1) * 6);
+  if (TOON.flat) { SG.tag(plays(), ox, Y + 2, [[t, why.run || why.c ? SG.SUN : SG.CREAM], ...(why.s ? [[why.s, SG.DIM]] : [])], { icon: why.icon ?? (why.run ? 'burst' : 'shield'), align: 0.5, tint: why.run ? SG.HOT : null }); return; }
   if (TOON.on) { TN.slant(q, x - 6, Y, tw + 22, h, c === 'O' ? TN.CORAL : TOON.flat ? '#7785a4' : '#54709c', 0.2); if (why.s) TN.slant(q, x + tw + 12, Y, w - tw - 6, h, TN.NAVY, 0.2); text(q, t, x + 5, Y + 4.5, { font: 'b' }); if (why.s) text(q, why.s, x + 18 + tw, Y + 4.5, { font: 'b' }); return; }
   if (ART.on) board(q, x - 1, Y - 1, w + 2, h + 3, 'dark', { depth: 1, plain: true }); else { rect(q, x - 1, Y - 1, w + 2, h + 2, 'k'); rect(q, x, Y, w, h, 'n'); } rect(q, x, Y, 3, h, c); rect(q, x + w - 3, Y, 3, h, c); text(q, t, x + 9, Y + 4, { font: 'b', color: c }); if (why.s) text(q, why.s, x + 14 + tw, Y + 4, { font: 'b' });
 }
@@ -653,10 +658,11 @@ function study(e) {
 }
 function learnBand() {
   if (!learn || now - learn.t > 1.5 || m.over) return false; const n = save.note[learn.sg], full = n >= NEED, s = full ? `${TECH[learn.sg].name}, 따라 칠 수 있겠다` : `${TECH[learn.sg].name} 익히는 중`, w = textW(s, 's') + 12 + (full ? 0 : NEED * 7 + 5), x = Math.round(W / 2 - w / 2);
+  if (TOON.flat) { const b = SG.tag(plays(), W / 2, H - (mode.hands?.length ? 48 : 20), [[s, full ? SG.MINT : SG.CREAM]], { icon: 'note', extra: full ? 0 : NEED * 5, align: 0.5 }).at; if (!full) for (let i = 0; i < NEED; i++) SG.lamp(q, b + 2 + i * 5, H - (mode.hands?.length ? 42 : 14), i === n - 1 && now % 0.2 < 0.1 ? SG.CREAM : SG.MINT, i < n); return true; }
   rect(q, x, H - 23, w, 17, 'k'); rect(q, x, H - 23, w, 1, 'M'); text(q, s, x + 6, H - 19, { font: 's', color: full ? 'M' : 'c' }); if (!full) for (let i = 0; i < NEED; i++) rect(q, x + w - 5 - (NEED - i) * 7, H - 18, 5, 7, i < n ? (i === n - 1 && now % 0.2 < 0.1 ? 'c' : 'M') : 'g'); return true;
 }
-function hint(s) { if (learnBand()) return; const w = textW(s, 's') + 12; const x = W / 2; if (ART.on) board(q, x - w / 2, H - 22, w, 16, 'dark', { depth: 1, plain: true }); else rect(q, x - w / 2, H - 21, w, 14, 'k'); text(q, s, x, H - 18, { font: 's', align: 0.5, color: 'c' }); }
-function drawPops() { for (const o of pops) { const p = { ...o }; if (hd && !o.slow) [p.x, p.y] = at2(o.x, o.y); const k = p.t / p.len, y = p.y - (p.slow ? 0 : Math.min(1, k * 3) * 8); if (p.box && TOON.on) { const w = textW(p.s, 'b') + 20; TN.slant(q, p.x - w / 2, y - 4, w, 19, TN.CORAL, 0.2); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.box) { const w = textW(p.s, 'b') + 14; rect(q, p.x - w / 2, y - 4, w, 19, 'k'); rect(q, p.x - w / 2, y - 4, w, 1, 'r'); rect(q, p.x - w / 2, y + 14, w, 1, 'r'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.note) { const w = textW(p.s, 'b') + 16; if (TOON.on) TN.slant(q, p.x - w / 2, y - 4, w, 19, TN.NAVY, 0.2); else rect(q, p.x - w / 2, y - 4, w, 19, 'k'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.tag) { const w = textW(p.s, 's') + 14; board(q, p.x - w / 2, y - 3, w, 15, 'dark', { depth: 1, plain: true }); rect(q, p.x - w / 2 + 4, y + 2, 4, 4, p.color); text(q, p.s, p.x + 4, y, { font: 's', align: 0.5 }); } else if (p.bg) { const w = textW(p.s, 's') + 6; rect(q, p.x - w / 2, y - 1, w, 12, 'k'); text(q, p.s, p.x, y, { color: p.color, font: 's', align: 0.5 }); } else if (p.k > 1 && p.color === 'y' && !p.hot) gold(p.s, p.x, y, p.k, 0.5); else text(q, p.s, p.x, y, { color: p.color, font: p.font ?? 'r', align: 0.5, line: 'k', k: p.k ?? 1 }); } }
+function hint(s) { if (learnBand()) return; if (TOON.flat) { SG.tag(plays(), W / 2, H - (mode.hands?.length ? 48 : 20), [[s]], { align: 0.5 }); return; } const w = textW(s, 's') + 12; const x = W / 2; if (ART.on) board(q, x - w / 2, H - 22, w, 16, 'dark', { depth: 1, plain: true }); else rect(q, x - w / 2, H - 21, w, 14, 'k'); text(q, s, x, H - 18, { font: 's', align: 0.5, color: 'c' }); }
+function drawPops() { for (const o of pops) { const p = { ...o }; if (hd && !o.slow) [p.x, p.y] = at2(o.x, o.y); const k = p.t / p.len, y = p.y - (p.slow ? 0 : Math.min(1, k * 3) * 8); if (TOON.flat && (p.box || p.note || p.tag)) SG.tag(plays(), p.x, y, [[p.s]], { icon: p.icon ?? null, align: 0.5, tint: p.box ? SG.HOT : p.tag ? col(p.color) : SG.BLUE }); else if (p.box && TOON.on) { const w = textW(p.s, 'b') + 20; TN.slant(q, p.x - w / 2, y - 4, w, 19, TN.CORAL, 0.2); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.box) { const w = textW(p.s, 'b') + 14; rect(q, p.x - w / 2, y - 4, w, 19, 'k'); rect(q, p.x - w / 2, y - 4, w, 1, 'r'); rect(q, p.x - w / 2, y + 14, w, 1, 'r'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.note) { const w = textW(p.s, 'b') + 16; if (TOON.on) TN.slant(q, p.x - w / 2, y - 4, w, 19, TN.NAVY, 0.2); else rect(q, p.x - w / 2, y - 4, w, 19, 'k'); text(q, p.s, p.x, y, { font: 'b', align: 0.5 }); } else if (p.tag) { const w = textW(p.s, 's') + 14; board(q, p.x - w / 2, y - 3, w, 15, 'dark', { depth: 1, plain: true }); rect(q, p.x - w / 2 + 4, y + 2, 4, 4, p.color); text(q, p.s, p.x + 4, y, { font: 's', align: 0.5 }); } else if (p.bg) { const w = textW(p.s, 's') + 6; rect(q, p.x - w / 2, y - 1, w, 12, 'k'); text(q, p.s, p.x, y, { color: p.color, font: 's', align: 0.5 }); } else if (p.k > 1 && p.color === 'y' && !p.hot) gold(p.s, p.x, y, p.k, 0.5); else text(q, p.s, p.x, y, { color: p.color, font: p.font ?? 'r', align: 0.5, line: 'k', k: p.k ?? 1 }); } }
 const dim = (a) => { q.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = (y % 2) * (a < 0.6 ? 1 : 0); x < W; x += 2) q.fillRect(x, y, 1, 1); if (a > 0.6) { q.globalAlpha = 0.45; q.fillRect(0, 0, W, H); q.globalAlpha = 1; } };
 let dimC = null; const dimmer = () => { if (hd) { front(); cam.cut(); if (hd.kind) hd.dim = 1; if (TOON.flat) TN.FL.SURF.base = TN.FL.PAPER; return; } if (!dimC || dimC.width !== W || dimC.height !== H) { dimC = canvasOf(W, H); const d = dimC.getContext('2d'); d.fillStyle = col('k'); for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) d.fillRect(x, y, 1, 1); d.globalAlpha = 0.4; d.fillRect(0, 0, W, H); } q.drawImage(dimC, 0, 0); };
 function noteBar(sg, x, y) { const n = save.tech.includes(sg) ? NEED : save.note[sg] ?? 0; if (TOON.on) { for (let i = 0; i < NEED; i++) TN.slant(q, x + i * 14, y, 13, 5, i < n ? TN.TEAL : '#d9cfb8', 0.4); return; } for (let i = 0; i < NEED; i++) { rect(q, x + i * 14, y, 12, 7, 'k'); rect(q, x + i * 14 + 1, y + 1, 10, 5, i < n ? 'M' : 'g'); } }

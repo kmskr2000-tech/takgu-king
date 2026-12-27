@@ -1,6 +1,7 @@
 // 상대의 한 수와 야외 날씨를 그린다. 규칙은 sim.js 의 MOVE 와 SKY, 글은 foes.js 의 PLOY 와 AIR. docs/career-design.md 21절
 // X: { q, m, ox, oy, W, H, now, project, rect, text, textW, board, stroke, flat } 를 화면마다 넘겨받는다. 좌표는 모두 칸이다
-const INK = '#3a2540', CREAM = '#f3ead6', SEA = '#647598', WET = '#6f93c4', RED = '#d8434a', SUN = '#e9bf62', MAUVE = '#9d6680';
+import * as S from './sign.js?v=38';
+const INK = '#3a2540', CREAM = '#f3ead6', SEA = '#647598', WET = '#6f93c4', MAUVE = '#9d6680';
 const poly = (q, p, c) => { q.fillStyle = c; q.beginPath(); for (const [x, y] of p) q.lineTo(x, y); q.closePath(); q.fill(); };
 const disc = (q, x, y, r, c) => { q.fillStyle = c; for (let j = -r; j < r; j += 0.5) { const w = Math.round(Math.sqrt(Math.max(0, r * r - (j + 0.25) ** 2)) * 2) / 2; q.fillRect(x - w, y + j, w * 2, 0.5); } };
 const half = (v) => Math.round(v * 2) / 2;
@@ -33,15 +34,15 @@ export function onTable(X) {
 /** 모서리의 반짝임. 공이 올 자리에 미리 뜬다 */
 export function corner(X) {
   const { q, m, ox, oy, now } = X, at = m.next?.move === 'edge' && m.ball?.from === 'me' ? m.next.x : m.ball?.move === 'edge' && m.ball.from === 'opp' && !m.ball.bounced ? m.ball.x1 : null; if (at == null || m.phase === 'point') return;
-  const p = X.project(at < 50 ? 0 : 100, 0.03), x = half(ox + p[0]), y = half(oy + p[1]), s = 6 + (Math.floor(now * 9) % 2) * 3; for (const [c, e] of [[INK, 1], ['#fff6dc', 0]]) { q.fillStyle = c; q.fillRect(x - s - e, y - 0.5 - e, s * 2 + e * 2, 1 + e * 2); q.fillRect(x - 0.5 - e, y - s - e, 1 + e * 2, s * 2 + e * 2); q.fillRect(x - 2 - e, y - 2 - e, 4 + e * 2, 4 + e * 2); }
+  const p = X.project(at < 50 ? 0 : 100, 0.03), x = ox + p[0], y = oy + p[1], b = Math.floor(now * 9) % 2; S.glint(q, x, y, 8 + b * 4); S.glint(q, x + (at < 50 ? 9 : -9), y - 7, 3 + (1 - b) * 2);
 }
 /** 상대 옆의 전조. 한 수마다 하나. 머리 위는 흔들림 띠와 상대의 노트가 쓰므로 왼쪽 어깨 옆에 둔다. 숨 세기는 상대의 노트가 위에 하나 더 있어 띠가 내려오니 더 낮춘다 */
 export function head(X) {
-  const { q, m, oy, now, rect } = X, R = m.R, id = R.move; if (!id || m.over || m.chance) return; const x = half(Math.max(20, oppX(X) - 36)), y = oy + (id === 'breath' ? 101 : 92), blink = Math.floor(now * 9) % 2, live = m.phase !== 'point' && m.phase !== 'myServe';
-  if (id === 'third') { const hot = m.next?.move === 'third' && live, n = hot ? 3 : live ? Math.min(3, m.oppN) : 0; rect(q, x - 14, y - 4, 28, 10, INK); rect(q, x - 13, y - 3, 26, 8, hot && blink ? RED : '#4a3552'); for (let i = 0; i < 3; i++) disc(q, x - 8 + i * 8, y + 1, 2.5, i < n ? (hot ? '#fff6dc' : SUN) : '#7d6b80'); }
-  if (id === 'breath') { const L = m.same, two = L.length > 1 && L[0] === L[1]; for (let i = 0; i < 2; i++) { const a = x - 13 + i * 13; rect(q, a, y - 5, 13, 13, INK); rect(q, a + 1, y - 4, 11, 11, two ? (blink ? RED : '#b03545') : L[i] ? '#6e5490' : '#4a3552'); if (L[i]) X.stroke({ drive: 'up', cut: 'down', wall: 'dot' }[L[i]], a + 6.5, y + 1.5, CREAM); } }
-  if (id === 'flip') { rect(q, x - 13, y - 7, 26, 17, INK); rect(q, x - 12, y - 6, 24, 15, '#5b8a6b'); for (const e of [-1, 1]) { const v = y + (e < 0 ? -2.5 : 4.5); rect(q, x - 7, v - 0.5, 14, 1.5, CREAM); for (let i = 0; i < 4; i++) rect(q, x + e * (9 - i) - (e > 0 ? 1 : 0), v - i * 0.75, 1, i * 1.5 + 1, CREAM); } }
-  if (id === 'slide' && (m.slide > 0 || m.next?.move === 'slide')) for (let i = 0; i < 3; i++) { const on = i < m.slide, a = x - 15 + i * 10.5, tap = m.slide === 3 && i < m.taps; rect(q, a, y - 4 - (tap ? 2 : 0), 9, 9, INK); rect(q, a + 1, y - 3 - (tap ? 2 : 0), 7, 7, on ? (tap || m.slide < 3 ? RED : SUN) : '#7d6b80'); }
+  const { q, m, oy, now } = X, R = m.R, id = R.move; if (!id || m.over || m.chance) return; const x = oppX(X) - 36, y = oy + (id === 'breath' ? 98 : 89), v = y + S.H / 2, blink = Math.floor(now * 9) % 2, live = m.phase !== 'point' && m.phase !== 'myServe', put = (icon, extra, hot) => S.tag(X, x, y, [], { icon, extra, align: 0.5, tint: hot && blink ? S.HOT : null }).at;
+  if (id === 'third') { const hot = m.next?.move === 'third' && live, n = hot ? 3 : live ? Math.min(3, m.oppN) : 0, a = put('watch', 17, hot); for (let i = 0; i < 3; i++) S.lamp(q, a + 3 + i * 6, v, hot ? (blink ? S.HOT : '#fff6dc') : S.SUN, i < n); }
+  if (id === 'breath') { const L = m.same, two = L.length > 1 && L[0] === L[1], a = put('breath', 18, two); for (let i = 0; i < 2; i++) { const c = two ? (blink ? S.HOT : S.SUN) : S.CREAM, X0 = a + 5 + i * 10; if (L[i] === 'drive' || L[i] === 'cut') S.updown(q, X0, v, L[i] === 'drive', c); else S.lamp(q, X0, v, c, !!L[i]); } }
+  if (id === 'flip') { const a = put('mirror', 14, false); S.arrow(q, a + 6.5, v - 2.5, 1, S.CREAM); S.arrow(q, a + 6.5, v + 2.5, -1, S.CREAM); }
+  if (id === 'slide' && (m.slide > 0 || m.next?.move === 'slide')) for (let i = 0; i < 3; i++) { const on = i < m.slide, tap = m.slide === 3 && i < m.taps; q.globalAlpha = on ? 1 : 0.4; S.rock(q, x - 12 + i * 12, y + 13 - (tap ? 2.5 : 0), ...(tap || (on && m.slide < 3) ? ['#d9713f', '#ffc79a', '#a84a35'] : ['#a99aa8', '#dcd2d6', '#776a80'])); q.globalAlpha = 1; }
 }
 /** 네트 옆 기둥의 바람 표시. 바뀌기 한 점 전에는 세차게 떨린다 */
 export function flag(X) {
@@ -52,12 +53,12 @@ export function flag(X) {
 export function inFront(X) {
   const { q, m, W, H, oy, now } = X; if (m.sky?.kind !== 'rain') return; q.fillStyle = '#dbe7f3'; for (let i = 0; i < 60; i++) { const t = (now * (1.5 + (i % 4) * 0.2) + i * 0.137) % 1, x = half((i * 53.7) % (W + 24) - t * 8), y = half(oy + 40 + t * (H - oy - 30)); q.globalAlpha = i % 3 ? 0.4 : 0.7; q.fillRect(x, y, i % 3 ? 0.5 : 1, i % 3 ? 6 : 10); } q.globalAlpha = 1;
 }
-/** 점수판 밑 왼쪽의 날씨 칸. 지금 것과, 한 점 전부터는 다음 것 */
+/** 점수판 밑 왼쪽의 날씨 띠. 지금 것과, 한 점 전부터는 다음 것을 한 줄에 */
 export function chip(X, x, y) {
-  const { q, m, now, text, textW, board } = X, w = m.sky; if (!w) return; const blink = Math.floor(now * 5) % 2, arrows = (a, dir, n, c) => { for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) { q.fillStyle = c; q.fillRect(a + k * 6 + (dir > 0 ? i : 4 - i), y + 4 + i, 1.5, 7 - i * 2); } };
-  if (w.dir) { const s = '바람', tw = textW(s, 's'), W_ = tw + 30; board(q, x, y, W_, 15, 'dark', { depth: 1, plain: true }); text(q, s, x + 6, y + 3, { font: 's' }); arrows(x + tw + 10, w.dir, w.force, '#e9bf62'); y += 17; if (w.next) { const t = '다음', v = textW(t, 's'); board(q, x, y, v + 30, 15, 'dark', { depth: 1, plain: true }); text(q, t, x + 6, y + 3, { font: 's', color: 'l' }); if (blink) arrows(x + v + 10, w.next.dir, w.next.force, '#9d6680'); y += 17; } }
-  if (w.kind === 'rain') { board(q, x, y, 50, 15, 'dark', { depth: 1, plain: true }); text(q, '비', x + 6, y + 3, { font: 's' }); for (let i = 0; i < 3; i++) { q.fillStyle = w.wet.includes(i) || (w.next === i && blink) ? '#8fb6e6' : '#6d6480'; q.fillRect(x + 18 + i * 9, y + 4, 8, 7); } y += 17; }
-  if (w.side) { const s = w.side === 'me' ? '내가 눈부시다' : '상대가 눈부시다'; board(q, x, y, textW(s, 's') + 12, 15, 'dark', { depth: 1, plain: true }); text(q, s, x + 6, y + 3, { font: 's', color: w.side === 'me' ? 'O' : 'M' }); if (w.kind === 'sun' && w.next && blink) text(q, '다음 점에 자리 교대', x + 6, y + 20, { font: 's', line: 'k' }); }
+  const { q, m, now, text, textW } = X, w = m.sky; if (!w) return; const blink = Math.floor(now * 4) % 2, v = y + S.H / 2, row = (a, d, c) => { for (let k = 0; k < d.force; k++) S.chev(q, a + k * 4.5, v, d.dir, c); return a + d.force * 4.5; };
+  if (w.dir) { const t = '다음', tw = textW(t, 's'), a = S.tag(X, x, y, S.wide('wind') ? [] : [['바람']], { icon: 'wind', extra: w.force * 4.5 + (w.next ? tw + 10 + w.next.force * 4.5 : 0), tint: w.next && blink ? S.SUN : null }).at, b = row(a, w, S.SUN) + 3; if (w.next) { text(q, t, b, y + 1.5, { font: 's', color: S.DIM }); row(b + tw + 3, w.next, blink ? S.CREAM : S.OFF); } y += S.H + 6; }
+  if (w.kind === 'rain') { const a = S.tag(X, x, y, S.wide('drop') ? [] : [['비']], { icon: 'drop', extra: 25, tint: w.next != null && blink ? S.BLUE : null }).at; for (let i = 0; i < 3; i++) { const on = w.wet.includes(i), next = w.next === i; q.fillStyle = on || (next && blink) ? '#8fb6e6' : S.OFF; q.fillRect(half(a + i * 8.5), half(y + (on ? 4 : 6.5)), 7, on ? 4.5 : 1.5); } y += S.H + 6; }
+  if (w.side) S.tag(X, x, y, [[w.side === 'me' ? '내가 눈부시다' : '상대가 눈부시다', w.side === 'me' ? S.SUN : S.MINT], ...(w.kind === 'sun' && w.next ? [['다음에 교대', blink ? S.CREAM : S.DIM]] : [])], { icon: 'sun' });
 }
 /** 해에 가려 안 보이는 동안인가. 그림자는 그대로 보인다. k: 공이 날아온 정도 */
 export const hidden = (b, k) => !!b?.glare && k > 0.14 && k < 0.6;

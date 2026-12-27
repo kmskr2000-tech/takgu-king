@@ -1,6 +1,6 @@
 // 만화 칸에 나오는 물품. 물건마다 바탕색 하나를 주면 왼쪽 위에서 오는 빛, 오른쪽 아래 그늘, 짙은 테두리를 점으로 입힌다. docs/flat-design.md "만화 속 물품"
 // 좌표 한 칸이 점 하나다. 한 번 그린 것은 가지고 있다가, 놓을 때 점째 키운다.
-import { AT } from './flat/props.js?v=37';
+import { AT } from './flat/props.js?v=38';
 const INK = '#3a2540', hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), store = new Map();
 const mix = (c, d, k) => { const a = hex(c), b = hex(d); return `#${a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;

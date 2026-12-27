@@ -1,11 +1,12 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=37';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=37';
-import { RUG } from './ui.js?v=37';
-import * as CR from './career.js?v=37';
-import { DIVS, FOES } from './foes.js?v=37';
-import { makeLobby, PART } from './lobby.js?v=37';
-import { levelOf } from './base.js?v=37';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=38';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=38';
+import { RUG } from './ui.js?v=38';
+import * as CR from './career.js?v=38';
+import { DIVS, FOES } from './foes.js?v=38';
+import { makeLobby, PART } from './lobby.js?v=38';
+import { levelOf } from './base.js?v=38';
+import { tag } from './sign.js?v=38';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -100,7 +101,7 @@ export function makeFlatLobby(X) {
       if (t >= 1 || t < 0) leaf(q, n, x, Y, w, H, c); else { leaf(q, n, x, Y, w, H, c, 1); leaf(q, was, x, Y, w, H, CREAM, -1); if (t < 0.5) leaf(q, was, x, Y, w, H, CREAM, 1, Math.max(0.06, Math.cos(t * Math.PI))); else leaf(q, n, x, Y, w, H, c, -1, Math.max(0.06, -Math.cos(t * Math.PI))); }
       F(q, x + 0.5, Y + H / 2, w - 1, 0.5, 'rgba(58,37,64,.35)'); for (const r of [3.5, w - 5]) { F(q, x + r - 0.5, Y - 2, 2, 5, INK); F(q, x + r, Y - 1.5, 1, 4, '#c9c6d2'); }
     });
-    if (m.streak) { const s = `벽 ×${m.streak}`, w = textW(s, 'b') + 10; plate(q, L, y + h + 2, w, 13, m.streak >= 3 ? SUN : NAVY, { n: 2 }); text(q, s, L + w / 2, y + h + 3, { font: 'b', align: 0.5, color: m.streak >= 3 ? INK : CREAM }); }
+    if (m.streak) { const s = `벽 ×${m.streak}`, hot = m.streak >= 3; tag({ q, W, text, textW, lay }, L, y + h + 3, [[s, hot ? SUN : CREAM]], { tint: hot ? PAL.orange : null }); }
     const mirror = m.R.rule === 'mirror', p = Math.max(0, mirror ? 1 - m.poise / m.R.poise : m.poise / m.R.poise), bw = Math.min(62, R - ox - 24), bx = R - bw, C = mirror ? SUN : p < 0.3 ? PAL.red : p < 0.6 ? PAL.orange : SUN; last += (p - last) * 0.12; plate(q, bx, y + h + 2, bw, 5.5, '#6d6480', { n: 1 }); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * Math.max(last, p), 4, CREAM); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * p, 4, C); F(q, bx + 1, y + h + 2.5, Math.max(0, (bw - 2) * p), 1, 'rgba(255,250,240,.55)'); for (let i = 1; i < 4; i++) if (!mirror) F(q, bx + bw * i / 4, y + h + 5, 0.5, 1.5, 'rgba(58,37,64,.5)'); if (mirror) for (let i = 1; i < m.R.poise; i++) F(q, bx + bw * i / m.R.poise, y + h + 2, 0.5, 5, INK);
   }
 
