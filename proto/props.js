@@ -1,6 +1,6 @@
 // 만화 칸에 나오는 물품. 물건마다 바탕색 하나를 주면 왼쪽 위에서 오는 빛, 오른쪽 아래 그늘, 짙은 테두리를 점으로 입힌다. docs/flat-design.md "만화 속 물품"
 // 좌표 한 칸이 점 하나다. 한 번 그린 것은 가지고 있다가, 놓을 때 점째 키운다.
-import { AT } from './flat/props.js?v=39';
+import { AT } from './flat/props.js?v=40';
 const INK = '#3a2540', hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), store = new Map();
 const mix = (c, d, k) => { const a = hex(c), b = hex(d); return `#${a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -80,6 +80,8 @@ const ART = {
   /** 고향 별의 탁구대. 돌을 깎아 만들었다 */
   slab: [92, 44, (S) => { S.put([['p', [[17, 18], [25, 18], [23, 42], [15, 42]]], ['p', [[67, 18], [75, 18], [78, 42], [70, 42]]]], '#7c5f95', { d: 2 }).put([['l', 23, 32, 70, 32, 2]], '#6e5490', { d: 1 }).put([['p', [[10, 10], [82, 10], [90, 17], [2, 17]]]], '#a9c4ac', { d: 1 }).put([['r', 2, 17, 88, 4]], '#5b8a6b', { d: 1 }).dab([['l', 46, 10, 46, 17, 0.8]], CREAM).dab([['l', 10, 17, 82, 17, 0.7]], CREAM).put([['r', 44, 3, 4, 14]], CREAM, { d: 1 }); }],
   /** 고향 하늘의 이웃 별 */
+  /** 탁구장의 배 나온 텔레비전. 화면은 비워 두고 만화가 그 안에 그린다 */
+  tv: [96, 88, (S) => { S.put([['l', 46, 20, 26, 2, 1], ['l', 50, 20, 72, 4, 1]], STEEL, { d: 1 }).put([['o', 26, 2.5, 1.8], ['o', 72, 4.5, 1.8]], STEEL, { d: 1 }).put([['r', 14, 78, 10, 8], ['r', 72, 78, 10, 8]], '#5f4348', { d: 2 }).put([['r', 4, 18, 88, 62]], '#9b7159', { d: 3 }).put([['r', 9, 23, 60, 51]], '#4a3a4f', { d: 2 }).put([['r', 13, 27, 52, 43]], '#383b59', { d: 1 }).put([['o', 80, 33, 5.5]], CREAM, { d: 1 }).dab([['l', 80, 33, 83, 30, 1]], INK).put([['o', 80, 48, 4]], CREAM, { d: 1 }); for (const y of [58, 62, 66, 70]) S.dab([['r', 74, y, 13, 1.6]], '#5f4348'); }],
   world: [80, 56, (S) => { const P = [['o', 40, 28, 21]]; S.put([['o', 40, 29, 38, 8]], '#e9bf62', { d: 2 }).dab([['o', 40, 28.5, 31, 5]], '#574274').put(P, '#7fa088', { d: 7 }).dab([['r', 18, 19, 44, 3], ['r', 18, 33, 44, 2]], '#9bb8a2', P).dab([['o', 32, 26, 4, 3], ['o', 47, 38, 5, 3], ['o', 45, 16, 3, 2]], '#5b8a6b', P).put([['p', [[2, 29], [78, 29], [70, 35], [40, 38], [10, 35]]]], '#e9bf62', { d: 2, cut: [['p', [[0, 30], [80, 30], [80, 40], [0, 40]]]] }).dab([['p', [[20, 29], [60, 29], [58, 32.4], [40, 33.6], [22, 32.4]]]], '#7fa088'); }],
 };
 /** 제미나이로 그린 물품(flat/props.png). 다 받으면 위의 코드 그림 대신 쓴다. 못 받으면 코드 그림이 그대로 나온다 */
@@ -89,7 +91,7 @@ export const load = () => { const i = new Image(); i.onload = () => { SET = i; }
 const FIT = { meal: 4 / 3, broom: 2 / 3, bucket: 0.8, pan: 0.8, ship: 1.2, wreck: 1.2, hole: 0.75, ball: 0.65, stack: 2 / 3, report: 1.5, clock: 0.6, slab: 4 / 3, mask: 0.75 };
 /** 물품을 놓는다. n: 이름, x, y: 가운데와 바닥(mid 면 한가운데), s: 점 크기 */
 export function prop(q, n, x, y, s = 0.5, o = {}) {
-  if (!SET) { place(q, n, ...ART[n], x, y, s, o); return; }
+  if (!SET || !AT[n]) { place(q, n, ...ART[n], x, y, s, o); return; }
   const [a, b, w, h] = AT[n], k = s * (FIT[n] ?? 1), W = w * k, H = h * k, h2 = (v) => Math.round(v * 2) / 2; q.save(); q.imageSmoothingEnabled = false; q.translate(h2(x), h2(y)); if (o.turn) q.rotate(o.turn); q.drawImage(SET, a, b, w, h, h2(-W / 2), h2(o.mid ? -H / 2 : -H), W, H); q.restore();
 }
 export const sizeOf = (n) => [ART[n][0], ART[n][1]], NAMES = Object.keys(ART);

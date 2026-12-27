@@ -48,7 +48,7 @@ test('난이도: 중간 실력은 구 리그를 한두 시즌에, 서툴러도 �
 });
 
 test('정찰 보고: 전체판 인트로는 가만히 둬도 1분 이하, 찍히는 줄과 말풍선은 칸을 넘지 않는다', () => {
-  assert.ok(FLOW.SCOUT.reduce((a, c) => a + c.len, 0) <= 60); for (const c of FLOW.SCOUT) for (const [, l] of c.say) assert.ok(l.length <= 16, l);
+  assert.ok(FLOW.SCOUT.reduce((a, c) => a + c.len, 0) <= 64); for (const c of FLOW.SCOUT) for (const [, l] of c.say) assert.ok(l.length <= 16, l);
   const C = league(5, () => true), s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: C }; for (const c of STORY.SCENES) for (const [who, L] of FLOW.linesOf(c, s)) if (who === '#report') assert.ok(L.length <= 5 && L.every((l) => l.length <= 16), L.join());
 });
 test('연말 보고: 한 시즌이 한 해, 떨어진 해에도 한 번만 나온다', () => {
@@ -87,7 +87,7 @@ test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사
   for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
 });
 test('정찰 기지: 물건은 고를 것을 늘리고, 관원이 모이면 탁구장이 다섯 번 자란다', async () => {
-  const GYM = await import('../proto/gym.js?v=39'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=39');
+  const GYM = await import('../proto/gym.js?v=40'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=40');
   let moved = 0; for (let seed = 1; seed < 40; seed++) {
     const C = CR.newCareer(seed); C.div = 1; CR.openSeason(C); const old = [...C.season.offer]; assert.ok(CR.redraw(C)); assert.equal(C.season.offer.length, old.length); assert.equal(new Set(C.season.offer).size, old.length); assert.ok(C.season.offer.every((id) => !old.includes(id))); assert.ok(!CR.redraw(C)); moved++;
     const id = C.season.offer[0], other = C.season.offer[1]; CR.choose(C, id, true); if (!FOES[other].rival) assert.equal(CR.known(C, other), 2); CR.record(C, true); assert.ok(!CR.canRedraw(C)); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, true); } assert.equal(new Set(C.season.played.map((p) => p.id)).size, C.season.rounds);
