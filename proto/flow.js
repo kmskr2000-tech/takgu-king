@@ -1,7 +1,7 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { NIGHTS, RIVALS, stageOf } from './sim.js?v=31';
-import { foeOf, TEAMS } from './league.js?v=31';
-import * as STORY from './story.js?v=31';
+import { NIGHTS, RIVALS, stageOf } from './sim.js?v=32';
+import { foeOf, TEAMS } from './league.js?v=32';
+import * as STORY from './story.js?v=32';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
 export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다
@@ -88,10 +88,10 @@ export const SCENES = [
   { id: 'moved', when: (s) => s.moved === 1, cast: { sunja: [52, 0] }, lines: [['sunja', '자리 좀 바꿨다.']] },
 ];
 export const linesOf = (c, s) => (typeof c.lines === 'function' ? c.lines(s) : c.lines);
-export const pendingScene = (s) => (STORY.isCareer(s) ? STORY.SCENES : SCENES).find((c) => !s.seen.includes(c.id) && c.when(s)) ?? null;
+export const pendingScene = (s) => (STORY.isCareer(s) ? STORY.SCENES : SCENES).find((c) => !s.seen.includes(c.id) && c.when(s) && STORY.may(s, c)) ?? null;
 export const yearEnd = STORY.yearEnd;
-/** 탁구장에 돌아왔을 때 나올 장면: 우승 장면, 연말 보고, 새로 찾은 합체기, 나머지 차례, 귀띔 */
-export const nextScene = (s) => { const c = pendingScene(s); return c?.ahead ? c : STORY.yearEnd(s) ?? STORY.fuseNews(s) ?? c ?? STORY.hintScene(s); };
+/** 탁구장에 돌아왔을 때 나올 장면: 우승 장면, 연말 보고, 봐야 하는 장면, 새로 찾은 합체기, 나머지 차례, 귀띔 */
+export const nextScene = (s) => { const c = pendingScene(s); return c?.ahead ? c : STORY.yearEnd(s) ?? (c?.must ? c : null) ?? STORY.fuseNews(s) ?? c ?? STORY.hintScene(s); };
 export const mustSee = (s) => !!nextScene(s)?.must;
 export const INTRO = [ // 초, [말하는 사람, 대사]. 그림 다섯 장은 지금 것 그대로
   { len: 5.5, say: [[null, '십 년. 벽하고만.']] }, { len: 6.2, say: [['sunja', '오늘로 딱 십 년이다.'], ['sunja', '이제 사람하고 쳐라.']] },

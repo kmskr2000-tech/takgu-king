@@ -1,27 +1,35 @@
 // 커리어의 이야기: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면. 화면과 분리된 규칙. docs/career-design.md 8절
-import { formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=31';
-import { DIVS, FOES } from './foes.js?v=31';
-import { RIVALS } from './sim.js?v=31';
-import { BASE, levelOf } from './base.js?v=31';
-import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=31';
-import { found, nudge, toLearn } from './learn.js?v=31';
-import { FUSE } from './sim.js?v=31';
+import { formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=32';
+import { DIVS, FOES } from './foes.js?v=32';
+import { RIVALS } from './sim.js?v=32';
+import { BASE, levelOf } from './base.js?v=32';
+import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=32';
+import { found, nudge, toLearn } from './learn.js?v=32';
+import { FUSE } from './sim.js?v=32';
 
 export const isCareer = (s) => s.mode === 'career';
 const cupWon = (s) => s.hung.includes('sunja'), shown = (s) => !!s.career?.show.length, at = (s) => (s.career?.season ? s.career.div : -1), inCup = (s, d) => at(s) === d && s.career.phase === 'cup' && s.career.cup.i === 0;
+/** 새것은 한 판에 하나만 가르친다. turn: 지금까지 친 판 수, mark: 이번 판 뒤에 하나를 가르쳤다, free: 아직 안 가르쳤다. docs/career-design.md 18절 */
+export const turn = (s) => [s.wins, s.losses, ...Object.values(s.career?.book ?? {}).map(({ w, l }) => ({ w, l }))].reduce((n, o) => n + Object.values(o ?? {}).reduce((a, b) => a + b, 0), 0);
+export const mark = (s) => { s.taught = turn(s); };
+export const free = (s) => s.taught !== turn(s);
+const techDue = (s) => (s.career?.cur ? null : Object.keys(s.note).find((k) => s.note[k] >= 5 && !s.tech.includes(k)) ?? null), handDue = (s) => (s.career?.cur ? null : toLearn(s));
+/** 가르치는 장면(teach)이 지금 나와도 되나. 급한 순서: 둘째 칸 1, 기본기, 회비 2, 응용기, 기지 3, 귀띔 */
+export const may = (s, c) => !c.teach || (free(s) && !(c.teach > 1 && techDue(s)) && !(c.teach > 2 && handDue(s)));
 /** 장면. 틀은 flow.js 의 SCENES 와 같다. to: 장면이 끝나면 여는 화면, ahead: 연말 보고보다 먼저 나온다. '#comic' 만화 칸(comic.js), '#old' 낡은 수첩 한 장 */
 export const SCENES = [
   { id: 'first', must: true, when: (s) => s.wins.sunja, cast: { sunja: [52] }, lines: [['sunja', '사람하고도 되네.'], ['minku', '…손이 떨립니다.'], ['#report', ['지구인 약함.', '정복 용이.']], ['sunja', '나 하나 이기고 지구를 재냐.'], ['sunja', '내 커트부터 훔쳐 가.']] },
   { id: 'entry', must: true, to: 'table', when: (s) => s.tech.includes('cut') && !!s.career, cast: { sunja: [52] }, lines: [['#cover', ['1부', '구 리그', '다섯 부 위에 세계가 있다.']], ['sunja', '구 리그에 네 이름 냈다.'], ['minku', '…제 이름을요?'], ['#paper', '구 리그 참가 신청', '새마을 탁구장 도민구'], ['minku', '규정상 가장 강한 자만'], ['minku', '꺾으면 됩니다.'], ['sunja', '그 사람, 다섯 층 위다.'], ['sunja', '일곱 판 쳐서 4위 안이면'], ['sunja', '구청장배다.'], ['#report', ['정정.', '표본 부족.', '조사 연장.']]] },
-  { id: 'dues', when: (s) => s.seen.includes('entry') && s.career?.no > 0 && s.career.season.r > 0, cast: { sunja: [52] }, lines: [['sunja', '구경꾼이 생겼네.'], ['sunja', '회비는 받아야지.'], ['minku', '…관측당하는 쪽입니까.']] },
-  { id: 'kit', when: (s) => s.kit?.length > 0, cast: { sunja: [52, 0] }, lines: [['sunja', '남의 걸 베꼈다며.'], ['minku', '…표본 채취입니다.'], ['sunja', '아무 때나 쓰면 독이다.'], ['sunja', '상대 보고 골라 끼워.']] },
+  { id: 'dues', teach: 2, when: (s) => s.seen.includes('entry') && s.career?.no > 0 && (s.career.season.r > 1 || s.career.no > 1 || s.career.div > 0), cast: { sunja: [52] }, lines: [['sunja', '구경꾼이 생겼네.'], ['sunja', '회비는 받아야지.'], ['minku', '…관측당하는 쪽입니까.']] },
+  { id: 'kit', must: true, when: (s) => s.kit?.length > 0, cast: { sunja: [52, 0] }, lines: [['sunja', '남의 걸 베꼈다며.'], ['minku', '…표본 채취입니다.'], ['sunja', '아무 때나 쓰면 독이다.'], ['sunja', '상대 보고 골라 끼워.']] },
   { id: 'cup', must: true, when: (s) => s.career?.phase === 'cup' && !cupWon(s), cast: { sunja: [52] }, lines: (s) => [['#cover', ['대회', '구청장배', '세 판. 우승하면 못 하나.']], ['sunja', `${s.career.cup.rank}등이면 공이 ${s.career.cup.all}개다.`], ['sunja', '지면 하나씩 깨진다.'], ['sunja', '결승에는 내가 있다.'], ['minku', '…이미 이겼습니다.'], ['sunja', '그날은 가르친 거다.'], ['sunja', '삼십 년째 내 대회다.']] },
-  { id: 'promise', must: true, to: 'cup', when: (s) => s.career?.phase === 'cup' && s.career.cup.i === 2 && !cupWon(s) && !s.career.div, cast: { haneul: [52, 0] }, lines: [['haneul', '오늘은 몸풀기였어요.'], ['haneul', '시장기에서 또요. 진심으로.'], ['minku', '…진 쪽이 왜 약속을 합니까.'], ['haneul', '졌으니까 하죠.'], ['#report', ['이유 불명.', '삭제하지 않음.']]] },
+  { id: 'promise', must: true, when: (s) => s.career?.phase === 'cup' && s.career.cup.i === 2 && !cupWon(s) && !s.career.div, cast: { haneul: [52, 0] }, lines: [['haneul', '오늘은 몸풀기였어요.'], ['haneul', '시장기에서 또요. 진심으로.'], ['minku', '…진 쪽이 왜 약속을 합니까.'], ['haneul', '졌으니까 하죠.'], ['#report', ['이유 불명.', '삭제하지 않음.']]] },
   { id: 'miss', when: (s) => s.career?.phase === 'miss' && !cupWon(s), cast: { sunja: [52] }, lines: [['sunja', '한 번에 되는 사람 없다.'], ['minku', '…사람은 그렇습니까.'], ['sunja', '다음 시즌, 또 냈다.'], ['minku', '…다시.']] },
   { id: 'xeno', must: true, ahead: true, when: cupWon, cast: { sunja: [-20], xeno: [54, 3] }, lines: [['#comic', 'peg'], ['#pegs', '구청장배 우승', '못 2/6 · 다음은 시 리그'], ['sunja', '삼십 년 만에 졌다.'], ['sunja', '나도 올라가 봐야지.'], ['#report', ['정정.', '오순자 분류: 스승.']], ['xeno', '저기… 벽 아저씨 맞죠.'], ['xeno', '나도 벽이랑 쳤어요.'], ['sunja', '…세계 챔피언인데, 쟤.'], ['xeno', '3점만 쳐 봐요.']] },
   { id: 'up', must: true, ahead: true, when: shown, cast: { sunja: [-20], xeno: [54, null, 4] }, lines: (s) => [['#old', 0], ['minku', '…제 보고서가 아닙니다.'], ['xeno', s.showBest?.[0] >= 3 ? '…졌네요. 다시요.' : s.showBest?.[0] ? `${s.showBest[0]}점. 재밌어요.` : '아직은 벽이 낫네요.'], ['xeno', '다음엔 더 큰 데서요.'], ['xeno', '머리띠, 좀 더 내려 써요.'], ['sunja', '그 자리가 못 여섯째다.']] },
   // ── 2부 시 리그: 진 사람이 왜 약속을 하는가 ──
   { id: 'si', must: true, to: 'table', when: (s) => at(s) >= 1, cast: { sunja: [52] }, lines: [['#cover', ['2부', '시 리그', '또 맨 아랫줄이다.']], ['sunja', '여기선 스승 아니다.'], ['sunja', '같은 줄에 선 선수다.'], ['minku', '…그럼 누구에게 묻습니까.'], ['sunja', '지고 나서 물어.']] },
+  { id: 'slot2', teach: 1, to: 'kit', when: (s) => at(s) >= 1 && s.career.phase === 'league' && !s.career.cur && s.slot?.length === 1 && s.kit.length > 1, cast: { sunja: [52] }, lines: [['sunja', '응용기, 하나 더 끼워.'], ['minku', '…두 개를 한 번에 말입니까.'], ['sunja', '우승한 사람은 둘이다.']] },
   { id: 'jabd', when: (s) => !!s.career && s.tech.includes('jab'), cast: { sunja: [52] }, lines: [['sunja', '벽이 받아 줄 때까지 쳐.'], ['#report', ['같은 동작 412회.', '본국 기준: 형벌.', '지구 기준: 연습.', '차이를 조사 중.']]] },
   { id: 'cup1', must: true, to: 'cup', when: (s) => inCup(s, 1), cast: { docheol: [28, 0], haneul: [56, 1] }, lines: [['#cover', ['대회', '시장기', '약속한 사람이 있다.']], ['docheol', '하늘이가 말이 많아졌어요.'], ['docheol', '당신 때문에.'], ['haneul', '약속 지키러 왔네요.'], ['minku', '…왔습니다.'], ['haneul', '이번엔 안 봐줘요.']] },
   { id: 'win1', must: true, ahead: true, when: (s) => s.hung.includes('haneul'), cast: { haneul: [52] }, lines: [['#pegs', '시장기 우승', '못 3/6 · 다음은 전국 리그'], ['haneul', '…졌다.'], ['haneul', '전국에서 또 해요.'], ['haneul', '이번엔 제가 도전자.'], ['#comic', 'pledge'], ['#report', ['약속 이행.', '새 약속 수락.', '판정과 무관.', '기록함.']], ['#old', 1]] },
@@ -51,8 +59,11 @@ export const SCENES = [
     [['sunja', '저걸로 드라마 나오냐.'], ['minku', '…본국이 나옵니다.'], ['sunja', '재미없겠네.']],
     [['sunja', '애들이 별 보러 온다.'], ['sunja', '네 집은 어느 쪽이냐.'], ['minku', '…저쪽, 네 번째입니다.']],
     [['sunja', '주차는 뒤에 해라.'], ['minku', '…옮기겠습니다.'], ['#report', ['기지 완성.', '인원 22명. 전원 지구인.', '철수 계획: 없음.']]],
-  ].map((L, i) => ({ id: `base${i + 1}`, when: (s) => !!s.career && s.seen.includes('dues') && levelOf(s.gym?.mem) > i, cast: { sunja: [52] }, lines: [['#paper', BASE[i + 1].name, `기지 ${i + 1}/5단계`], ...L] })),
+  ].map((L, i) => ({ id: `base${i + 1}`, teach: 3, when: (s) => !!s.career && s.seen.includes('dues') && levelOf(s.gym?.mem) > i, cast: { sunja: [52] }, lines: [['#paper', BASE[i + 1].name, `기지 ${i + 1}/5단계`], ...L] })),
 ];
+/** 새 규칙이나 새 부를 여는 장면(FRESH)이 나온 판에는 다른 것을 가르치지 않는다. entry 는 커트 배우기와, kit 은 응용기 배우기와 한 묶음이라 세지 않는다 */
+const FRESH = ['cup', 'xeno', 'si', 'win2', 'kr', 'asia', 'world', 'keep'];
+for (const c of SCENES) if (c.teach || FRESH.includes(c.id)) c.take = mark;
 /** 제노가 이십 년 전에 쓴 낡은 수첩. 다섯 장, 마지막 장에는 오순자의 글씨 한 줄뿐이다 */
 export const OLD = [['지구인 약함.', '정복 용이.'], ['아줌마가 밥을 줌.', '대가 없음.', '이유 조사 중.'], ['가장 강한 자를 꺾으면', '이 별은 본국의 것이 된다.', '방법을 찾았다.', '내가 가장 강한 자가 되면 된다.'], ['약속함.', '돌아오지 않기로 함.', '돌아오면 지고 싶어질 것 같음.'], ['밥은 먹고 다녀라.']];
 /** 다시 볼 수 있는 것: [이름, 이 장면을 본 뒤에 열린다] */
@@ -66,7 +77,7 @@ export const rivalsKnown = (s) => DIVS.filter((d) => known(s.career, d.host) > 1
 /** 최종 보고서의 마지막 줄 넷. 지구인을 얼마나 들여다봤느냐로 열린다 */
 export const ENDS = [
   { id: 'open', line: ['정복 완료.', '접수 개시.'], name: '접수', ok: () => true, need: () => '' },
-  { id: 'heir', line: ['정복 완료.', '소유주만 변경.'], name: '자물쇠', ok: (s) => rivalsKnown(s) >= 5, need: (s) => `라이벌 관찰 ${rivalsKnown(s)}/5` },
+  { id: 'heir', line: ['정복 완료.', '소유주만 변경.'], name: '자물쇠', ok: (s) => rivalsKnown(s) >= 5, need: (s) => `라이벌 버릇 ${rivalsKnown(s)}/5` },
   { id: 'fun', line: ['정복 불가.', '사유: 재미있음.'], name: '거짓 보고', ok: (s) => progress(s) >= 70, need: (s) => `조사 진척 ${progress(s)}/70%` },
   { id: 'more', line: ['정복 보류.', '탁구대 반입 요청.'], name: '반입 요청', ok: (s) => progress(s) >= 100, need: (s) => `조사 진척 ${progress(s)}/100%` },
 ];
@@ -88,14 +99,14 @@ export function yearEnd(s) {
 }
 /** 합체기를 찾은 판 뒤의 본국 보고. 처음 하나만 길고, 그다음부터는 한 장이다 */
 export function fuseNews(s) {
-  const L = s.news ?? []; if (!isCareer(s) || !L.length) return null; const take = (o) => { o.news = []; o.named = true; }, F = FUSES[L[0]], pair = FUSE[L[0]].map((h) => HANDS[h].name).join(' + ');
-  if (s.named) return { id: `fuse_${L[0]}`, cast: {}, take, lines: [['#report', ['신기술 추가.', ...L.slice(0, 3).map((id) => `${FUSES[id].name}: ${FUSE[id].map((h) => HANDS[h].name).join(', ')}.`), `누적 ${found(s)}건.`]]] };
+  const L = s.news ?? []; if (!isCareer(s) || !L.length || !free(s)) return null; const take = (o) => { o.news = []; o.named = true; mark(o); }, F = FUSES[L[0]], pair = FUSE[L[0]].map((h) => HANDS[h].name).join(' + ');
+  if (s.named) return { id: `fuse_${L[0]}`, cast: {}, take, lines: [['#report', ['합체기 추가.', ...L.slice(0, 3).map((id) => `${FUSES[id].name}: ${FUSE[id].map((h) => HANDS[h].name).join(', ')}.`), `누적 ${found(s)}건.`]]] };
   return { id: 'fuse_first', must: true, take, cast: { sunja: [52] }, lines: [['#report', ['지구 기술 둘을 이었다.', '지구인도 모르는 기술이다.', '명명 권한을 요청함.']], ['#recv', ['승인.', '이름은 짧게.']], ['#paper', F.name, pair], ['sunja', '그건 내가 안 가르쳤다.']] };
 }
 /** 재료 둘을 가지고도 세 판을 못 찾으면 오순자가 귀띔한다 */
 export function hintScene(s) {
-  const id = isCareer(s) ? nudge(s) : null; if (!id) return null; const [a, b] = FUSE[id].map((h) => HANDS[h].name);
-  return { id: `hint_${id}`, take: (o) => { (o.told ??= []).push(id); }, cast: { sunja: [52] }, lines: [['sunja', '왜 따로따로 쓰냐.'], ['sunja', `${a}, 그다음에`], ['sunja', `바로 ${b}. 이어 봐.`]] };
+  const id = isCareer(s) && free(s) && !techDue(s) && !handDue(s) ? nudge(s) : null; if (!id) return null; const [a, b] = FUSE[id].map((h) => HANDS[h].name);
+  return { id: `hint_${id}`, take: (o) => { (o.told ??= []).push(id); mark(o); }, cast: { sunja: [52] }, lines: [['sunja', '왜 따로따로 쓰냐.'], ['sunja', `${a}, 그다음에`], ['sunja', `바로 ${b}. 이어 봐.`]] };
 }
 const name = (id) => FOES[id].name;
 /** 두 줄 단추의 둘째 줄: 왜 이 판을 치나. 17자까지 */
@@ -107,8 +118,8 @@ function reason(C) {
 export function task(s, techName, need) {
   if (!s.tut) return { label: '벽 앞에 선다', why: '지구 정복, 첫걸음', go: s.seen.includes('intro') ? ['drill', 'tutorial'] : ['intro'] };
   if (!s.wins.sunja) return { label: s.losses.sunja ? '…다시. 오순자' : '오순자와 첫 판', why: '십 년 만에 사람 공', go: ['match', 'sunja'] };
-  const t = Object.keys(techName).find((k) => (s.note[k] ?? 0) >= need && !s.tech.includes(k)); if (t && !s.career?.cur) return { label: `${techName[t]} 베끼기`, why: '벽은 받은 대로 돌려준다', go: ['drill', t] };
-  const L = toLearn(s); if (L && !s.career?.cur) return { label: `${HANDS[L].name} 베끼기`, why: '본 것을 벽에서 따라 친다', go: ['lesson', L] };
+  const t = Object.keys(techName).find((k) => (s.note[k] ?? 0) >= need && !s.tech.includes(k)); if (t && !s.career?.cur && free(s)) return { label: `${techName[t]} 베끼기`, why: '벽은 받은 대로 돌려준다', go: ['drill', t] };
+  const L = toLearn(s); if (L && !s.career?.cur && free(s)) return { label: `${HANDS[L].name} 베끼기`, why: '본 것을 벽에서 베낀다', go: ['lesson', L] };
   const C = s.career, D = DIVS[C.div];
   if (C.cur) return { label: `${name(C.cur.id)} 경기 잇기`, why: C.cur.score ? `${C.cur.score[0]} 대 ${C.cur.score[1]}에서 멈췄다` : '코트에서 기다린다', go: ['cplay'] };
   if (C.phase === 'cup' && C.title) return { label: '타이틀 방어전', why: '공 하나. 지면 지구가 넘어간다', go: ['cup'] };

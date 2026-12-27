@@ -64,14 +64,30 @@ test('처음부터 끝까지: 다섯 부를 우승하면 최종 보고서, 그 �
     while (C.phase === 'cup') { watch(); const { id } = CR.beginCup(C), last = C.cup.i === 2; CR.note(C, id, true, CR.isDeep(C, id, last)); if (CR.recordCup(C, true) === 'champ' && !s.hung.includes(id)) s.hung.push(id); }
     watch(); const go = FLOW.nextTask(s).go[0]; if (d === 0 || d === 2) assert.equal(go, 'show'); if (d === 4) { assert.equal(go, 'final'); s.ends.push('fun'); s.lastEnd = 'fun'; } CR.promote(C);
   }
-  watch(); assert.equal(s.hung.length, 5); assert.equal(C.title.n, 1); for (const c of STORY.SCENES) if (!['jabd', 'readd', 'rookie', 'fall', 'miss', 'kit', 'first', 'entry', 'dues'].includes(c.id)) assert.ok(seen.includes(c.id), `안 나온 장면 ${c.id}`);
+  watch(); assert.equal(s.hung.length, 5); assert.equal(C.title.n, 1); for (const c of STORY.SCENES) if (!['jabd', 'readd', 'rookie', 'fall', 'miss', 'kit', 'first', 'entry', 'dues', 'slot2'].includes(c.id)) assert.ok(seen.includes(c.id), `안 나온 장면 ${c.id}`);
+});
+test('새것은 한 판에 하나: 장면, 베끼기, 귀띔이 같은 판 뒤에 겹치지 않고, 밀린 것도 끝내 다 나온다', () => {
+  for (const seed of [3, 7, 11, 20]) {
+    const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), tut: true, wins: { sunja: 1 }, tech: ['cut'], seen: ['intro', 'first', 'entry'], saw: [], career: CR.newCareer(seed), gym: { mem: 0, own: [] } }, C = s.career, taught = {}; CR.openSeason(C);
+    const story = (c) => ['cup', 'xeno', 'si', 'win2', 'kr', 'asia', 'world', 'keep'].includes(c.id), add = (id) => (taught[STORY.turn(s)] ??= []).push(id);
+    const home = () => { for (let i = 0; i < 20; i++) { // 탁구장에 돌아와 장면을 보고, 할 일이 베끼기면 베낀다
+      const c = FLOW.nextScene(s); if (c) { c.take?.(s); if (c.told) C.told = c.told; else s.seen.push(c.id); if (c.teach || /^(hint|fuse)_/.test(c.id)) add(c.id); else if (story(c)) (taught[STORY.turn(s)] ??= []).story = true; continue; }
+      const [k, id] = FLOW.nextTask(s).go; if (k === 'lesson') s.kit.push(id); else if (k === 'drill') s.tech.push(id); else return; add(id); STORY.mark(s); if (s.slot.length < 1) s.slot.push(s.kit[0] ?? id); } assert.fail('끝나지 않는다'); };
+    const win = (id, deep) => { const f = FOES[id]; CR.note(C, id, true, deep); for (const h of [f.gives, deep && f.deepGives]) if (h && !s.kit.includes(h) && !s.saw.includes(h)) s.saw.push(h); const t = TYPES[f.type].tech; if (t && !s.tech.includes(t)) s.note[t] = 5; s.gym.mem = Math.min(22, Math.floor(STORY.turn(s) / 2.5)); };
+    for (let d = 0; d < 5; d++) {
+      while (C.phase === 'league') { home(); const id = C.season.offer[0]; CR.choose(C, id); win(id, CR.isDeep(C, id)); CR.record(C, true); } while (C.phase === 'cup') { home(); const { id } = CR.beginCup(C), deep = CR.isDeep(C, id, C.cup.i === 2); win(id, deep); if (CR.recordCup(C, true) === 'champ') s.hung.push(id); }
+      if (d === 4) s.ends.push('fun'); if (CR.SHOW[d]) { home(); CR.note(C, 'xeno', false); } CR.promote(C); home(); // 시범전이 없는 부는 우승하자마자 올라간다
+    }
+    for (const [n, L] of Object.entries(taught)) { assert.ok(L.length < 2, `${n}판 뒤 ${L}`); assert.ok(!(L.story && L.length), `${n}판 뒤 이야기와 ${L}`); } for (let i = 0; i < 12 && C.phase === 'league'; i++) { win(C.season.offer[0], false); CR.choose(C, C.season.offer[0]); CR.record(C, true); home(); }
+    assert.equal(s.tech.length, 4); assert.ok(s.kit.length >= 11, `${s.kit}`); for (const id of ['dues', 'slot2', 'base1', 'base2', 'base3']) assert.ok(s.seen.includes(id), `안 나온 장면 ${id}`);
+  }
 });
 test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사 진척으로 열린다. 만화 칸의 글은 한 줄', () => {
   const s = { ...FLOW.fresh(), ...FLOW.newCareerSave(null), career: CR.newCareer(1) }; CR.openSeason(s.career); assert.deepEqual(STORY.ENDS.map((e) => e.ok(s)), [true, false, false, false]); for (const e of STORY.ENDS) { assert.ok(COMIC.PAGES[`e_${e.id}`]); assert.ok(STORY.endScene(e.id).lines.length >= 3); }
   for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
 });
 test('정찰 기지: 물건은 고를 것을 늘리고, 관원이 모이면 탁구장이 다섯 번 자란다', async () => {
-  const GYM = await import('../proto/gym.js?v=31'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=31');
+  const GYM = await import('../proto/gym.js?v=32'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=32');
   let moved = 0; for (let seed = 1; seed < 40; seed++) {
     const C = CR.newCareer(seed); C.div = 1; CR.openSeason(C); const old = [...C.season.offer]; assert.ok(CR.redraw(C)); assert.equal(C.season.offer.length, old.length); assert.equal(new Set(C.season.offer).size, old.length); assert.ok(C.season.offer.every((id) => !old.includes(id))); assert.ok(!CR.redraw(C)); moved++;
     const id = C.season.offer[0], other = C.season.offer[1]; CR.choose(C, id, true); if (!FOES[other].rival) assert.equal(CR.known(C, other), 2); CR.record(C, true); assert.ok(!CR.canRedraw(C)); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, true); } assert.equal(new Set(C.season.played.map((p) => p.id)).size, C.season.rounds);

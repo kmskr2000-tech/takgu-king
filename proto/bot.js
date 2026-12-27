@@ -1,9 +1,9 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=31';
-import { deal, nightTune, SLOTS } from './hands.js?v=31';
-import { LADDER } from './flow.js?v=31';
-import { DIVS, FOES, matchFor } from './foes.js?v=31';
-import * as CR from './career.js?v=31';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=32';
+import { deal, nightTune, SLOTS } from './hands.js?v=32';
+import { LADDER } from './flow.js?v=32';
+import { DIVS, FOES, matchFor } from './foes.js?v=32';
+import * as CR from './career.js?v=32';
 
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null, gear = {} }) {
   const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease, plus, gear });
