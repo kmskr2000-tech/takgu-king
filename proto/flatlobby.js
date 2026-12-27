@@ -1,11 +1,11 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=34';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=34';
-import { RUG } from './ui.js?v=34';
-import * as CR from './career.js?v=34';
-import { DIVS, FOES } from './foes.js?v=34';
-import { makeLobby, PART } from './lobby.js?v=34';
-import { levelOf } from './base.js?v=34';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=35';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=35';
+import { RUG } from './ui.js?v=35';
+import * as CR from './career.js?v=35';
+import { DIVS, FOES } from './foes.js?v=35';
+import { makeLobby, PART } from './lobby.js?v=35';
+import { levelOf } from './base.js?v=35';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
@@ -76,13 +76,32 @@ export function makeFlatLobby(X) {
   }
 
   // ── 점수판 ──
-  let last = 1, bump = [0, 0, 0, 0];
+  // 탁구장의 넘김식 점수판. 고리에 걸린 숫자 카드가 점수가 날 때 앞으로 넘어간다. 크기는 예전 띠와 같다
+  let last = 1, card = [[0, 0, -9], [0, 0, -9]]; const FLIP = 0.36;
+  /** 숫자 카드 한 장. up: 1 위 반쪽, -1 아래 반쪽, 0 온장. k: 접힌 정도 */
+  function leaf(q, n, x, y, w, h, c, up = 0, k = 1) {
+    const mid = y + h / 2; q.save(); q.beginPath(); q.rect(x - 1, up < 0 ? mid : mid - h * k, w + 2, up ? (h / 2 + 1) * (up < 0 ? k : 1) + (up > 0 ? h * k : 0) - (up > 0 ? h / 2 + 1 : 0) : h * 2); q.clip(); q.translate(0, mid); q.scale(1, k); q.translate(0, -mid);
+    plate(q, x, y, w, h, c, { n: 2 }); F(q, x + 0.5, y + 1, w - 1, 1, '#fffaf0'); F(q, x + 0.5, y + h - 2, w - 1, 1.5, PAL.cream2); F(q, x + w - 1.5, y + 1, 1, h - 2, PAL.cream2); text(q, `${n}`, x + w / 2, y - 0.5, { font: 'b', k: 2, align: 0.5, color: c === SUN ? PAL.red2 : INK }); q.restore();
+  }
   function score(top) {
-    const { q, W, ox, now } = X.view(), m = X.m(), y = top, h = 20, L = 4, R = W - 4; if (m.score.me !== bump[0]) bump = [m.score.me, m.score.opp, now, 0]; if (m.score.opp !== bump[1]) bump = [m.score.me, m.score.opp, now, 1];
-    plate(q, L, y, R - L, h, NAVY, { n: 2 }); [m.score.me, m.score.opp].forEach((n, i) => { const up = bump[3] === i && now - bump[2] < 0.25 && m.score.me + m.score.opp ? 2 : 0; text(q, `${n}`, ox + (i ? 14 : -14), y - 1 - up, { font: 'b', k: 2.1, align: 0.5, color: up ? SUN : CREAM }); }); F(q, ox - 1, y + 6, 2, 2, CREAM); F(q, ox - 1, y + 12, 2, 2, CREAM);
-    text(q, '도민구', L + 8, y + 4.5, { font: 'b' }); text(q, m.R.name, R - 8, y + 4.5, { font: 'b', align: 1 });
+    const { q, W, ox, now } = X.view(), m = X.m(), y = top, h = 20, L = 4, R = W - 4, N = [m.score.me, m.score.opp];
+    N.forEach((n, i) => { const c = card[i]; if (n !== c[0]) card[i] = n > c[0] ? [n, c[0], now] : [n, n, -9]; });
+    // 판: 나무 테를 두른 남색 판. 위는 빛, 아래는 그늘
+    F(q, L + 2, y + h, R - L - 3, 1.5, 'rgba(58,37,64,.22)'); plate(q, L, y, R - L, h, PAL.brown, { n: 3 }); F(q, L + 1.5, y + 0.5, R - L - 3, 0.5, PAL.tan); plate(q, L + 2, y + 2, R - L - 4, h - 4, NAVY, { n: 1 }); F(q, L + 2.5, y + 2.5, R - L - 5, 1.5, '#475271'); F(q, L + 2.5, y + h - 3, R - L - 5, 0.5, '#8391b0');
+    for (const e of [L + 4, R - 5]) { F(q, e, y + 4.5, 1, 1, PAL.tan); F(q, e, y + h - 5.5, 1, 1, PAL.tan); }
+    // 이름, 그 밑에 이길 때까지의 칸, 서브 넣는 쪽에 공
+    const names = ['도민구', m.R.name], to = Math.min(m.to, 11), P = 3.5; names.forEach((s, i) => {
+      const e = i ? -1 : 1, x = i ? R - 9 : L + 9; text(q, s, x, y + 2.5, { font: 'b', align: i }); for (let j = 0; j < to; j++) F(q, x + (i ? -(j + 1) * P + 1 : j * P), y + 14.5, 2.5, 1.5, j < N[i] ? SUN : '#3f4968');
+      if (m.server === (i ? 'opp' : 'me') && !m.over) ball(q, x + e * (textW(s, 'b') + 5), y + 8, 2, PAL.orange); });
+    F(q, ox - 0.5, y + 6.5, 1.5, 1.5, CREAM); F(q, ox - 0.5, y + 12, 1.5, 1.5, CREAM);
+    N.forEach((n, i) => {
+      const [, was, at] = card[i], t = (now - at) / FLIP, w = Math.max(n, was) > 9 ? 25 : 17, H = 21, x = i ? ox + 4 : ox - 3.5 - w, Y = y - 1, c = m.to - n === 1 && n >= N[1 - i] || n >= m.to ? SUN : CREAM;
+      F(q, x + 1.5, Y + H, w - 1, 1.5, 'rgba(36,26,46,.4)'); plate(q, x + 0.5, Y + 1.5, w, H, PAL.cream2, { n: 2 }); /* 뒤에 놓인 카드 */
+      if (t >= 1 || t < 0) leaf(q, n, x, Y, w, H, c); else { leaf(q, n, x, Y, w, H, c, 1); leaf(q, was, x, Y, w, H, CREAM, -1); if (t < 0.5) leaf(q, was, x, Y, w, H, CREAM, 1, Math.max(0.06, Math.cos(t * Math.PI))); else leaf(q, n, x, Y, w, H, c, -1, Math.max(0.06, -Math.cos(t * Math.PI))); }
+      F(q, x + 0.5, Y + H / 2, w - 1, 0.5, 'rgba(58,37,64,.35)'); for (const r of [3.5, w - 5]) { F(q, x + r - 0.5, Y - 2, 2, 5, INK); F(q, x + r, Y - 1.5, 1, 4, '#c9c6d2'); }
+    });
     if (m.streak) { const s = `벽 ×${m.streak}`, w = textW(s, 'b') + 10; plate(q, L, y + h + 2, w, 13, m.streak >= 3 ? SUN : NAVY, { n: 2 }); text(q, s, L + w / 2, y + h + 3, { font: 'b', align: 0.5, color: m.streak >= 3 ? INK : CREAM }); }
-    const mirror = m.R.rule === 'mirror', p = Math.max(0, mirror ? 1 - m.poise / m.R.poise : m.poise / m.R.poise), bw = Math.min(62, R - ox - 24), bx = R - bw, C = mirror ? SUN : p < 0.3 ? PAL.red : p < 0.6 ? PAL.orange : SUN; last += (p - last) * 0.12; F(q, bx, y + h + 2, bw, 5, INK); F(q, bx + 0.5, y + h + 2.5, bw - 1, 4, '#7f7690'); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * Math.max(last, p), 4, CREAM); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * p, 4, C); if (mirror) for (let i = 1; i < m.R.poise; i++) F(q, bx + bw * i / m.R.poise, y + h + 2, 0.5, 5, INK);
+    const mirror = m.R.rule === 'mirror', p = Math.max(0, mirror ? 1 - m.poise / m.R.poise : m.poise / m.R.poise), bw = Math.min(62, R - ox - 24), bx = R - bw, C = mirror ? SUN : p < 0.3 ? PAL.red : p < 0.6 ? PAL.orange : SUN; last += (p - last) * 0.12; plate(q, bx, y + h + 2, bw, 5.5, '#6d6480', { n: 1 }); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * Math.max(last, p), 4, CREAM); F(q, bx + 0.5, y + h + 2.5, (bw - 1) * p, 4, C); F(q, bx + 1, y + h + 2.5, Math.max(0, (bw - 2) * p), 1, 'rgba(255,250,240,.55)'); for (let i = 1; i < 4; i++) if (!mirror) F(q, bx + bw * i / 4, y + h + 5, 0.5, 1.5, 'rgba(58,37,64,.5)'); if (mirror) for (let i = 1; i < m.R.poise; i++) F(q, bx + bw * i / m.R.poise, y + h + 2, 0.5, 5, INK);
   }
 
   // ── 대진 카드 ──

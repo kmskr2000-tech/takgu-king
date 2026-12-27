@@ -1,7 +1,7 @@
 // 납작한 도트 화면(?full). 색 몇 가지, 짙은 자두색 테두리, 그늘 없는 면. 화면을 가로 360점쯤으로 그려 점째 키운다. docs/flat-design.md
 // toon.js 의 그리기 도구와 이름과 쓰는 법이 같다. toon.js 가 납작한 화면일 때 이쪽으로 넘긴다. 좌표 한 칸은 점 두 개다.
-import { PATHS } from './cel/icons.js?v=34';
-import { AT } from './flat/set.js?v=34';
+import { PATHS } from './cel/icons.js?v=35';
+import { AT } from './flat/set.js?v=35';
 export const PAL = { plum: '#3a2540', black: '#241a2e', gray: '#8d8c9c', gray2: '#74738a', navy: '#454a6d', navy2: '#383b59', cream: '#f3ead6', cream2: '#d8cdbd', skin: '#f6c9a6', skin2: '#dc9f86', red: '#d8434a', red2: '#a8364a', peach: '#f2b189', mauve: '#9d6680', mauve2: '#7c4c69', lav: '#a596bd', purple: '#6e5490', purple2: '#574274', slate: '#647598', slate2: '#4f5d7e', sage: '#7fa088', green: '#5b8a6b', green2: '#46705a', brown: '#7d5a52', brown2: '#5f4348', tan: '#c69a6e', yellow: '#e9bf62', yellow2: '#c79547', orange: '#e08a52', orange2: '#b86a48', blue: '#5b80b8', blue2: '#47659a', pink: '#e093a8' };
 export const INK = PAL.plum, NAVY = '#5a678a', TEAL = PAL.green, SUN = '#f4d38e', CORAL = '#a8506a', PAPER = '#e2dfdb', CREAM = PAL.cream, MAUVE = PAL.mauve;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -157,6 +157,7 @@ let SET = null; export const setImage = (i) => { SET = i; };
 export const piece = (q, n, x, y) => { const [a, b, w, h] = AT[n]; q.drawImage(SET, a, b, w, h, h2(x), h2(y), w / 2, h / 2); };
 /** 소품. x: 가운데, y: 바닥. k: 자리에 맞춘 배율, 점 크기를 지키려고 크게 다를 때만 쓴다 */
 export function goods(q, n, x, y, k = 1) { const [a, b, w, h] = AT['p_' + n]; q.imageSmoothingEnabled = false; if (k > 0.8 && k < 1.2) k = 1; q.drawImage(SET, a, b, w, h, h2(x - w * k / 4), h2(y - h * k / 2), h2(w * k / 2), h2(h * k / 2)); }
+export const pieceOf = (n) => SET && [SET, ...AT[n]];
 export const pieceSize = (n) => [AT[n][2] / 2, AT[n][3] / 2];
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const LINES = { hall: 109, gym: 109, arena: 109, world: 109, brick: 118, room: 142 };

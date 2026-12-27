@@ -1,10 +1,10 @@
 // 커리어의 화면: 상대 고르기, 순위표, 대회, 라켓과 응용기, 수첩, 기술, 길, 결과. 규칙은 career.js, 그리는 도구는 main.js 가 X 로 넘긴다. docs/career-design.md 9절
-import * as CR from './career.js?v=34';
-import { DIVS, FOES, HABITS, habitsOf, matchFor, TYPES } from './foes.js?v=34';
-import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=34';
-import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=34';
-import { COMICS, ENDS, HINT, OLD, OLD_AT, PAGES, progress } from './story.js?v=34';
-import { ball as celBall, tri as celTri, TOON } from './toon.js?v=34';
+import * as CR from './career.js?v=35';
+import { DIVS, FOES, HABITS, habitsOf, matchFor, TYPES } from './foes.js?v=35';
+import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=35';
+import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=35';
+import { COMICS, ENDS, HINT, OLD, OLD_AT, PAGES, progress } from './story.js?v=35';
+import { ball as celBall, tri as celTri, TOON } from './toon.js?v=35';
 
 const RED = '#ff8f78'; // 남색 판 위에서 읽히는 붉은 글자
 const JOSA = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
