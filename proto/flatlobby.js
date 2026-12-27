@@ -1,11 +1,11 @@
 // 납작한 도트 화면의 로비, 첫 화면, 점수판, 대진 카드. 무엇을 보여 줄지는 lobby.js 와 같고 놓는 자리와 그림만 다르다. docs/flat-design.md
-import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=35';
-import { bust as bust_, lamp, net, rug, table } from './toon.js?v=35';
-import { RUG } from './ui.js?v=35';
-import * as CR from './career.js?v=35';
-import { DIVS, FOES } from './foes.js?v=35';
-import { makeLobby, PART } from './lobby.js?v=35';
-import { levelOf } from './base.js?v=35';
+import { lay, ball, CREAM, cutOf, icon, INK, MAUVE, NAVY, oval, PAL, PAPER, plate, poly, SUN, CORAL } from './flat.js?v=36';
+import { bust as bust_, lamp, net, rug, table } from './toon.js?v=36';
+import { RUG } from './ui.js?v=36';
+import * as CR from './career.js?v=36';
+import { DIVS, FOES } from './foes.js?v=36';
+import { makeLobby, PART } from './lobby.js?v=36';
+import { levelOf } from './base.js?v=36';
 
 const SAYS = ['…벽은 응답이 없습니다.', '공이 색으로 보입니다.', '더듬이는 못 본 걸로.', '정복까지 몇 판입니까.'];
 /** 건물 안 물건 자리 [가운데, 발끝(보도 줄에서 위로)] */
