@@ -1,38 +1,39 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { ballX, COUNTER, createMatch, flown, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=38';
-import { Cam } from './cam.js?v=38';
-import { HD } from './hd.js?v=38';
-import * as TN from './toon.js?v=38';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=38';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=38';
-import * as LG from './league.js?v=38';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=38';
-import { POSES } from './sprites.js?v=38';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=38';
-import * as FLOW from './flow.js?v=38';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=38';
-import * as GYM from './gym.js?v=38';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=38';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=38';
-import * as PL from './ploy.js?v=38';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=38';
-import { LADDER, NEED } from './flow.js?v=38';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=38';
-import { AIR, FOES, PLOY, TYPES } from './foes.js?v=38';
-import { lookOf as faceOf, makeSeason } from './season.js?v=38';
-import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=38';
-import * as COMIC from './comic.js?v=38';
-import { prop as storyProp, load as loadProps } from './props.js?v=38';
-import * as SG from './sign.js?v=38';
-import * as CL from './closet.js?v=38';
-import { makeLobby } from './lobby.js?v=38';
-import { makeFlatLobby } from './flatlobby.js?v=38';
+import { ballX, COUNTER, createMatch, flown, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=39';
+import { Cam } from './cam.js?v=39';
+import { HD } from './hd.js?v=39';
+import * as TN from './toon.js?v=39';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=39';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=39';
+import * as LG from './league.js?v=39';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=39';
+import { POSES } from './sprites.js?v=39';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=39';
+import * as FLOW from './flow.js?v=39';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=39';
+import * as GYM from './gym.js?v=39';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=39';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=39';
+import * as PL from './ploy.js?v=39';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=39';
+import { LADDER, NEED } from './flow.js?v=39';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=39';
+import { AIR, FOES, PLOY, TYPES } from './foes.js?v=39';
+import { lookOf as faceOf, makeSeason } from './season.js?v=39';
+import * as PZ from './prize.js?v=39';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=39';
+import * as COMIC from './comic.js?v=39';
+import { prop as storyProp, load as loadProps } from './props.js?v=39';
+import * as SG from './sign.js?v=39';
+import * as CL from './closet.js?v=39';
+import { makeLobby } from './lobby.js?v=39';
+import { makeFlatLobby } from './flatlobby.js?v=39';
 
 if (/[?&]full\b/.test(location.search)) { loadProps(); SG.load(); }
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
 let hd = null; const { TOON } = TN;
-if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(38, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
+if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(39, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
 if (!hd && /[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
 if (hd && !TOON.on) try { await loadArt(28); } catch (e) { console.warn('art', e.message); }
 let U = hd ? 2 : 1, tilt = [0, 0];
@@ -90,7 +91,7 @@ const KEY = FULL ? 'takgu.wall.career' : TEST_GROW ? 'takgu.wall.hand' : TEST_LE
 const BASE = TEST_NIGHT ? { tut: true, tech: ['cut', 'drive', 'jab', 'read'], wins: { sunja: 1, haneul: 1, docheol: 1, yuna: 1, xeno: 1 }, ...(TEST_LEAGUE ? { hung: ['sunja', 'haneul'] } : TEST_KING ? { hung: ['sunja'] } : {}) } : {};
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = FLOW.load(read(KEY), FULL ? FLOW.newCareerSave(read('takgu.wall.full')) : BASE); // 전체판은 승급 리그다. 앞선 판의 저장은 지우지 않고 탁구장과 설정만 가져온다
-if (FULL) { GYM.careerItems(); thaw(save.career); } // 시 리그가 없던 때의 '준비 중' 저장을 풀어 준다
+if (FULL) { GYM.careerItems(); thaw(save.career); PZ.backfill(save); } // 시 리그가 없던 때의 '준비 중' 저장을 풀어 준다
 if (FULL && !read(KEY)?.scout) { save.scout = 1; if (save.tut && save.wins.sunja) save.recap = true; } // 주인공이 외계 정찰병이 되기 전의 저장에 한 번만 알린다
 const LATE = TEST_GROW ? ['dues', 'ending', 'finale'].filter((id) => !save.seen.includes(id) || id === 'ending' && !save.ended) : []; save.ended = true; // 이 셋은 시험 주소에서도 때가 되면 한 번 보여준다. 'ending' 은 예전 저장에 본 것으로 잘못 적혀 있어 한 번 지운다
 if (TEST_NIGHT) { save.seen = ['intro', ...FLOW.SCENES.map((c) => c.id).filter((c) => !LATE.includes(c))]; save.used = Object.keys(FLOW.THINGS); } // 시험 주소는 장면을 건너뛴다
@@ -830,7 +831,7 @@ function tieScreen() {
 }
 let peek = null; // 선반에서 보고 있는 사인볼
 /** 전체판의 옷장: 종류별로 나누고, 누르면 위에서 입어 본다 */
-let rack = 'bat'; const pics = new Map(), OLD_KIND = { rubber: 'bat', top: 'top', band: 'head', face: 'head' };
+let rack = 'bat', rackAt = 0; const pics = new Map(), OLD_KIND = { rubber: 'bat', top: 'top', band: 'head', face: 'head' };
 const RACK = !FULL ? [] : [...BALL_IDS.map((id) => ({ id, kind: OLD_KIND[BALLS[id].wear[0]], slot: BALLS[id].wear[0], val: BALLS[id].wear[1], name: BALLS[id].gift, say: '', cost: 0, how: WEAR[id][1], has: () => has(id) })), ...(TOON.flat ? CL.GOOD_IDS.map((id) => { const g = CL.GOODS[id]; return { id, kind: g.kind, slot: g.slot, val: id, name: g.name, say: g.say, cost: g.cost, tell: CL.GEAR[id]?.tell, how: g.when?.[1], has: () => CL.owned(save, id) }; }) : [])];
 const RACKS = CL.KINDS.filter(([k]) => RACK.some((g) => g.kind === k));
 /** 탁구채와 바지 그림 한 칸. 큰 그림을 게임과 같은 도트로 굳힌다 */
@@ -857,12 +858,13 @@ function closet() {
   if (own) btn('wear', tx - 2, P + PH - 30, 72, 25, on ? '벗는다' : g.kind === 'fx' || g.kind === 'bat' ? '쓴다' : '입는다', () => { save.wear = { ...save.wear, [g.slot]: on ? undefined : g.val }; store(); }, { main: true });
   else if (!g.how && !short) btn('buy', tx - 2, P + PH - 30, 72, 25, '산다', () => { if (CL.buyWear(save, g.id)) { save.wear = { ...save.wear, [g.slot]: g.val }; store(); sfx.win(); } }, { main: true });
   else if (short) text(q, money == null ? '회비가 모이면 산다' : `${g.cost - money} 더 필요하다`, tx, P + PH - 21, { font: 's', color: 'l' });
-  const CELL_H = H > 372 ? 48 : 40, Q = P + PH + 4, tw = 168 / RACKS.length; RACKS.forEach(([k, name], i) => { const a = rack === k, x = Math.round(ox - 84 + i * tw), w = Math.round(ox - 84 + (i + 1) * tw) - x - 1; buttons.push({ id: `k_${k}`, x, y: Q - 1, w, h: 23, go: () => { rack = k; peek = null; } }); board(q, x, Q, w, 20, a ? 'red' : 'dark', { depth: 1, plain: true }); text(q, name, x + w / 2, Q + 4, { font: 'b', align: 0.5, color: a ? 'c' : 'l' }); });
-  list.forEach((v, i) => {
+  const CELL_H = H > 372 ? 48 : 40, Q = P + PH + 4, tw = 168 / RACKS.length; RACKS.forEach(([k, name], i) => { const a = rack === k, x = Math.round(ox - 84 + i * tw), w = Math.round(ox - 84 + (i + 1) * tw) - x - 1; buttons.push({ id: `k_${k}`, x, y: Q - 1, w, h: 23, go: () => { rack = k; peek = null; rackAt = 0; } }); board(q, x, Q, w, 20, a ? 'red' : 'dark', { depth: 1, plain: true }); text(q, name, x + w / 2, Q + 4, { font: 'b', align: 0.5, color: a ? 'c' : 'l' }); });
+  const cap = 5 * Math.max(1, Math.floor((H - 40 - Q - 25 + 3) / (CELL_H + 3))), pages = Math.ceil(list.length / cap); rackAt = Math.min(rackAt, pages - 1); list.slice(rackAt * cap, (rackAt + 1) * cap).forEach((v, i) => {
     const got = v.has(), X = ox - 84 + (i % 5) * 34, Y = Q + 25 + Math.floor(i / 5) * (CELL_H + 3), w = 32, h = CELL_H, worn = got && save.wear[v.slot] === v.val, sel = v.id === g.id; buttons.push({ id: `b_${v.id}`, x: X, y: Y, w: 34, h: h + 3, go: () => { peek = v.id; } }); board(q, X, Y, w, h, sel ? 'card' : 'dark', { plain: true }); rackIcon(v, X, Y, w, h, got || !v.how); if (v.tell) { rect(q, X + 2, Y + 2, 9, 9, PERK); rect(q, X + 4, Y + 6, 5, 1, 'c'); rect(q, X + 6, Y + 4, 1, 5, 'c'); } // 효과가 있는 것
     if (sel) for (const [a, c, W_, H_] of [[0, 0, w, 1.5], [0, h - 1.5, w, 1.5], [0, 0, 1.5, h], [w - 1.5, 0, 1.5, h]]) rect(q, X + a, Y + c, W_, H_, '#ffd65a');
     if (worn) { rect(q, X + w - 10, Y + 1, 9, 9, '#3f9a5a'); for (const [a, c] of [[2, 4], [3, 5], [4, 4], [5, 3], [6, 2]]) rect(q, X + w - 10 + a, Y + 1 + c, 1, 2, 'c'); } else if (!got && !v.how) { const s = `${v.cost}`, W_ = Math.max(18, textW(s, 's') + 5); rect(q, X + w - W_ - 1, Y + h - 11, W_, 10, INKY); text(q, s, X + w - 1 - W_ / 2 - textW(s, 's') / 2, Y + h - 10, { font: 's', color: 'y' }); }
   });
+  if (pages > 1) { btn('page', ox - 84, H - 38, 58, 30, `${rackAt + 1}/${pages}쪽`, () => { rackAt = (rackAt + 1) % pages; sfx.page(); }); btn('back', ox - 22, H - 38, 106, 30, '다 됐다', toGym); return; }
   btn('back', ox - 50, H - 38, 100, 30, '다 됐다', toGym);
 }
 const INKY = '#3a2540'; const PERK = '#2f7d55'; // 효과가 있는 옷의 표시
@@ -1381,7 +1383,7 @@ function setupPanel() {
   row('snd', 0, `소리 ${o.snd ? '켬' : '끔'}`, () => { o.snd = !o.snd; setSound(o.snd); store(); }); row('vib', 1, `진동 ${o.vib ? '켬' : '끔'}`, () => { o.vib = !o.vib; buzz(30); store(); });
   if (hd) row('cam', 2, `카메라 ${camOn() ? '켬' : '끔'}`, () => { o.cam = !camOn(); store(); });
   if (HANDY) row('pace', 1 + n, `공 빠르기 ${PACES[paceNow()][0]}`, () => { o.pace = (paceNow() + 1) % 3; store(); });
-  row('reset', 2 + n, setup === 2 ? '정말? 한 번 더' : '처음부터', () => { if (setup === 1) { setup = 2; return; } setup = 0; go(() => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, FLOW.fresh(), FULL ? FLOW.newCareerSave(null) : {}, { opt: o }); if (FULL) save.gym = GYM.newGym(save); store(); scene = null; run = null; pick = null; screen = 'title'; m = null; }); }, setup === 2 ? { skin: { fill: 'r', hi: 'O', lo: 'R' } } : {});
+  row('reset', 2 + n, setup === 2 ? '정말? 한 번 더' : '처음부터', () => { if (setup === 1) { setup = 2; return; } setup = 0; go(() => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, FLOW.fresh(), FULL ? FLOW.newCareerSave(null) : {}, { opt: o }); if (FULL) { save.gym = GYM.newGym(save); PZ.backfill(save); } store(); scene = null; run = null; pick = null; screen = 'title'; m = null; }); }, setup === 2 ? { skin: { fill: 'r', hi: 'O', lo: 'R' } } : {});
   if (TOON.on) { btn('credits', ox - 62, y + 28 + (3 + n) * 35, 58, 29, '만든 이', () => { setup = 3; }); btn('close', ox + 2, y + 28 + (3 + n) * 35, 60, 29, '닫는다', () => { setup = 0; }, { main: true }); return; }
   row('close', 3 + n, '닫는다', () => { setup = 0; }, { main: true });
 }

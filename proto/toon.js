@@ -1,9 +1,9 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=38';
-import * as FL from './flat.js?v=38';
-import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=38';
-import { EYE, KIN, kin } from './kin.js?v=38';
+import { PATHS } from './cel/icons.js?v=39';
+import * as FL from './flat.js?v=39';
+import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setGifts, setSheet } from './closet.js?v=39';
+import { EYE, KIN, kin } from './kin.js?v=39';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -18,7 +18,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 export async function loadToon(v, flat = false) {
   const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n === 'mask' ? 'minku' : n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
   const font = async (name, file) => { try { const f = new FontFace(name, `url(cel/${file}.woff2?v=${v})`); await f.load(); document.fonts.add(f); } catch { /* 기기 글꼴로 나온다 */ } };
-  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set, [['duck', setDuck], ['fx', setSheet], ['out', FL.setOut]].map(([n, put]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { put(i); ok(); }; i.onerror = () => no(new Error(n)); i.src = `flat/${n}.png?v=${v}`; })))); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
+  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set, [['duck', setDuck], ['fx', setSheet], ['wear', setGifts], ['out', FL.setOut]].map(([n, put]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { put(i); ok(); }; i.onerror = () => no(new Error(n)); i.src = `flat/${n}.png?v=${v}`; })))); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
   await Promise.all([...SHEETS, 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
 }
 

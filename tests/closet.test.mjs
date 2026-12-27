@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playBot } from '../proto/bot.js?v=38';
-import { earn } from '../proto/gym.js?v=38';
-import { createMatch } from '../proto/sim.js?v=38';
+import { playBot } from '../proto/bot.js?v=39';
+import { earn } from '../proto/gym.js?v=39';
+import { createMatch } from '../proto/sim.js?v=39';
 import { BATS, buyWear, CLOTH, FX, GEAR, GOOD_IDS, GOODS, HATS, HEAD, KINDS, LEGS, owned, PAD } from '../proto/closet.js';
 
 const save = (dues) => ({ gym: { dues }, career: { book: {}, trophies: [] } });
@@ -15,9 +15,9 @@ test('옷장: 이겨서 얻는 것은 회비로 못 산다', () => {
   const s = save(9999); for (const id of ['saucer', 'crown']) { assert.equal(buyWear(s, id), false); assert.equal(owned(s, id), false); }
   s.career.book.xeno = { w: 1 }; s.career.trophies.push({ div: 4 }); assert.ok(owned(s, 'saucer')); assert.ok(owned(s, 'crown')); assert.equal(s.gym.dues, 9999);
 });
-test('옷장: 모든 물건에 그림이 있고, 종류마다 한 화면(열 칸)에 들어간다', () => {
+test('옷장: 모든 물건에 그림이 있고, 종류마다 두 쪽(스무 칸)에 들어간다', () => {
   const art = { bat: BATS, top: CLOTH, pants: LEGS, head: HATS, fx: FX }; for (const id of GOOD_IDS) assert.ok(art[GOODS[id].kind][id], id);
-  const old = { bat: 1, top: 5, head: 2 }; for (const [k] of KINDS) assert.ok(GOOD_IDS.filter((id) => GOODS[id].kind === k).length + (old[k] ?? 0) <= 10, k);
+  const old = { bat: 1, top: 5, head: 2 }; for (const [k] of KINDS) assert.ok(GOOD_IDS.filter((id) => GOODS[id].kind === k).length + (old[k] ?? 0) <= 20, k);
   assert.equal(HEAD.length, 12); assert.equal(PAD.length, 12);
 });
 test('착용 효과: 일부에만 있고, 안 쓰면 규칙이 그대로다', () => {
