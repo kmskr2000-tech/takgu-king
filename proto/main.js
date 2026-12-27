@@ -1,29 +1,30 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=34';
-import { Cam } from './cam.js?v=34';
-import { HD } from './hd.js?v=34';
-import * as TN from './toon.js?v=34';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=34';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=34';
-import * as LG from './league.js?v=34';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=34';
-import { POSES } from './sprites.js?v=34';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=34';
-import * as FLOW from './flow.js?v=34';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=34';
-import * as GYM from './gym.js?v=34';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=34';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=34';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=34';
-import { LADDER, NEED } from './flow.js?v=34';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=34';
-import { FOES, TYPES } from './foes.js?v=34';
-import { lookOf as faceOf, makeSeason } from './season.js?v=34';
-import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=34';
-import * as COMIC from './comic.js?v=34';
-import * as CL from './closet.js?v=34';
-import { makeLobby } from './lobby.js?v=34';
-import { makeFlatLobby } from './flatlobby.js?v=34';
+import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=35';
+import { Cam } from './cam.js?v=35';
+import { HD } from './hd.js?v=35';
+import * as TN from './toon.js?v=35';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=35';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=35';
+import * as LG from './league.js?v=35';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=35';
+import { POSES } from './sprites.js?v=35';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=35';
+import * as FLOW from './flow.js?v=35';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=35';
+import * as GYM from './gym.js?v=35';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=35';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=35';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=35';
+import { LADDER, NEED } from './flow.js?v=35';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=35';
+import { FOES, TYPES } from './foes.js?v=35';
+import { lookOf as faceOf, makeSeason } from './season.js?v=35';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=35';
+import * as COMIC from './comic.js?v=35';
+import { prop as storyProp } from './props.js?v=35';
+import * as CL from './closet.js?v=35';
+import { makeLobby } from './lobby.js?v=35';
+import { makeFlatLobby } from './flatlobby.js?v=35';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
@@ -1112,7 +1113,7 @@ function reportScreen(L, t, { recv = false, head = null, click = true } = {}) {
 }
 /** 만화 한 쪽. 그림은 comic.js, 인물은 경기와 같은 동작표를 크게 쓴다 */
 function comicPage(id, t) {
-  front(); if (hd) cam.cut(); COMIC.draw({ q, W, H, text, textW, hero: heroKey, balloon: (s, x, y) => balloon([s], x, y), racket: (_, x, y, c, k) => racketIcon(x, y, c, true, k),
+  front(); if (hd) cam.cut(); COMIC.draw({ q, W, H, text, textW, hero: heroKey, balloon: (s, x, y) => balloon([s], x, y), back: TN.backdrop,
     figure: (_, key, a, f, x, y, size, flip) => { if (TOON.on) { TN.figure(q, key, a, f, x, y, { size, flip, now }); return; } q.save(); q.translate(x, y); q.scale(size / 58, size / 58); drawFigure(q, key, POSES[a] ? a : 'idle', f, 0, 0, { flip }); q.restore(); } }, id, t);
 }
 /** 벽 뒤에서 나온 낡은 수첩 한 장. 마지막 장은 두 사람의 글씨다 */
@@ -1135,6 +1136,7 @@ function cover(n, t) {
 /** 문에 붙은 쪽지를 가까이 */
 function paperCard(b, t) {
   const k = Math.min(1, t / 0.18), w = Math.max(textW(b[1], 'b', ART.on ? 2 : 1), textW(b[2], 'b')) + 26, x = Math.round(ox - w / 2), y = Math.round(oy + 58 - (1 - k) * 14); front(); board(q, x, y, w, 62, 'paper'); rect(q, ox - 10, y - 4, 20, 8, '#d8c48e');
+  const gift = { '사람 가면': 'mask', '새마을 탁구왕': 'cup' }[b[1]]; if (gift) storyProp(q, gift, ox, y - 2, 1);
   text(q, b[1], ox, y + 11, { font: 'b', k: ART.on ? 2 : 1, align: 0.5, color: 'k' }); text(q, b[2], ox, y + 42, { font: 'b', align: 0.5, color: 'R' });
 }
 function sceneDraw() {

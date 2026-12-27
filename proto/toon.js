@@ -1,9 +1,9 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=34';
-import * as FL from './flat.js?v=34';
-import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=34';
-import { EYE, KIN, kin } from './kin.js?v=34';
+import { PATHS } from './cel/icons.js?v=35';
+import * as FL from './flat.js?v=35';
+import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=35';
+import { EYE, KIN, kin } from './kin.js?v=35';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -32,6 +32,8 @@ export function text(q, s, x, y, { color, font, align, line, k }) {
 }
 
 // ── 판, 단추, 아이콘 ────────────────────────────────
+/** 납작한 화면의 배경 그림 한 장 [그림, x, y, 폭, 높이]. 다른 화풍이면 없다 */
+export const backdrop = (n) => (TOON.flat ? FL.pieceOf(n) : null);
 export function round(q, x, y, w, h, r = 2.5) { if (TOON.flat) return FL.round(q, x, y, w, h, r); r = Math.max(0, Math.min(r, w / 2, h / 2)); q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); }
 /** 비스듬한 판 */
 export function slant(q, x, y, w, h, c, k = 0.16) { if (TOON.flat) return FL.slant(q, x, y, w, h, c, k); const d = h * k; q.fillStyle = c; q.beginPath(); q.moveTo(x + d, y); q.lineTo(x + w, y); q.lineTo(x + w - d, y + h); q.lineTo(x, y + h); q.closePath(); q.fill(); }
