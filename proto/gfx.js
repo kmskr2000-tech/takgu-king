@@ -1,11 +1,11 @@
 // 캔버스 위의 도트 도구: 글자, 판, 스프라이트 굽기
-import { board } from './ui.js?v=33';
-import { ART, person, small } from './art.js?v=33';
-import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=33';
-import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=33';
-import { FONT } from './font.js?v=33';
-import { TEXT } from './font-text.js?v=33';
-import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=33';
+import { board } from './ui.js?v=34';
+import { ART, person, small } from './art.js?v=34';
+import { lay, mute, onSurf, PAL as FLATS, plate, CREAM } from './flat.js?v=34';
+import { TOON, INK, NAVY, round, figure as cel, text as celText, textW as celW } from './toon.js?v=34';
+import { FONT } from './font.js?v=34';
+import { TEXT } from './font-text.js?v=34';
+import { PAL, POSES, FW, FH, FOOT, figure, mix } from './sprites.js?v=34';
 
 export const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const FLAT = { k: FLATS.plum, n: '#4c5676', N: '#5a678a', g: '#7785a4', G: '#9aa3b8', l: '#c6c5d0', w: '#ece7e2', c: FLATS.cream, y: '#f4d38e', M: '#a9cdb0', r: '#c8505f', O: '#e08a52', a: '#c3a0e6', v: '#9cc4f2', u: '#5b80b8', p: '#6e5490', q: FLATS.pink, '#10132a': '#ece5da', '#1a1c33': '#d8cdbd', '#3d456b': '#b9b1c0', '#3a2a3c': CREAM, '#e0a53c': FLATS.plum };
@@ -103,8 +103,8 @@ export function sprite(who, anim, f, face = null, variant = null) {
   for (let y = 0; y < FH * u; y++) for (let x = 0; x < FW * u; x++) { const p = g.get(x, y); if (p === '.') continue; q.fillStyle = variant === 'ink' ? PAL.k : variant === 'white' ? PAL.c : PAL[p] ?? p; q.fillRect(x, y, 1, 1); }
   bank.set(key, c); return c;
 }
-export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null, float = false, far = false, size = 0 } = {}) {
-  if (TOON.on) { cel(q, who, anim, f, x, y, { flip, variant, far, size, front: q === HDS.ui, cast: q === HDS.layer, float, now: performance.now() / 1000 }); return; }
+export function drawFigure(q, who, anim, f, x, y, { flip = false, face = null, variant = null, float = false, far = false, size = 0, walk = null } = {}) {
+  if (TOON.on) { cel(q, who, anim, f, x, y, { walk, flip, variant, far, size, front: q === HDS.ui, cast: q === HDS.layer, float, now: performance.now() / 1000 }); return; }
   let c = sprite(who, anim, Math.min(f, POSES[anim].length - 1), face, variant); if (far && ART.on) c = small(c); x = Math.round(x); y = Math.round(y);
   if (HDS.on && q === HDS.layer && !float) HDS.cast(x, y);
   if (!flip) { q.drawImage(c, x - FW / 2, y - FOOT, FW, FH); return; }

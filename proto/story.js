@@ -1,11 +1,11 @@
 // 커리어의 이야기: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면. 화면과 분리된 규칙. docs/career-design.md 8절
-import { backOf, formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=33';
-import { DIVS, FOES } from './foes.js?v=33';
-import { RIVALS } from './sim.js?v=33';
-import { BASE, levelOf } from './base.js?v=33';
-import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=33';
-import { found, nudge, toLearn } from './learn.js?v=33';
-import { FUSE } from './sim.js?v=33';
+import { backOf, formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=34';
+import { DIVS, FOES } from './foes.js?v=34';
+import { RIVALS } from './sim.js?v=34';
+import { BASE, levelOf } from './base.js?v=34';
+import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=34';
+import { found, nudge, toLearn } from './learn.js?v=34';
+import { FUSE } from './sim.js?v=34';
 
 export const isCareer = (s) => s.mode === 'career';
 const cupWon = (s) => s.hung.includes('sunja'), shown = (s) => !!s.career?.show.length, at = (s) => (s.career?.season ? s.career.div : -1), inCup = (s, d) => at(s) === d && s.career.phase === 'cup' && s.career.cup.i === 0;
@@ -18,8 +18,8 @@ const techDue = (s) => (s.career?.cur ? null : Object.keys(s.note).find((k) => s
 export const may = (s, c) => !c.teach || (free(s) && !(c.teach > 1 && techDue(s)) && !(c.teach > 2 && handDue(s)));
 /** 장면. 틀은 flow.js 의 SCENES 와 같다. to: 장면이 끝나면 여는 화면, ahead: 연말 보고보다 먼저 나온다. '#comic' 만화 칸(comic.js), '#old' 낡은 수첩 한 장 */
 export const SCENES = [
-  { id: 'first', must: true, when: (s) => s.wins.sunja, cast: { sunja: [52] }, lines: [['sunja', '사람하고도 되네.'], ['minku', '…손이 떨립니다.'], ['#report', ['지구인 약함.', '정복 용이.']], ['sunja', '나 하나 이기고 지구를 재냐.'], ['sunja', '내 커트부터 훔쳐 가.']] },
-  { id: 'entry', must: true, to: 'table', when: (s) => s.tech.includes('cut') && !!s.career, cast: { sunja: [52] }, lines: [['#cover', ['1부', '구 리그', '다섯 부 위에 세계가 있다.']], ['sunja', '구 리그에 네 이름 냈다.'], ['minku', '…제 이름을요?'], ['#paper', '구 리그 참가 신청', '새마을 탁구장 도민구'], ['minku', '규정상 가장 강한 자만'], ['minku', '꺾으면 됩니다.'], ['sunja', '그 사람, 다섯 층 위다.'], ['sunja', '일곱 판 쳐서 4위 안이면'], ['sunja', '구청장배다.'], ['#report', ['정정.', '표본 부족.', '조사 연장.']]] },
+  { id: 'first', must: true, when: (s) => s.wins.sunja, cast: { sunja: [52] }, lines: [['sunja', '사람하고도 되네.'], ['minku', '…손이 떨립니다.'], ['sunja', '벽은 준 대로만 준다.'], ['sunja', '사람은 안 그래.'], ['#report', ['지구인 약함.', '정복 용이.']], ['sunja', '뭘 그리 적냐.'], ['sunja', '아까 깔려 온 공 있지.'], ['sunja', '그게 커트다. 내 밥줄.'], ['sunja', '벽에 대고 훔쳐 가 봐.']] },
+  { id: 'entry', must: true, to: 'table', when: (s) => s.tech.includes('cut') && !!s.career, cast: { sunja: [52] }, lines: [['#cover', ['1부', '구 리그', '다섯 부 위에 세계가 있다.']], ['sunja', '세계 챔피언 보고 싶다며.'], ['sunja', '구 리그에 네 이름 냈다.'], ['minku', '…제 이름을요?'], ['#paper', '구 리그 참가 신청', '새마을 탁구장 도민구'], ['minku', '규정상 가장 강한 자만'], ['minku', '꺾으면 됩니다.'], ['sunja', '그 사람, 다섯 층 위다.'], ['sunja', '일곱 판 쳐서 4위 안이면'], ['sunja', '구청장배다.'], ['#report', ['정정.', '표본 부족.', '조사 연장.']]] },
   { id: 'dues', teach: 2, when: (s) => s.seen.includes('entry') && s.career?.no > 0 && (s.career.season.r > 1 || s.career.no > 1 || s.career.div > 0), cast: { sunja: [52] }, lines: [['sunja', '구경꾼이 생겼네.'], ['sunja', '회비는 받아야지.'], ['minku', '…관측당하는 쪽입니까.']] },
   { id: 'kit', must: true, when: (s) => s.kit?.length > 0, cast: { sunja: [52, 0] }, lines: [['sunja', '남의 걸 베꼈다며.'], ['minku', '…표본 채취입니다.'], ['sunja', '아무 때나 쓰면 독이다.'], ['sunja', '상대 보고 골라 끼워.']] },
   { id: 'cup', must: true, when: (s) => s.career?.phase === 'cup' && !cupWon(s), cast: { sunja: [52] }, lines: (s) => [['#cover', ['대회', '구청장배', '세 판. 우승하면 못 하나.']], ['sunja', `${s.career.cup.rank}등이면 공이 ${s.career.cup.all}개다.`], ['sunja', '지면 하나씩 깨진다.'], ['sunja', '결승에는 내가 있다.'], ['minku', '…이미 이겼습니다.'], ['sunja', '그날은 가르친 거다.'], ['sunja', '삼십 년째 내 대회다.']] },
@@ -67,7 +67,7 @@ for (const c of SCENES) if (c.teach || FRESH.includes(c.id)) c.take = mark;
 /** 제노가 이십 년 전에 쓴 낡은 수첩. 다섯 장, 마지막 장에는 오순자의 글씨 한 줄뿐이다 */
 export const OLD = [['지구인 약함.', '정복 용이.'], ['아줌마가 밥을 줌.', '대가 없음.', '이유 조사 중.'], ['가장 강한 자를 꺾으면', '이 별은 본국의 것이 된다.', '방법을 찾았다.', '내가 가장 강한 자가 되면 된다.'], ['약속함.', '돌아오지 않기로 함.', '돌아오면 지고 싶어질 것 같음.'], ['밥은 먹고 다녀라.']];
 /** 다시 볼 수 있는 것: [이름, 이 장면을 본 뒤에 열린다] */
-export const COMICS = { crash: ['불시착', 'intro'], peg: ['삼십 년 쓴 라켓', 'xeno'], pledge: ['약속', 'win1'], answer: ['벽의 대답', 'kr'], antenna: ['제노의 머리띠', 'up2'], reports: ['240통', 'asia'], lock: ['두 정찰병', 'cup4'] }, OLD_AT = ['up', 'win1', 'up2', 'win3', 'cup4'];
+export const COMICS = { crash: ['불시착', 'intro'], meet: ['벽값', 'intro'], peg: ['삼십 년 쓴 라켓', 'xeno'], pledge: ['약속', 'win1'], answer: ['벽의 대답', 'kr'], antenna: ['제노의 머리띠', 'up2'], reports: ['240통', 'asia'], lock: ['두 정찰병', 'cup4'] }, OLD_AT = ['up', 'win1', 'up2', 'win3', 'cup4'];
 
 /** 수첩의 사람들. 부마다 한 쪽, 마지막 쪽은 라이벌 */
 export const PAGES = [...DIVS.map((_, d) => Object.values(FOES).filter((f) => f.div === d && !f.rival).map((f) => f.id)), DIVS.map((d) => d.host)], PEOPLE = PAGES.flat();

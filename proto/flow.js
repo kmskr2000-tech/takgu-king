@@ -1,7 +1,7 @@
 // 게임의 흐름: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면 하나. 화면과 분리된 규칙이라 시험할 수 있다.
-import { NIGHTS, RIVALS, stageOf } from './sim.js?v=33';
-import { foeOf, TEAMS } from './league.js?v=33';
-import * as STORY from './story.js?v=33';
+import { NIGHTS, RIVALS, stageOf } from './sim.js?v=34';
+import { foeOf, TEAMS } from './league.js?v=34';
+import * as STORY from './story.js?v=34';
 
 export const LADDER = ['sunja', 'haneul', 'docheol', 'yuna', 'xeno'];
 export const NEED = 5; // 상대의 장기를 이만큼 잘 받아내면 베낄 수 있다
@@ -99,12 +99,14 @@ export const INTRO = [ // 초, [말하는 사람, 대사]. 그림 다섯 장은 
   { len: 5.8, say: [['sunja', '신청서는 내가 썼다.'], ['minku', '…네?']] },
 ];
 
-/** 전체판의 인트로. pic: 위 다섯 그림 가운데 하나, 'r' 은 검은 화면에 찍히는 보고, 'c' 는 만화 칸 */
+/** 인트로에서 말 한 줄이 떠 있는 시간(초). 누르면 바로 다음 줄로 간다 */
+export const TALK = 2.4;
+/** 전체판의 인트로. pic: 위 다섯 그림 가운데 하나, 'r' 은 검은 화면에 찍히는 보고, 'c' 는 만화 칸. 1 은 탁구장에서 둘이 나누는 말이고 head 는 때와 곳이다 */
 export const SCOUT = [
   { pic: 'r', len: 8.4, head: '정찰 보고 제1호', say: [[null, '대상: 지구.'], [null, '정복: 미착수.'], [null, '조건: 최강자를 꺾을 것.'], [null, '착륙 실패. 통신기 파손.']] },
-  { pic: 'c', len: 11.2, comic: 'crash', say: [] },
-  { pic: 1, len: 7, say: [['sunja', '이제 사람하고 쳐라.'], ['minku', '…임무에 없습니다.']] },
-  { pic: 4, len: 5.4, say: [['sunja', '벽은 답 안 하잖아.'], ['minku', '…']] },
+  { pic: 'c', len: 8.6, comic: 'crash', say: [] },
+  { pic: 'c', len: 13.8, comic: 'meet', say: [] },
+  { pic: 1, len: 2.6 + 11 * TALK, head: '십 년 뒤, 밤 열 시', say: [['sunja', '문 닫는다. 또 벽이냐.'], ['minku', '…물을 것이 있습니다.'], ['minku', '가장 강한 지구인은.'], ['sunja', '탁구로? 세계 챔피언.'], ['sunja', '나는 구청장배까지다.'], ['sunja', '그것만 삼십 년 이겼다.'], ['minku', '…그 사람과 치겠습니다.'], ['sunja', '벽만 친 놈하고 누가 쳐.'], ['sunja', '사람부터 이겨라.'], ['sunja', '나부터. 불은 켜 두마.'], ['minku', '…지금 말입니까.']] },
 ];
 export const introOf = (s) => (STORY.isCareer(s) ? SCOUT : INTRO);
 

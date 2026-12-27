@@ -1,9 +1,9 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=33';
-import * as FL from './flat.js?v=33';
-import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=33';
-import { EYE, KIN, kin } from './kin.js?v=33';
+import { PATHS } from './cel/icons.js?v=34';
+import * as FL from './flat.js?v=34';
+import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=34';
+import { EYE, KIN, kin } from './kin.js?v=34';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -129,9 +129,10 @@ function cell(key, n, variant) {
   if (who === 'minku' && !variant) { dye(q, CW, CH, FOOT, P, TOON.flat ? n : -1); if (TOON.flat) dress(q, n, { band: P[2], rubber: P[3], face: !!mask }); } if (KIN[who] && !variant) kin(q, CW, CH, FOOT, who); const E = TOON.flat && !variant && EYE[KIN[who]?.of ?? who]?.[n]; if (E) { q.fillStyle = who === 'xeno' ? '#2a3f78' : '#241c2c'; for (const i of [0, 2]) q.fillRect(E[i] - 3.5, E[i + 1] - 4.5, 7, 9); } if (variant) { q.globalCompositeOperation = 'source-in'; q.fillStyle = variant === 'ink' ? '#101a2c' : '#ffffff'; q.fillRect(0, 0, CW, CH); } bank.set(id, c); return c;
 }
 /** x, y 는 발 가운데. size: 키를 바꿔 그린다(경기의 민구) */
-export function figure(q, key, anim, f, x, y, { flip = false, variant = null, far = false, size = 0, front = false, cast = false, float = false, now = 0 } = {}) {
+export function figure(q, key, anim, f, x, y, { flip = false, variant = null, far = false, size = 0, front = false, cast = false, float = false, now = 0, walk = null } = {}) {
+  if (TOON.flat && anim === 'step' && !front) { anim = 'ready'; walk ??= { step: Math.floor(now * 26) % 8, right: !flip }; } // 옮겨 갈 때 팔은 준비 자세 그대로, 다리만 움직인다
   const who = key.split(':')[0], hero = who === 'minku', L = POSE[anim] ?? POSE.idle, n = hero && front ? FRONT[anim] ?? L[Math.min(f, L.length - 1)] : L[Math.min(f, L.length - 1)], [px, h] = SIZE[who], k = (size || h) * (far ? 0.88 : 1) / px, S = k * px;
-  if (TOON.flat) { const v = variant && variant !== 'null' ? variant : null; FL.figure(q, `${key}|${n}|${v}`, () => cell(key, n, null), x, y, k * 2, { mirror: hero ? flip : !flip, variant: v, cast: cast && !float, h: S, bob: ['idle', 'ready', 'sign'].includes(anim) && Math.sin(now * (anim === 'ready' ? 7 : 3) + px) > 0, lift: anim === 'fist' && Math.sin(now * 9) > 0 ? 1.5 : anim === 'step' && f % 2 ? 1.5 : 0 }); return; }
+  if (TOON.flat) { const v = variant && variant !== 'null' ? variant : null; FL.figure(q, `${key}|${n}|${v}`, () => cell(key, n, null), x, y, k * 2, { mirror: hero ? flip : !flip, variant: v, cast: cast && !float, h: S, bob: ['idle', 'ready', 'sign'].includes(anim) && Math.sin(now * (anim === 'ready' ? 7 : 3) + px) > 0, walk: walk && { ...walk, at: hero ? FL.HIPS[n] : n === 1 ? FL.CREW[KIN[who]?.of ?? who] : null }, lift: anim === 'fist' && Math.sin(now * 9) > 0 ? 1.5 : anim === 'step' && f % 2 ? 1.5 : 0 }); return; }
   if (cast && !float) { q.fillStyle = 'rgba(8,28,48,.34)'; q.beginPath(); q.ellipse(x + S * 0.06, y - S * 0.012, S * 0.3, S * 0.05, 0, 0, 7); q.fill(); }
   const breath = anim === 'idle' || anim === 'ready' || anim === 'sign' ? 1 + Math.sin(now * (anim === 'ready' ? 7 : 3) + px) * 0.008 : anim === 'fist' ? 1 + Math.abs(Math.sin(now * 7)) * 0.03 : 1, mirror = hero ? flip : !flip; // 상대 그림은 이미 이쪽을 본다
   q.save(); q.translate(x, y - (anim === 'step' && f % 2 ? S * 0.025 : 0)); q.scale(mirror ? -k : k, k * breath); q.drawImage(cell(key, n, variant), -CW / 2, -FOOT); q.restore();
@@ -183,7 +184,7 @@ export class ToonView {
     q.drawImage(I, 0, row, I.width, I.height - row, ox - w / 2, Y, w, (I.height - row) * fk); q.drawImage(I, 0, 0, I.width, row, ox - w / 2, Y - row * k, w, row * k + 0.3);
     if (table_) table(q, ox, oy + 122, 39.1, oy + 230, 60, 36, table_); this.rooms.set(id, c); return c;
   }
-  room(kind, table_ = null) { const c = this.bake(kind, table_), q = this.q; if (this.ink && TOON.flat) { q.fillStyle = FL.SUN; q.fillRect(-40, -40, this.W + 80, this.H + 80); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, y = this.oy + 130; FL.poly(q, [[this.ox, y], [this.ox + Math.cos(a) * 420, y + Math.sin(a) * 420], [this.ox + Math.cos(a + 0.16) * 420, y + Math.sin(a + 0.16) * 420]], FL.CREAM); } return; } if (this.ink) { q.fillStyle = '#ffe9a8'; q.fillRect(-40, -40, this.W + 80, this.H + 80); q.fillStyle = '#ffffff'; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + (i % 3) * 0.05, r = 500; q.beginPath(); q.moveTo(this.ox, this.oy + 130); q.lineTo(this.ox + Math.cos(a) * r, this.oy + 130 + Math.sin(a) * r); q.lineTo(this.ox + Math.cos(a + 0.1) * r, this.oy + 130 + Math.sin(a + 0.1) * r); q.fill(); } return; } q.drawImage(c, 0, 0, this.W, this.H); }
+  room(kind, table_ = null) { const c = this.bake(kind, table_), q = this.q; if (this.ink && TOON.flat) { q.fillStyle = FL.SUN; q.fillRect(-40, -40, this.W + 80, this.H + 80); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, y = this.oy + 130; FL.poly(q, [[this.ox, y], [this.ox + Math.cos(a) * 420, y + Math.sin(a) * 420], [this.ox + Math.cos(a + 0.16) * 420, y + Math.sin(a + 0.16) * 420]], FL.CREAM); } return; } if (this.ink) { q.fillStyle = '#ffe9a8'; q.fillRect(-40, -40, this.W + 80, this.H + 80); q.fillStyle = '#ffffff'; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + (i % 3) * 0.05, r = 500; q.beginPath(); q.moveTo(this.ox, this.oy + 130); q.lineTo(this.ox + Math.cos(a) * r, this.oy + 130 + Math.sin(a) * r); q.lineTo(this.ox + Math.cos(a + 0.1) * r, this.oy + 130 + Math.sin(a + 0.1) * r); q.fill(); } return; } q.drawImage(c, 0, 0, this.W, this.H); if (TOON.flat && !kind.startsWith('street') && kind !== 'room') FL.motes(q, performance.now() / 1000, this); }
   /** 납작한 화면의 카메라: 점을 다시 그리지 않고 다 그린 판을 통째로 키우고 민다. 그래야 점 크기가 고르다 */
   look_() { const c = this.cam, k = parseFloat(this.cv.style.width) / this.W; if (!c || !k) return; const z = c.z, x = this.W / 2 - (c.x + c.t / 1.2) * z + this.shift[0], y = this.H / 2 - c.y * z + this.shift[1], P = (v) => Math.round(v * k * devicePixelRatio) / devicePixelRatio, cut = (v) => `${Math.max(0, v * k)}px`, L = -x / z, T = -y / z; this.cv.style.transformOrigin = '0 0'; this.cv.style.transform = z === 1 && !x && !y ? 'none' : `translate(${P(x)}px, ${P(y)}px) scale(${z})`; this.cv.style.clipPath = z === 1 && !x && !y ? 'none' : `inset(${cut(T)} ${cut(this.W - L - this.W / z)} ${cut(this.H - T - this.H / z)} ${cut(L)})`; }
   draw() {
