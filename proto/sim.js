@@ -110,8 +110,8 @@ export function kingMatch(i, hung = []) {
 export const FUSE = { bolt: ['float', 'beat'], rainbow: ['float', 'color'], counter: ['riposte', 'float'], wall: ['riposte', 'color'], clash: ['color', 'beat'], drill: ['jab', 'beat'], wiper: ['shake', 'corner'], empty: ['shake', 'feint'], third: ['serve', 'chain'], stroke: ['chain', 'finish'] };
 export const PLUS = { slow: 1.25, stiff: 0.55, counter: 1, wiper: 0.3, breath: 0.75, drill: 2, mid: 0.2, foot: 0.55, wide: 1.3, third: 2, reel: 3 }; // 굳은 상대의 공과 발, 흔들림에 더하는 배율 둘, 다음 랠리를 시작하는 자세, 가운데로만 오는 공 수와 그 폭의 비율, 빈집의 발, 맞불 다음 공의 판정
 
-/** ease: 상대 공이 날아오는 시간의 배율(1.08 이면 8% 느리다). hands: 끼운 응용기(hands.js). plus: 합체기의 덤을 건다. 비어 있으면 원래 규칙 그대로다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
-export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [], ease = 1, plus = true } = {}) {
+/** ease: 상대 공이 날아오는 시간의 배율(1.08 이면 8% 느리다). hands: 끼운 응용기(hands.js). plus: 합체기의 덤을 건다. 비어 있으면 원래 규칙 그대로다. gear: 쓴 탁구채의 효과(closet.js 의 GEAR). 비어 있으면 없다. base: 그냥 뗐을 때 나가는 타구(라켓마다 다르다). score: 이어 하기 */
+export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed = 1, techs = [], to = RIVALS[rival].to ?? 7, cap = RIVALS[rival].cap ?? 9, first = 'me', tune = null, hands = [], ease = 1, plus = true, gear = {} } = {}) {
   const R = { ...RIVALS[rival], ...(tune || {}) };
   const rnd = rngOf(seed), H = new Set(hands);
   const lanes = H.has('corner') ? [6, 50, 94] : LANES, pace = H.has('rush') ? { from: 0, rate: 0.86, floor: 0.55 } : PACE, runAt = H.has('shake') ? 26 : RUN, runK = H.has('shake') ? 1.5 : PACE.runK;
@@ -121,12 +121,14 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     oppX: 50, oppTo: 50, poise: R.poise, chance: false,
     ball: null, streak: 0, best: 0, shots: 0, myHits: 0, rallyHits: [], slow: 1, accelFrom: 0, seqI: 0, side: 1,
     toss: 0, over: false, winner: null, cause: null, sigLost: 0, cuts: 0, events: [], techs: new Set(techs),
-    next: null, taps: 0, hist: [], last: null, prev: null, soft: false, mine: [], fired: [], fused: new Set(), bind: {},
+    next: null, taps: 0, hist: [], last: null, prev: null, soft: false, mine: [], fired: [], fused: new Set(), bind: {}, lid: !!gear.lid,
   };
   if (score) { s.score = { me: score[0], opp: score[1] }; s.points = score[0] + score[1]; }
   const emit = (type, o = {}) => s.events.push({ type, t: s.t, ...o });
   const fast = (p) => Math.max(p.floor, p.rate ** Math.max(0, Math.floor((s.shots - s.accelFrom - p.from) / 2))), accel = () => fast(PACE) * (H.has('rush') ? 0.98 : 1);
 
+  /** 한 점만 더 주면 지는 때인가 */
+  const edge = () => { const o = s.score.opp + 1; return (o >= to && o - s.score.me >= 2) || o >= cap; };
   function point(who, cause) {
     s.score[who] += 1; s.points += 1; s.cause = { who, ...cause };
     s.rallyHits.push(s.myHits);
@@ -179,6 +181,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     const veil = R.rule === 'tempo' && (kind === 'cut' || kind === 'drive');
     if (R.rule === 'mirror' && !s.chance) T *= 0.965 ** (R.poise - s.poise);
     if (s.soft && !s.chance) T *= 1.2;
+    if (s.bind.dizzy && !s.chance) T *= s.bind.dizzy; s.bind.dizzy = 0;
     if (s.bind.slow && !s.chance) T *= PLUS.slow; if (s.bind.mid > 0 && !s.chance) { x = 50 + (x - 50) * PLUS.mid; T *= PLUS.slow; s.bind.mid -= 1; } s.bind.slow = false;
     s.soft = false; s.next = null;
     const floated = s.slow > 1 && !s.chance;
@@ -195,7 +198,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
   function heroShot(shot, gi, land, x0, floated = false) {
     const S = SHOTS[shot];
     s.shots += 1; s.myHits += 1;
-    const T = S.fly[gi] * fast(pace);
+    const T = S.fly[gi] * fast(pace) * (gear.fly ?? 1);
     s.ball = { from: 'me', kind: shot, grade: gi, floated, x0, x1: land, t: 0, T, bounced: false };
     if (H.has('beat') && s.last) s.ball.alt = s.last.shot !== shot;
     if (H.has('feint')) { const [a, b] = s.mine.slice(-2); s.mine.push(s.lane); if (b != null && a === b) { if (s.lane === a) s.ball.read = true; else s.ball.feint = true; } }
@@ -222,6 +225,7 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     let gi = S.win.findIndex((w) => late <= w * wk * narrow + 1e-9);
     if (Math.abs(d) > REACH) { emit('whiff', { shot }); return point('opp', { why: 'reach', v: Math.abs(d) - REACH }); }
     if (gi < 0 && s.bind.guard && off > -0.2) { s.bind.guard = false; gi = 2; b.saved = true; emit('guard'); } // 철벽: 한 번은 헛쳐도 넘어간다
+    if (gi < 0 && s.lid && off > -0.2 && edge()) { s.lid = false; gi = 2; emit('guard', { gear: true }); } // 냄비 뚜껑: 한 점이면 질 때, 한 판에 한 번. 겨우 넘긴 공이라 강타가 돌아온다
     if (gi < 0) { emit('whiff', { shot }); return point('opp', { why: off < 0 ? 'early' : 'late', v: Math.round(late * 1000) }); }
     if (s.chance && gi <= (H.has('finish') && !s.bind.free ? 0 : 1)) {
       emit('hit', { shot, grade: gi, off, finish: true, x: b.x1, tag: b.tag });
@@ -277,9 +281,10 @@ export function createMatch({ base = 'wall', score = null, rival = 'sunja', seed
     }
     if (b.read) { s.poise = Math.min(R.poise, s.poise + 25); emit('read'); return oppShot({ read: true }); }
     if (b.grade === 2) { const g = b.saved || s.bind.guard; if (g && !b.saved) { s.bind.guard = false; emit('guard'); } return oppShot({ kill: !g }); }
+    if (b.serve && b.grade === 0 && gear.serve) { s.bind.dizzy = gear.serve; emit('dizzy'); } // 비행접시
     if (b.grade < 2 && H.has('jab') && dist <= 24) b.jabbed = true;
     if (b.grade === 0 && dist <= 14 && s.techs.has('jab')) { s.soft = true; emit('jab'); }
-    const dmg = (b.kind === 'cut' && H.has('float') ? 0 : SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg;
+    const dmg = (b.kind === 'cut' && H.has('float') ? 0 : SHOTS[b.kind]?.dmg[b.grade] ?? 0) * MATCH[b.mu ?? 'even'].dmg * (b.grade === 1 ? gear.soft ?? 1 : 1);
     const k = Math.min(1.7, 1 + dist / 60) * Math.min(2, 1 + 0.1 * s.streak) * (b.floated ? 1.8 : 1); // 커트로 띄운 공을 치면 크게 무너진다
     const reel = s.bind.reel > 0 && dmg > 0, lift = b.plus ? b.fuse : reel ? 'counter' : null, run = dmg > 0 && (lift === 'counter' || dist >= runAt && !H.has('jab')), hurt = dmg * k * handK(b, run) + (b.back ?? 0);
     s.poise = Math.max(0, s.poise - hurt * (run ? runK + (PLUS[lift === 'wiper' || lift === 'counter' ? lift : ''] ?? 0) : 1)); if (lift === 'bolt') s.bind.slow = s.bind.stiff = true; if (b.plus && lift === 'counter') s.bind.reel = PLUS.reel; else if (reel) s.bind.reel -= 1; if (lift === 'drill') s.bind.mid = PLUS.drill; if (lift === 'rainbow') s.bind.breath = true;

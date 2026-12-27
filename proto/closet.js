@@ -1,4 +1,4 @@
-// 옷장: 탁구채, 윗옷, 바지, 머리, 기술 효과. 전부 겉모습만 바꾼다. 박자, 판정, 세기는 그대로다.
+// 옷장: 탁구채, 윗옷, 바지, 머리, 기술 효과. 거의 다 겉모습만 바꾼다. 일곱 가지에만 작은 효과가 하나씩 있다(GEAR).
 // 얻는 길은 둘: 누군가를 이기거나(when), 회비로 산다(cost). 뽑기는 없다.
 const beat = (id) => (s) => (s.career?.book[id]?.w ?? 0) > 0, champion = (s) => !!s.career?.title || !!s.career?.trophies?.some((t) => t.div === 4);
 const it = (kind, slot, name, cost, say, when) => ({ kind, slot, name, cost, say, when });
@@ -10,6 +10,11 @@ export const GOODS = {
   black: it('pants', 'pants', '검은 바지', 60, '때가 안 탄다.'), wine: it('pants', 'pants', '빨간 바지', 80, '빨라 보인다.'), sage: it('pants', 'pants', '초록 추리닝', 80, '동네 형의 바지.'), sky: it('pants', 'pants', '하늘색 바지', 80, '가볍다.'), white: it('pants', 'pants', '흰 바지', 120, '넘어지면 끝이다.'), sun: it('pants', 'pants', '금색 바지', 200, '눈에 띈다.'),
   bucket: it('head', 'band', '벙거지', 80, '더듬이 자리가 있다.'), beanie: it('head', 'band', '방울 털모자', 120, '겨울 정찰용.'), straw: it('head', 'band', '밀짚모자', 120, '논에서 빌렸다.'), phones: it('head', 'band', '헤드폰', 180, '본국 신호는 안 잡힌다.'), duck: it('head', 'band', '고무 오리', 250, '떨어진 적이 없다.'), crown: it('head', 'band', '왕관', 0, '지구에서 가장 강한 자.', [champion, '세계 챔피언이 된다']),
   petal: it('fx', 'fx', '벚꽃', 100, '칠 때마다 꽃잎이 날린다.'), star: it('fx', 'fx', '별똥별', 100, '공이 별을 끌고 간다.'), water: it('fx', 'fx', '물보라', 150, '시원하게 튄다.'), fire: it('fx', 'fx', '불꽃', 200, '공에 불이 붙는다.'), bolt: it('fx', 'fx', '번개', 200, '결정타에 벼락이 친다.'), ufo: it('fx', 'fx', '외계 신호', 300, '본국에서 보고 있다.'),
+};
+/** 쓰면 생기는 작은 효과. 하나에 하나뿐이고, 박자와 판정 폭은 건드리지 않는다. 앞의 다섯은 경기에(sim.js 의 gear), 뒤의 둘은 경기 밖에 듣는다 */
+export const GEAR = {
+  lid: { lid: true, tell: '지기 직전 헛친 공 하나를 막는다' }, slipper: { fly: 0.96, tell: '내 공이 조금 빠르다' }, fan: { fly: 1.1, tell: '내 공이 천천히 가서 시간을 번다' }, pan: { soft: 1.15, tell: '빗맞은 공도 세다' }, saucer: { serve: 1.08, tell: '딱 맞은 서브 뒤 공이 느리다' },
+  sun: { dues: 1.15, tell: '이기면 회비를 더 받는다' }, bucket: { scout: true, tell: '처음 볼 상대의 버릇이 반쯤 보인다' },
 };
 export const GOOD_IDS = Object.keys(GOODS);
 export const owned = (s, id) => (GOODS[id].when ? !!GOODS[id].when[0](s) : !!s.gym?.got?.includes(`wear:${id}`));

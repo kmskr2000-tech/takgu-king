@@ -1,6 +1,6 @@
 // 치면 자라는 탁구장: 한 판이 끝나면 회비가 들어오고, 회비로 물건을 놓는다. 물건은 할 수 있는 일을 늘릴 뿐 능력치는 올리지 않는다.
-import { atDoor, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=30';
-import { levelOf } from './base.js?v=30';
+import { atDoor, leagueOpen, NEED, nightOpen, TECH_NAME } from './flow.js?v=31';
+import { levelOf } from './base.js?v=31';
 
 const hungOne = (s) => s.hung.length > 0;
 const it = (name, cost, say, x, y, w, h, open = null, when = null) => ({ name, cost, say, x, y, w, h, open: open ?? (() => true), when });
@@ -46,8 +46,9 @@ export function baseDues({ kind, win, my, first = false, lap = 0, clear = false,
   if (kind === 'league') return (win ? 40 : Math.min(24, Math.max(4, 4 * my))) + (tie ? 30 : 0) + (champion ? 150 : 0);
   return 0;
 }
-export function earn(s, r) {
-  const g = s.gym, base = baseDues(r), gain = Math.round(base * rateOf(g)), before = g.dues, was = g.mem; g.dues += gain; g.total += gain;
+/** k: 옷의 효과로 더 받는 배율. 이긴 판에만 붙는다 */
+export function earn(s, r, k = 1) {
+  const g = s.gym, base = baseDues(r), gain = Math.round(base * rateOf(g) * (r.win ? k : 1)), before = g.dues, was = g.mem; g.dues += gain; g.total += gain;
   if (base) { g.gauge += r.win ? 2 : r.my >= 3 ? 1 : 0; let up = (r.clear || r.champion ? 2 : 0) + (r.record ? 1 : 0); while (g.gauge >= 5) { g.gauge -= 5; up += 1; } g.mem = Math.min(memCap(g), g.mem + up); }
   return { gain, before, joined: g.mem - was, level: levelOf(g.mem) > levelOf(was) ? levelOf(g.mem) : 0, full: !!base && g.mem >= memCap(g) && g.own.length < ITEM_IDS.length };
 }
