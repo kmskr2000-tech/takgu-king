@@ -1,42 +1,43 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=36';
-import { Cam } from './cam.js?v=36';
-import { HD } from './hd.js?v=36';
-import * as TN from './toon.js?v=36';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=36';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=36';
-import * as LG from './league.js?v=36';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=36';
-import { POSES } from './sprites.js?v=36';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=36';
-import * as FLOW from './flow.js?v=36';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=36';
-import * as GYM from './gym.js?v=36';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=36';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=36';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=36';
-import { LADDER, NEED } from './flow.js?v=36';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=36';
-import { FOES, TYPES } from './foes.js?v=36';
-import { lookOf as faceOf, makeSeason } from './season.js?v=36';
-import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=36';
-import * as COMIC from './comic.js?v=36';
-import { prop as storyProp, load as loadProps } from './props.js?v=36';
-import * as CL from './closet.js?v=36';
-import { makeLobby } from './lobby.js?v=36';
-import { makeFlatLobby } from './flatlobby.js?v=36';
+import { ballX, COUNTER, createMatch, flown, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=37';
+import { Cam } from './cam.js?v=37';
+import { HD } from './hd.js?v=37';
+import * as TN from './toon.js?v=37';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=37';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=37';
+import * as LG from './league.js?v=37';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=37';
+import { POSES } from './sprites.js?v=37';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=37';
+import * as FLOW from './flow.js?v=37';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=37';
+import * as GYM from './gym.js?v=37';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=37';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=37';
+import * as PL from './ploy.js?v=37';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=37';
+import { LADDER, NEED } from './flow.js?v=37';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=37';
+import { AIR, FOES, PLOY, TYPES } from './foes.js?v=37';
+import { lookOf as faceOf, makeSeason } from './season.js?v=37';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=37';
+import * as COMIC from './comic.js?v=37';
+import { prop as storyProp, load as loadProps } from './props.js?v=37';
+import * as CL from './closet.js?v=37';
+import { makeLobby } from './lobby.js?v=37';
+import { makeFlatLobby } from './flatlobby.js?v=37';
 
 if (/[?&]full\b/.test(location.search)) loadProps();
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
 let hd = null; const { TOON } = TN;
-if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(28, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
+if (/[?&]full\b/.test(location.search) && !/[?&]style=dot\b/.test(location.search)) try { await TN.loadToon(37, !/[?&]style=toon\b/.test(location.search)); useSamples('cel/snd'); const g = document.getElementById('g'); hd = new TN.ToonView(g); if (!TOON.flat) for (const c of [g, cv]) c.style.imageRendering = 'auto'; else document.body.style.background = '#cbc5c2'; g.style.display = 'block'; ART.on = HDS.on = true; setNear(60); } catch (e) { console.warn('toon', e.message); TOON.on = false; hd = null; } // 전체판은 납작한 도트 화면. ?full=1&style=toon 은 카툰 화면, &style=dot 은 옛 도트 화면 그대로
 if (!hd && /[?&](hd|full)\b/.test(location.search)) try { const g = document.getElementById('g'); hd = new HD(g); g.style.display = 'block'; if (sessionStorage.getItem('takgu.nohd')) throw new Error('lost'); g.addEventListener('webglcontextlost', () => { sessionStorage.setItem('takgu.nohd', '1'); location.reload(); }); HDS.on = true; HDS.cast = (x, y) => hd.figs.push([x, y, 11, 0]); } catch (e) { console.warn('hd', e); hd = null; }
 if (hd && !TOON.on) try { await loadArt(28); } catch (e) { console.warn('art', e.message); }
 let U = hd ? 2 : 1, tilt = [0, 0];
 const base = () => { if (TOON.on && q === hd.q) { over(0); return; } q.setTransform(U, 0, 0, U, tilt[0] * U, tilt[1] * U); };
 /** 방을 깐다. 이 뒤로 그리는 것은 인물 층에 올라간다 */
-function room(kind, img, look = 0) { if (!hd) { if (look) { q.drawImage(img, 0, 0, W, look + 2, 0, 0, W, look + 2); q.drawImage(img, 0, look); } else q.drawImage(img, 0, 0); return; } hd.kind = kind; hd.look = look; hd.glow = lookNow('light'); q = hd.q; base(); if (TOON.on) { const t = { brick: lookNow('table'), hall: 'blue', gym: 'blue', arena: 'green', world: 'wine' }[kind]; if (TOON.flat && t) { hd.room(kind, { hall: 'green', gym: 'green', arena: 'black' }[kind] ?? t); return; } hd.room(kind, t); } }
+function room(kind, img, look = 0) { if (!hd) { if (look) { q.drawImage(img, 0, 0, W, look + 2, 0, 0, W, look + 2); q.drawImage(img, 0, look); } else q.drawImage(img, 0, 0); return; } hd.kind = kind; hd.look = look; hd.glow = lookNow('light'); q = hd.q; base(); if (TOON.on) { const t = { brick: lookNow('table'), hall: 'blue', gym: 'blue', arena: 'green', world: 'wine', shore: 'green', alley: 'black', beach: 'blue' }[kind]; if (TOON.flat && t) { hd.room(kind, { hall: 'green', gym: 'green', arena: 'black' }[kind] ?? t); return; } hd.room(kind, t); } }
 /** 글자 밑에 까는 어두운 띠 */
 function plate(x, y, w, h) { if (ART.on) { board(q, x - 1, y - 1, w + 2, h + 2, 'wood', { depth: 1, quiet: true, plain: true }); return; } if (!hd) { rect(q, x, y, w, h, 'k'); return; } x = Math.round(x); w = Math.round(w); q.fillStyle = '#0b0d18'; q.globalAlpha = 0.74; q.fillRect(x + 1, y, w - 2, h); q.fillRect(x, y + 1, 1, h - 2); q.fillRect(x + w - 1, y + 1, 1, h - 2); q.globalAlpha = 0.45; q.fillStyle = '#c9a26a'; q.fillRect(x + 1, y + h - 0.5, w - 2, 0.5); q.globalAlpha = 1; }
 const cam = new Cam(); cam.flat = TOON.on; let shotId = '', aimed = false, frameDt = 0;
@@ -54,7 +55,7 @@ function aim(id, to = {}, w = 4, from = null) {
 const stage = () => { if (hd) { q = hd.q; base(); } };
 /** 경기 카메라: 공과 민구를 따라 흐르고, 기회에 다가가고, 점수가 나면 이긴 쪽을 잡는다 */
 function matchCam() {
-  const b = m.ball, live = b && m.phase !== 'point', px = m.R.wall ? ox : ox + project(m.oppX, 1.08)[0], hx = ox + project(m.heroX, HIT_Y)[0], t = (m.heroX - 50) * 0.055 + (live ? (b.x0 + (b.x1 - b.x0) * Math.min(1, b.t / b.T) - 50) * 0.03 : 0), id = `m${mode.serial}`, from = m.R.wall || introT > 0 ? null : { z: 1.75, x: px, y: oy + 96 };
+  const b = m.ball, live = b && m.phase !== 'point', px = m.R.wall ? ox : ox + project(m.oppX, 1.08)[0], hx = ox + project(m.heroX, HIT_Y)[0], t = (m.heroX - 50) * 0.055 + (live ? (ballX(b) - 50) * 0.03 : 0), id = `m${mode.serial}`, from = m.R.wall || introT > 0 ? null : { z: 1.75, x: px, y: oy + 96 };
   if (introT > 0) return aim('card', {}, 9, {});
   if (m.over) return overT < 1.1 ? aim(id, m.winner === 'me' ? { z: 1.55, x: hx - 6, y: oy + 250 } : { z: 1.6, x: px, y: oy + 108 }, 5) : aim('end', {}, 9, {});
   if (m.phase === 'point' && !m.R.wall && m.timer < 1.36 && m.timer > 0.42) return aim(id, mode.took === 'me' ? { z: 1.3, x: hx * 0.6 + ox * 0.4, y: oy + 236 } : { z: 1.34, x: px * 0.6 + ox * 0.4, y: oy + 112 }, 5.5);
@@ -325,7 +326,7 @@ const tell = (say, c, pops) => { if (ART.on) why = { t: now, say, c, s: '' }; el
 const pop = (s, x, y, o = {}) => pops.push({ s, x, y, t: 0, len: 0.7, ...o });
 const HIT_Y = -0.17;
 function ballPos(b) {
-  const k = Math.min(1.25, b.t / b.T), x = b.x0 + (b.x1 - b.x0) * k, bo = 0.66;
+  const k = b.t > b.T ? Math.min(1.25, b.t / b.T) : flown(b), x = ballX(b, k), bo = 0.66;
   let y, z; const inc = b.from === 'opp', y0 = inc ? 1.06 : HIT_Y, yb = inc ? 0.24 : 0.76, y1 = inc ? HIT_Y : 1.08;
   const lift = b.kind === 'chance' ? 44 : b.kind === 'cut' ? (inc ? 9 : 14) : b.kind === 'drive' || b.kind === 'kill' ? 10 : b.kind === 'finish' ? 4 : b.grade === 2 ? 34 : 19;
   if (k < bo) { const a = k / bo; y = y0 + (yb - y0) * a; z = 17 * (1 - a) + 4 * lift * a * (1 - a); } else { const a = (k - bo) / (1 - bo); y = yb + (y1 - yb) * a; z = (inc ? 15 : 17) * Math.min(1, a) + 4 * lift * 0.42 * a * (1 - Math.min(1, a)) - (a > 1 ? (a - 1) * 18 : 0); }
@@ -365,11 +366,15 @@ function onEvent(e) {
     if (e.mu === 'strong') { stopT += 0.04; burst(bx, by, 10, ['M', 'c'], 90); pop('상성!', bx, by - 32, { color: 'M', font: 'b', len: 0.9 }); } else if (e.mu === 'weak') pop('안 먹힌다', bx, by - 32, { color: 'l', len: 0.9 });
     if (e.grade === 0) cam.punch = Math.max(cam.punch, 0.018); if (e.finish) { cam.punch = 0.07; stopT = 0.12; sil = 0.17; shake = 6; sfx.finish(); if (fx) { parts.push({ flare: fx, x: bx, y: by, t: 0, len: 0.45 }); for (let i = 0; i < 14; i++) parts.push({ x: bx, y: by, vx: Math.cos(i * 0.45) * (50 + i * 5), vy: Math.sin(i * 0.45) * (50 + i * 5) - 30, t: 0, len: 0.7 + (i % 4) * 0.1, c: 'c', fx, i }); } play(opp, 'flail', 9); opp.face = 'hurt'; }
   } else if (e.type === 'serve') { play(hero, 'wall', 0.3); sfx.hit(e.grade); } else if (e.type === 'oppHit') {
-    sfx.opp(); if (!m.R.wall) { play(opp, m.chance ? 'flail' : e.veil ? 'wall' : e.kind === 'cut' || (e.kind === 'kill' && m.R.sig === 'cut') ? 'cut' : ['drive', 'kill', 'jam'].includes(e.kind) ? 'drive' : 'wall', m.chance ? 1.2 : 0.34); opp.face = m.chance ? 'hurt' : null; }
+    if (['breath', 'flip'].includes(e.move) && (e.move === 'breath' || !mode.flipT || now - mode.flipT > 9)) { mode.flipT = now; named(e.move); } sfx.opp(); if (!m.R.wall) { play(opp, m.chance ? 'flail' : e.veil ? 'wall' : e.kind === 'cut' || (e.kind === 'kill' && m.R.sig === 'cut') ? 'cut' : ['drive', 'kill', 'jam'].includes(e.kind) ? 'drive' : 'wall', m.chance ? 1.2 : 0.34); opp.face = m.chance ? 'hurt' : null; }
     if (['cut', 'drive', 'kill', 'jam', 'slow'].includes(e.kind) && !e.veil && !m.R.wall) { const p = project(m.oppX, 1.08); pop({ cut: '커트', drive: '드라이브', kill: '강타', jam: '몸쪽!', slow: '느린 공' }[e.kind], ART.on ? Math.min(W - 26, ox + p[0] + 40) : ox + p[0], oy + (m.R.rule === 'data' && !ART.on ? 124 : ART.on ? 104 : 72), { color: KIND[e.kind][0], len: 0.6, tag: ART.on }); }
-    if (e.kind === 'chance') pop('찬스!', ox, oy + (mode.fuseLit && now - mode.fuseLit.t < 1 ? 176 : 150), { color: 'y', font: 'b', k: 2, len: 0.9 });
+    if (e.kind === 'chance') pop('찬스!', ox, oy + (mode.fuseLit && now - mode.fuseLit.t < 1 || now - (mode.roofT ?? -9) < 1.3 ? 176 : 150), { color: 'y', font: 'b', k: 2, len: 0.9 });
   } else if (e.type === 'tap') { sfx.tap(e.n); play(opp, 'step', 0.12); shake = Math.max(shake, 0.8);
   } else if (e.type === 'read') { sfx.read(); tell('읽혔다!', 'q', () => pop('읽혔다!', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'q', font: 'b', len: 0.9 }));
+  } else if (e.type === 'ploy') { sfx.read(); named(e.id);
+  } else if (e.type === 'broke') { sfx.chance(); tell(e.id === 'slide' ? '셋을 다 받았다!' : '한 수를 받아냈다!', 'M', () => pop('받아냈다!', HX, HY - 46, { color: 'M', font: 'b', len: 0.9 }));
+  } else if (e.type === 'weather' || e.type === 'omen') { const s = m.sky, on = e.type === 'omen'; pop(s.dir ? (on ? '다음 점에 바람이 바뀐다' : '바람이 바뀌었다') : s.wet ? (on ? '다음 점에 한 칸 더 젖는다' : '젖은 칸이 둘이다') : on ? '다음 점에 자리를 바꾼다' : '자리를 바꿨다', ox, oy + 154, { len: 1.3, slow: true, note: true });
+  } else if (e.type === 'roof') { mode.roofT = now; sfx.fuse(); shake = Math.max(shake, 3); pop('지붕이 열린다!', ox, oy + 112, { color: 'y', font: 'b', k: 2, hot: true, len: 1.3, slow: true }); pop('바람과 해가 들어온다', ox, oy + 142, { len: 1.3, slow: true, note: true });
   } else if (e.type === 'jammed') { tell('몸에 붙었다', 'r', () => pop('몸에 붙었다', HX, HY - 46, { color: 'r', font: 'b', len: 0.9 }));
   } else if (e.type === 'hand') { mode.lit = { id: e.id, t: now }; (mode.rally ??= {})[e.id] = 1; if (HANDS[e.id].pop) tell(HANDS[e.id].pop, 'y', () => pop(HANDS[e.id].pop, ox + project(m.oppX, 1.08)[0], oy + 40, { color: 'y', font: 'b', len: 0.9 }));
   } else if (e.type === 'burst') bursts(e.ids);
@@ -379,7 +384,7 @@ function onEvent(e) {
   } else if (e.type === 'guard') { tell('버텼다!', 'M', () => pop('버텼다!', HX, HY - 46, { color: 'M', font: 'b', len: 0.9 }));
   } else if (e.type === 'jab') { tell('찔렀다!', 'M', () => pop('찔렀다!', ox + project(m.oppX, 1.08)[0], oy + (hd ? 128 : 56), { color: 'M', font: 'b', len: 0.8 }));
   } else if (e.type === 'tempo') { if (e.gain > 0) pop(e.gain > 1 ? '템포 +2' : '템포 +1', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'y', font: 'b' }); if (e.v >= 4) opp.face = 'hurt';
-  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { if (e.run && mode.hands?.includes('shake')) (mode.rally ??= {}).shake = 1; opp.face = null; shaken(e); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
+  } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); if (e.wet) burst(ox + p[0], oy + p[1], 7, ['#a9c6e6', 'c'], 45); } else if (e.type === 'poise') { if (e.run && mode.hands?.includes('shake')) (mode.rally ??= {}).shake = 1; opp.face = null; shaken(e); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
   else if (e.type === 'point') {
     if (mode.won && e.who === 'me') for (const id in mode.rally ?? {}) mode.won[id] = (mode.won[id] ?? 0) + 1; mode.rally = {}; // 끼운 수가 터진 랠리를 딴 횟수
     jot(m.over); mode.took = e.who; const lost = e.who === 'opp'; if (mode.foe && !m.over && save.career.cur) { save.career.cur.score = [m.score.me, m.score.opp]; store(); } if (mode.night && !m.over) { save.night.score = [m.score.me, m.score.opp]; store(); } if (mode.league && !m.over) { save.league.tie.score = [m.score.me, m.score.opp]; store(); }
@@ -391,6 +396,8 @@ function onEvent(e) {
     if (lost) pop(CAUSE[e.cause.why]?.(e.cause.v) ?? '', ox, oy + 176, { color: 'c', len: 1.3, slow: true, box: true });
   }
 }
+/** 상대의 한 수 이름을 상대 머리 옆에 띄운다 */
+function named(id) { const p = project(m.oppX, 1.08)[0]; pop(`${PLOY[id].name}!`, Math.max(34, ox + p - 40), oy + 76, { color: 'q', len: 0.9, tag: ART.on, font: 'b' }); }
 function draw3(n, r, again = 0) { n.offer = deal(n.seed, n.i, r, { hands: n.hands, gone: n.gone, seen: n.shown, n: own('chair') ? 4 : 3, again }); n.from = r; }
 /** 경기를 기록하고, 탁구장이 있으면 회비를 받는다 */
 function endMatch() {
@@ -463,6 +470,7 @@ function walk(dt) {
 }
 function court() {
   const ink = sil > 0; if (hd) { room(m.R.wall ? 'brick' : hallKey(mode.rival)); hd.ink = ink; } else if (ink) rect(q, -20, -20, W + 40, H + 40, 'c'); else room('', m.R.wall ? brick : hallOf(mode.rival));
+  const P = plays(); if (!ink) PL.behind(P, now - (mode.roofT ?? -9));
   const b = m.ball, showBall = b && (m.phase !== 'point' || b.t < b.T);
   // 상대
   const windup = ART.on && m.phase === 'out' && b && !m.chance && !(opp.t < opp.len) && b.T - b.t < 0.26; // 공이 닿기 전에 미리 라켓을 뺀다
@@ -474,11 +482,12 @@ function court() {
     drawFigure(q, mode.look ?? mode.rival, oa, of, ox + p[0], oy + (TOON.on ? 139 : 131), { flip: true, face: opp.face, variant: ink ? 'ink' : null }); q.restore();
   }
   if (ink) for (let y = Math.round(project(0, 1)[1]); y < project(0, 0)[1]; y++) { const w = Math.round(NEAR * (y + 80) / 310); rect(q, ox - w, oy + y, w * 2, 1, 'k'); }
+  if (!ink && !m.R.wall) { P.q = q; PL.onTable(P); PL.corner(P); }
   // 조준: 내 공이 떨어질 곳
   const HYs = oy + project(50, HIT_Y)[1];
   if (!ink && m.phase === 'in' && b) {
     // 바운드 자리
-    if (!b.bounced) { const bx = b.x0 + (b.x1 - b.x0) * 0.66, p = project(bx, 0.24); if (TOON.flat) { TN.FL.oval(q, ox + p[0], oy + p[1], 4, 2, TN.FL.CREAM); TN.FL.oval(q, ox + p[0], oy + p[1], 2.5, 1, TN.FL.MAUVE); } else if (TOON.on) { q.fillStyle = 'rgba(255,255,255,.85)'; q.beginPath(); q.ellipse(ox + p[0], oy + p[1], 4, 1.7, 0, 0, 7); q.fill(); q.fillStyle = TN.TEAL; q.beginPath(); q.ellipse(ox + p[0], oy + p[1], 2.4, 1, 0, 0, 7); q.fill(); } else rect(q, ox + p[0] - 4, oy + p[1], 9, 1, 'M'); if (!TOON.on) rect(q, ox + p[0] - 2, oy + p[1] - 1, 5, 3, 'M'); }
+    if (!b.bounced) { const bx = ballX(b, 0.66), p = project(bx, 0.24); if (TOON.flat) { TN.FL.oval(q, ox + p[0], oy + p[1], 4, 2, TN.FL.CREAM); TN.FL.oval(q, ox + p[0], oy + p[1], 2.5, 1, TN.FL.MAUVE); } else if (TOON.on) { q.fillStyle = 'rgba(255,255,255,.85)'; q.beginPath(); q.ellipse(ox + p[0], oy + p[1], 4, 1.7, 0, 0, 7); q.fill(); q.fillStyle = TN.TEAL; q.beginPath(); q.ellipse(ox + p[0], oy + p[1], 2.4, 1, 0, 0, 7); q.fill(); } else rect(q, ox + p[0] - 4, oy + p[1], 9, 1, 'M'); if (!TOON.on) rect(q, ox + p[0] - 2, oy + p[1] - 1, 5, 3, 'M'); }
   }
   const pk = !ink && m.techs.has('read') ? m.peek() : null;
   if (pk != null) { const x = Math.round(ox + project(pk, HIT_Y)[0]), y = oy + 226 + Math.floor(now * 8) % 2; for (let j = 0; j < 6; j++) rect(q, x - 6 + j, y + j, 13 - j * 2, 1, j ? 'M' : 'k'); }
@@ -486,11 +495,12 @@ function court() {
     const x = Math.round(ox + project(m.oppX, 1.08)[0]); for (let i = 0; i < m.taps; i++) { const X = x + (m.oppX > 50 ? -32 : 24), Y = oy + 94 - i * 11; rect(q, X, Y, 9, 9, 'k'); rect(q, X + 1, Y + 1, 7, 7, 'y'); rect(q, X + 1, Y + 1, 7, 1, 'c'); }
   }
   if (!ink && b?.from === 'me' && b.t < 0.45 && m.phase !== 'point') lanePanel(m.lane, b.kind === 'finish' ? 'y' : 'c'); // 보낸 쪽
+  if (!ink && !m.R.wall && !gone) PL.head(P);
   // 네트 앞뒤 순서
   const bp = showBall ? ballPos(b) : null, far = bp && bp.wy > 0.5;
   if (bp && far) drawBall(bp, ink);
   if (!m.R.wall && !ink && TOON.on) TN.net(q, ox, oy + project(0, 0.5)[1] + 2, 54, 13, netSway); else if (!m.R.wall && !ink) drawNet(q, ox, oy, netSway);
-  if (bp && !far) drawBall(bp, ink);
+  if (!ink && !m.R.wall) PL.flag(P); if (bp && !far) drawBall(bp, ink);
   // 민구
   const hx = ox + project(m.heroX, HIT_Y)[0], fy = TOON.on ? Math.min(H - 14, oy + 306) : Math.min(H - 22, oy + 296);
   if (!ink && !(hd && (m.phase === 'point' || m.over))) {
@@ -515,8 +525,11 @@ function court() {
     const c = COUNTER[lookOf(b)]; if (c && m.techs.has(c) && !m.chance && left > 0) counter(x + 14, y - 26, c);
   }
   over(oy + 226); for (const p of parts) if (p.flare) CL.flare(q, p.flare, p.x, p.y, (p.k ?? 1.2) * (1 + Math.floor(p.t / p.len * 4) * 0.3), p.t / p.len > 0.7 ? 0.5 : 1); else if (p.fx) CL.bit(q, p.fx, p.x, p.y, p.t / p.len < 0.5 ? 1.7 : 1, p.i); else if (TOON.on) { if (p.ring) TN.wave(q, p.x, p.y, (2 + p.t * 40) * p.f, 1 - p.t / p.len); else TN.spark(q, p.x, p.y, 2.4 * (1 - p.t / p.len) + 0.5, ink ? TN.INK : col(p.c), Math.atan2(p.vy ?? 1, p.vx ?? 1)); } else { if (p.ring) { const r = 2 + p.t * 40, n = 16; for (let i = 0; i < n; i++) rect(q, p.x + Math.cos(i / n * 6.283) * r * p.f, p.y + Math.sin(i / n * 6.283) * r * 0.4 * p.f, 1, 1, 'c'); } else { const s = p.t < p.len * 0.5 ? 2 : 1; rect(q, p.x, p.y, s, s, ink ? 'k' : p.c); } }
+  if (!ink && !m.R.wall) { P.q = q; PL.inFront(P); }
   return ink;
 }
+/** 한 수와 날씨를 그리는 쪽(ploy.js)에 넘기는 것 */
+const plays = () => ({ q, m, ox, oy, W, H, now, project, rect: (g, x, y, w, h, c) => rect(g, x, y, w, h, c), text, textW, board, stroke: (k, x, y, c) => strokeIcon(k, x, y, c, 0.9), flat: TOON.flat });
 // 공의 구질: 색으로 읽는다
 const lookOf = (b) => (b.veil && !b.bounced ? 'push' : b.kind); // 마도철의 공은 튀기 전까지 색을 숨긴다
 const KIND = { slow: ['w', '#ffffff'], jam: ['r', '#ffb0a0'], push: ['O', '#ffc27a'], cut: ['a', '#e6d4ff'], drive: ['v', '#ffffff'], kill: ['q', '#ffffff'] };
@@ -537,9 +550,9 @@ function ring(x, y, r, hot, warm, base = 'O') {
 }
 const TINT = { jam: 'r', cut: 'a', drive: 'v', kill: 'q', finish: 'y', chance: 'y' };
 function drawBall(p, ink) {
-  const b = m.ball; if (hd && !ink) hd.ball = { x: ox + p.x, y: oy + p.y, c: b.kind === 'finish' || m.chance ? [1, 0.75, 0.3] : b.from === 'opp' && lookOf(b) === 'drive' ? [0.35, 0.6, 1] : b.from === 'opp' && lookOf(b) === 'cut' ? [0.75, 0.4, 1] : [0.8, 0.5, 0.25] };
+  const b = m.ball, veil = !ink && m.phase !== 'point' && PL.hidden(b, flown(b)); if (hd && !ink) hd.ball = { x: ox + p.x, y: oy + p.y, c: b.kind === 'finish' || m.chance ? [1, 0.75, 0.3] : b.from === 'opp' && lookOf(b) === 'drive' ? [0.35, 0.6, 1] : b.from === 'opp' && lookOf(b) === 'cut' ? [0.75, 0.4, 1] : [0.8, 0.5, 0.25] };
   const big = p.f > 0.77 ? 2 : p.f > 0.7 ? 1.5 : 1;
-  if (!ink) { q.globalAlpha = 0.5; rect(q, ox + p.x - big, oy + p.gy, big * 2 + 1, 1, 'k'); if (big > 1) rect(q, ox + p.x - 1, oy + p.gy + 1, 3, 1, 'k'); q.globalAlpha = 1; }
+  if (!ink) { q.globalAlpha = 0.5; rect(q, ox + p.x - big, oy + p.gy, big * 2 + 1, 1, 'k'); if (big > 1) rect(q, ox + p.x - 1, oy + p.gy + 1, 3, 1, 'k'); q.globalAlpha = 1; } if (veil) { q.globalAlpha = 0.6; rect(q, ox + p.x - 3, oy + p.gy - 0.5, 7, 2, 'k'); q.globalAlpha = 1; PL.dazzle(plays(), ox + p.x, oy + p.y); return; }
   const hotT = b.kind === 'finish' || (b.from === 'me' && m.streak >= 3);
   if (hitFx() && b.from === 'me' && !ink) CL.tail(q, hitFx(), trail.map(([x, y, f]) => [ox + x, oy + y, f]), b.kind, hotT); else if (TOON.flat) { const c = col(ink ? 'O' : TINT[lookOf(b)] ?? (hotT ? 'y' : 'c')); q.fillStyle = c; trail.forEach(([x, y, f], i) => { const [a, d] = trail[i - 1] ?? [x, y], n = trail.length, s = Math.max(0.5, Math.round((i + 1) / n * (hotT ? 5 : 3) * f) / 2); for (let j = 0; j < 3; j++) q.fillRect(Math.round((ox + a + (x - a) * j / 3 - s / 2) * 2) / 2, Math.round((oy + d + (y - d) * j / 3 - s / 2) * 2) / 2, s, s); }); } else if (TOON.on) { if (trail.length > 1) { q.fillStyle = col(ink ? 'O' : TINT[lookOf(b)] ?? (hotT ? 'y' : 'c')); q.globalAlpha = 0.6; for (let i = 1; i < trail.length; i++) { const [a, c, f] = trail[i - 1], [d, e, g] = trail[i], n = trail.length, w0 = (i - 1) / n * (hotT ? 2.6 : 1.7) * f, w1 = i / n * (hotT ? 2.6 : 1.7) * g, L = Math.hypot(d - a, e - c) || 1, X = -(e - c) / L, Y = (d - a) / L; q.beginPath(); q.moveTo(ox + a + X * w0, oy + c + Y * w0); q.lineTo(ox + d + X * w1, oy + e + Y * w1); q.lineTo(ox + d - X * w1, oy + e - Y * w1); q.lineTo(ox + a - X * w0, oy + c - Y * w0); q.fill(); } q.globalAlpha = 1; } } else trail.forEach(([x, y, f], i) => { const s = (i + 1) / trail.length * (hotT ? 4 : 2.6) * f; if (i % (hotT ? 1 : 2) === 0) rect(q, ox + x - s / 2, oy + y - s / 2, Math.max(1, s), Math.max(1, s), ink ? 'O' : TINT[lookOf(b)] ?? (hotT ? 'y' : 'c')); });
   const x = Math.round(ox + p.x), y = Math.round(oy + p.y), [bc, hi] = (b.from === 'opp' && KIND[lookOf(b)]) || KIND.push;
@@ -570,6 +583,7 @@ function hud() {
       const n = [0, 0, 0]; for (const l of m.hist) n[l] += 1; const g = m.predict(), off = m.streak >= 4, bx = ox - 34, by = Math.max(y + 38, oy + 32); rect(q, bx - 1, by - 1, 70, 16, 'k'); rect(q, bx, by, 68, 14, 'c'); rect(q, bx, by, 68, 1, 'q');
       for (let i = 0; i < 3; i++) { const X = bx + 2 + i * 22, on = i === g && !off; rect(q, X, by + 2, 20, 11, on ? 'q' : 'l'); for (let k = 0; k < n[i]; k++) rect(q, X + 3 + k * 3, by + 4, 2, 7, on ? 'R' : 'g'); }
     }
+    if (m.sky && !m.over) PL.chip(plays(), 5, y + 60);
     const own = save.tech[m.points % Math.max(1, save.tech.length)];
     whyBand(m.R.rule === 'data' && !m.R.histN ? Math.max(y + 38, oy + 32) + 18 : y + 38); if (m.phase !== 'myServe' || mode.night || mode.king || mode.league) learnBand();
     if (m.phase === 'myServe' && !mode.night && !mode.king && !mode.league && !(mode.foe && save.career.season.r > 1)) hint(own && m.points % 4 ? `${TECH[own].name}: ${TECH[own].how}` : ART.on ? '대고 있다 튕기며 떼기' : '대면 토스, 튕기며 떼면 서브');
@@ -1441,14 +1455,16 @@ function noteScreen() {
   }
   btn('back', ox - 82, H - 42, 100, 28, FULL ? '수첩으로' : '탁구장으로', () => { notePage = 0; if (FULL) go('book'); else toGym(); }, { main: true }); if (!FULL) btn('page', ox + 24, H - 42, 58, 28, notePage ? '앞장' : '뒷장', () => { notePage = 1 - notePage; });
 }
+/** 경기 앞 카드의 규칙 줄. 제노의 결승에는 지붕 한 줄이 더 붙는다 */
+const ruleOf = (K, r) => [...(K?.rule ?? (isDeep() ? DEEP[r].rule : RULE[r])), ...(m.R.sky === 'roof' ? AIR.roof.rule.slice(0, 1) : [])];
 function intro() {
-  if (TOON.on) { const k = introLen(mode.rival) - introT, r = mode.rival, K = mode.foe ? SEASON.card0() : null; dimmer(); LOBBY.versus(k, mode.look ?? r, { name: m.R.name, c: col(mode.foe?.c ?? 'P'), what: K ? K.what : mode.spar ? '진심으로 한 판' : '새마을 탁구장 첫 판', title: K?.title ?? m.R.title, say: K ? K.say : SAY[r].intro, rule: K?.rule ?? (isDeep() ? DEEP[r].rule : RULE[r]), to: `${m.to}점 먼저` }); return; }
+  if (TOON.on) { const k = introLen(mode.rival) - introT, r = mode.rival, K = mode.foe ? SEASON.card0() : null; dimmer(); LOBBY.versus(k, mode.look ?? r, { name: m.R.name, c: col(mode.foe?.c ?? 'P'), what: K ? K.what : mode.spar ? '진심으로 한 판' : '새마을 탁구장 첫 판', title: K?.title ?? m.R.title, say: K ? K.say : SAY[r].intro, rule: ruleOf(K, r), to: `${m.to}점 먼저` }); return; }
   const k = introLen(mode.rival) - introT, r = mode.rival, s = Math.min(1, k / 0.18), y = oy + 96; dimmer(); rect(q, 0, y, W, 84, 'k'); rect(q, 0, y + 2, W, 80, BAND[r][0]); for (let i = 0; i < 18; i++) rect(q, ((i * 47 + now * -260) % (W + 40) + W + 40) % (W + 40) - 40, y + 5 + (i * 13) % 74, 34, 1, BAND[r][1]);
   const K = mode.foe ? SEASON.card0() : null;
   q.save(); q.beginPath(); q.rect(0, y + 2, W, 80); q.clip(); drawFigure(q, heroKey(), 'ready', 0, ox - 44 - (1 - s) * 90, y + 78); drawFigure(q, mode.look ?? r, 'ready', 0, ox + 48 + (1 - s) * 90, y + 78, { flip: true }); q.restore();
   const what = K ? K.what : mode.king ? `방어전 · ${run.i + 1}명째` : mode.night ? `${NIGHTS[save.night.stage].name} ${FLOW.ROUND[save.night.i]} · 공 ${save.night.balls}개` : mode.league ? `동네 리그 ${save.league.week + 1}주째 · ${LG.TEAMS[save.league.tie.foe].short}` : mode.spar ? '진심으로 한 판' : FULL ? '새마을 탁구장 첫 판' : `예선 · 도장 ${LADDER.indexOf(r) + 1}/5`, ww = textW(what, 's') + 14; plate(ox - ww / 2, y - 48, ww, 15); text(q, what, ox, y - 45, { font: 's', align: 0.5, color: 'c' });
   text(q, K?.title ?? m.R.title, ox, y - 26, { font: 'b', align: 0.5, color: 'y' }); text(q, '도민구 대 ' + m.R.name, ox, y - 12, { font: 'b', align: 0.5 }); text(q, `"${K ? K.say : mode.league ? '한 수 배우죠.' : isDeep() ? DEEP[r].intro : mode.night ? WARM_SAY[r] ?? SAY[r].intro : SAY[r].intro}"`, ox, y + 92, { align: 0.5 }); text(q, mode.king ? `${run.i + 1}번째   ${m.to}점 먼저${mode.king.lap ? `   ${m.score.me}:${m.score.opp}에서 시작` : ''}` : `${m.to}점 먼저`, ox, y + 108, { font: 's', align: 0.5, color: 'l' });
-  (K?.rule ?? (isDeep() ? DEEP[r].rule : RULE[r])).forEach((t, i) => text(q, t, ox, y + 128 + i * 15, { font: 's', align: 0.5, color: 'y', line: 'k' }));
+  ruleOf(K, r).forEach((t, i) => text(q, t, ox, y + 128 + i * 15, { font: 's', align: 0.5, color: 'y', line: 'k' }));
 }
 function draw() {
   buttons = []; tilt = [0, 0]; aimed = false; cam.low = 0; HDS.cards.length = 0;

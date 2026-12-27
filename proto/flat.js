@@ -1,7 +1,7 @@
 // 납작한 도트 화면(?full). 색 몇 가지, 짙은 자두색 테두리, 그늘 없는 면. 화면을 가로 360점쯤으로 그려 점째 키운다. docs/flat-design.md
 // toon.js 의 그리기 도구와 이름과 쓰는 법이 같다. toon.js 가 납작한 화면일 때 이쪽으로 넘긴다. 좌표 한 칸은 점 두 개다.
-import { PATHS } from './cel/icons.js?v=36';
-import { AT } from './flat/set.js?v=36';
+import { PATHS } from './cel/icons.js?v=37';
+import { AT } from './flat/set.js?v=37';
 export const PAL = { plum: '#3a2540', black: '#241a2e', gray: '#8d8c9c', gray2: '#74738a', navy: '#454a6d', navy2: '#383b59', cream: '#f3ead6', cream2: '#d8cdbd', skin: '#f6c9a6', skin2: '#dc9f86', red: '#d8434a', red2: '#a8364a', peach: '#f2b189', mauve: '#9d6680', mauve2: '#7c4c69', lav: '#a596bd', purple: '#6e5490', purple2: '#574274', slate: '#647598', slate2: '#4f5d7e', sage: '#7fa088', green: '#5b8a6b', green2: '#46705a', brown: '#7d5a52', brown2: '#5f4348', tan: '#c69a6e', yellow: '#e9bf62', yellow2: '#c79547', orange: '#e08a52', orange2: '#b86a48', blue: '#5b80b8', blue2: '#47659a', pink: '#e093a8' };
 export const INK = PAL.plum, NAVY = '#5a678a', TEAL = PAL.green, SUN = '#f4d38e', CORAL = '#a8506a', PAPER = '#e2dfdb', CREAM = PAL.cream, MAUVE = PAL.mauve;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -153,6 +153,9 @@ export function net(q, x, y, w, h, sway = 0) {
   if (h > 9) F(q, x - w + 1, y + 1, w * 2 - 2, 3, shade(0.2)); put(q, c, x - w - 3, y - h - 2 + (sway && Math.sin(sway * 30) > 0.3 ? 0.5 : 0));
 }
 let SET = null; export const setImage = (i) => { SET = i; };
+let OUTS = null; export const setOut = (i) => { OUTS = i; };
+/** 야외 경기장: out.png 의 [시작 줄, 그 위로 이어 칠할 하늘빛]. 한 장이 256x143 이다. tools/pack_out.py */
+const OUT = { shore: [0, '#b5a7bd'], alley: [143, '#7fa088'], beach: [286, '#f2b189'] };
 /** 뽑아 둔 배경 조각. x, y: 왼쪽 위 */
 export const piece = (q, n, x, y) => { const [a, b, w, h] = AT[n]; q.drawImage(SET, a, b, w, h, h2(x), h2(y), w / 2, h / 2); };
 /** 소품. x: 가운데, y: 바닥. k: 자리에 맞춘 배율, 점 크기를 지키려고 크게 다를 때만 쓴다 */
@@ -160,7 +163,7 @@ export function goods(q, n, x, y, k = 1) { const [a, b, w, h] = AT['p_' + n]; q.
 export const pieceOf = (n) => SET && [SET, ...AT[n]];
 export const pieceSize = (n) => [AT[n][2] / 2, AT[n][3] / 2];
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const LINES = { hall: 109, gym: 109, arena: 109, world: 109, brick: 118, room: 142 };
+const LINES = { hall: 109, gym: 109, arena: 109, world: 109, shore: 109, alley: 109, beach: 109, brick: 118, room: 142 };
 // ── 빛과 그림자. 흐리지 않고 면으로만: 어두운 면은 자두색을, 밝은 면은 저녁빛을 옅게 덮는다 ──
 const shade = (a) => `rgba(58,37,64,${a})`, light = (a) => `rgba(255,236,190,${a})`;
 /** 벽 위쪽의 그늘. 세 단으로 끊는다 */
@@ -182,17 +185,24 @@ function court(q, { W, H, ox, oy }, Y, [wood, seam, mat, edge]) {
 function stand(q, n, x, y, k = 1) { const w = AT['p_' + n][2] * k / 4; poly(q, [[x - w, y - 1.5], [x + w, y - 3], [x + w * 2.1, y - 1], [x + w * 1.7, y + 1.5], [x - w * 0.8, y + 1]], shade(0.22)); goods(q, n, x, y, k); }
 /** 빛줄기 속에 떠다니는 먼지 */
 export function motes(q, now, { W, ox, oy }) { for (let i = 0; i < 9; i++) { const t = now * (0.045 + i % 3 * 0.012) + i * 0.37, k = t % 1, x = ox - 78 + i * 13 + Math.sin(now * 0.6 + i * 2) * 4 + k * 20, y = oy + 8 + ((i * 37) % 60) + k * 34; q.globalAlpha = Math.sin(k * Math.PI) * 0.8 > 0.4 ? 0.8 : 0.4; F(q, x, y, i % 4 ? 0.5 : 1, i % 4 ? 0.5 : 1, CREAM); } q.globalAlpha = 1; }
-const FLOORS = { hall: ['#cdb49c', '#b99e8b', '#b98a86', '#a97b7c'], gym: ['#cdb49c', '#b99e8b', '#b98a86', '#a97b7c'], brick: ['#c9ae97', '#b59986', '#8e93b3', '#7e84a6'], arena: ['#c3bcc4', '#aea6b3', '#8f93b4', '#7f83a6'], world: ['#a99db3', '#9489a1', '#8c6c8f', '#7a5c7f'] };
+const FLOORS = { hall: ['#cdb49c', '#b99e8b', '#b98a86', '#a97b7c'], gym: ['#cdb49c', '#b99e8b', '#b98a86', '#a97b7c'], brick: ['#c9ae97', '#b59986', '#8e93b3', '#7e84a6'], arena: ['#c3bcc4', '#aea6b3', '#8f93b4', '#7f83a6'], world: ['#a99db3', '#9489a1', '#8c6c8f', '#7a5c7f'], shore: ['#b9b3bd', '#a49dab', '#7f9a8c', '#728c7f'], alley: ['#a8a3b4', '#918ca0', '#8a7f9c', '#7b718d'], beach: ['#ecd3ae', '#dcbf98', '#c98f7d', '#b97f70'] };
+/** 야외 바닥: 비 고인 골목, 해가 누운 모래, 제주의 돌바닥 */
+function wayside(q, kind, { W, H, ox, oy }, Y) {
+  const r = rnd(53); if (kind === 'beach') { for (let i = 0; i < 40; i++) F(q, r() * W, Y + 6 + r() ** 1.3 * (H - Y), 2 + r() * 5, 0.5, i % 3 ? '#d9b88f' : '#f8e6c8'); return; }
+  if (kind === 'shore') { for (let i = 0; i < 26; i++) F(q, r() * W, Y + 6 + r() ** 1.3 * (H - Y), 3 + r() * 6, 0.5, '#8f8898'); return; }
+  F(q, 0, Y, W, H - Y, 'rgba(76,92,134,.2)'); for (const [x, y, a] of [[-84, 34, 15], [70, 58, 19], [-88, 112, 22], [82, 138, 16], [-20, 182, 26]]) { oval(q, ox + x, Y + y, a, a * 0.24, '#7b89ad'); oval(q, ox + x - a * 0.14, Y + y - a * 0.05, a * 0.66, a * 0.12, '#a9b8d2'); }
+}
 export function bakeRoom(q, kind, { W, H, ox, oy }, table_) {
   const Y = oy + LINES[kind], wall = { hall: '#b4a7bd', gym: '#b4a7bd', arena: '#8b97b3', world: '#6f5f86', brick: '#d8bfb0', room: '#e4dbcb' }[kind], floor = { arena: '#d5d0cf', world: '#cdc5d3' }[kind] ?? '#d5d0cf', r = rnd(77);
   F(q, 0, 0, W, Y, wall); if (FLOORS[kind]) court(q, { W, H, ox, oy }, Y, FLOORS[kind]); else F(q, 0, Y, W, H - Y, floor); F(q, 0, Y - 0.5, W, 0.5, INK);
   if (kind === 'brick') { for (let j = 0, y = Y - 8; y > -8; y -= 8, j++) for (let x = -20 + (j % 2) * 9; x < W; x += 18) { const k = r(); F(q, x, y + 1, 17, 6.5, k < 0.2 ? '#cfb0a1' : k < 0.34 ? '#e2ccbe' : '#dbc3b5'); F(q, x, y + 7, 17, 0.5, '#bb9c92'); F(q, x + 16.5, y + 1, 0.5, 6.5, '#c6a99d'); } F(q, 0, Y - 12, W, 0.5, INK); F(q, 0, Y - 11.5, W, 11, PAL.sage); F(q, 0, Y - 11.5, W, 1.5, '#9bb8a2'); F(q, 0, Y - 3, W, 2.5, PAL.green); for (const [n, x] of [['post1', ox - 70], ['post2', ox + 48]]) { const [w, h] = pieceSize(n); F(q, x + 2.5, oy + 46.5, w, h, shade(0.24)); piece(q, n, x, oy + 44); } }
   else if (kind === 'room') { const [a, b, w, h] = AT.room, up = 107, x = ox - w / 2; F(q, 0, 0, W, Y - up + 1, CREAM); F(q, 0, Y, W, H - Y, '#e0cdbe'); q.imageSmoothingEnabled = false; q.drawImage(SET, a, b, w, h, h2(x), Y - up, w, h);
     ceiling(q, W, Y - 20); F(q, 0, Y, W, 4, shade(0.16)); F(q, 0, H - 70, W, 70, shade(0.06)); F(q, 0, H - 44, W, 44, shade(0.07)); poly(q, [[ox - 49, Y - 55], [ox - 39, Y - 55], [ox + 8, Y], [ox - 92, Y]], light(0.3)); poly(q, [[ox - 92, Y], [ox + 8, Y], [ox + 30, Y + 44], [ox - 112, Y + 44]], light(0.26)); for (const [i, w1] of [[6, 13], [22, 13]]) for (const [a1, b1] of [[56, 68], [70, 84]]) poly(q, [[ox + i + a1 * 0.5, Y + a1], [ox + i + w1 + a1 * 0.5, Y + a1], [ox + i + w1 + b1 * 0.5, Y + b1], [ox + i + b1 * 0.5, Y + b1]], light(0.4)); }
+  else if (OUT[kind]) { const [row, sky] = OUT[kind], x = h2(ox - 128); F(q, 0, 0, W, Y - 142, sky); q.imageSmoothingEnabled = false; q.drawImage(OUTS, 0, row, 256, 143, x, Y - 143, 256, 143); }
   else { // 연습장, 체육관, 전국과 세계 경기장
     const [a, b, w, h] = AT[kind === 'gym' ? 'hall' : kind], x = ox - w / 2; F(q, 0, 0, W, Y - h + 1, { world: '#4c334d', arena: INK }[kind] ?? wall); q.imageSmoothingEnabled = false; for (const dx of [0, -w, w]) if (x + dx < W && x + dx + w > 0) q.drawImage(SET, a, b, w, h, h2(x + dx), Y - h, w, h);
   }
-  if (FLOORS[kind]) { const at = { W, H, ox, oy }; ceiling(q, W, Y); sunbeam(q, at, Y); if (kind === 'brick') { stand(q, 'chair', ox - 76, oy + 172); } else if (kind === 'hall' || kind === 'gym') { stand(q, 'plant', ox + 78, oy + 170); stand(q, 'chair', ox - 76, oy + 172); /* 공이 오가는 줄에는 두지 않는다 */ } }
+  if (OUT[kind]) wayside(q, kind, { W, H, ox, oy }, Y); else if (FLOORS[kind]) { const at = { W, H, ox, oy }; ceiling(q, W, Y); sunbeam(q, at, Y); if (kind === 'brick') { stand(q, 'chair', ox - 76, oy + 172); } else if (kind === 'hall' || kind === 'gym') { stand(q, 'plant', ox + 78, oy + 170); stand(q, 'chair', ox - 76, oy + 172); /* 공이 오가는 줄에는 두지 않는다 */ } }
   if (table_) table(q, ox, oy + 122, 39, oy + 230, 60, 36, table_);
 }
 /** 로비의 거리: 탁구장 건물, 보도, 길. g: 보도가 시작하는 줄 */

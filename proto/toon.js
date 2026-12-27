@@ -1,9 +1,9 @@
 // 카툰 렌더링 화면(?full). 먹선, 두 단 그림자, 매끈한 글자. 인물과 방은 proto/cel 의 그림이고 판, 탁구대, 공, 아이콘은 여기서 그린다.
 // 게임 규칙과 좌표(가로 180 안팎)는 그대로다. 한 칸을 화면 화소 여러 개로 그릴 뿐이다. docs/toon-design.md
-import { PATHS } from './cel/icons.js?v=36';
-import * as FL from './flat.js?v=36';
-import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=36';
-import { EYE, KIN, kin } from './kin.js?v=36';
+import { PATHS } from './cel/icons.js?v=37';
+import * as FL from './flat.js?v=37';
+import { BATS, CLOTH, dress, headAt, LEGS, PAD, setDuck, setSheet } from './closet.js?v=37';
+import { EYE, KIN, kin } from './kin.js?v=37';
 export { FL };
 export let INK = '#14202f', NAVY = '#12233f', TEAL = '#17a3ad', SUN = '#ffd24a', CORAL = '#ff6a55', ONMAIN = '#1c2440'; // ONMAIN: 큰 단추 위의 글자
 /** flat: 같은 자리와 동작을 납작한 도트(flat.js)로 그린다. 아래 그리기 도구는 모두 맨 앞에서 갈라진다 */
@@ -18,7 +18,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 export async function loadToon(v, flat = false) {
   const get = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = () => no(new Error(n)); i.src = `${flat && n === 'minku' ? 'flat' : 'cel'}/${n === 'mask' ? 'minku' : n}.webp?v=${v}`; }); // 납작한 도트의 주인공은 외계 정찰병(tools/make_alien.py)
   const font = async (name, file) => { try { const f = new FontFace(name, `url(cel/${file}.woff2?v=${v})`); await f.load(); document.fonts.add(f); } catch { /* 기기 글꼴로 나온다 */ } };
-  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set, [['duck', setDuck], ['fx', setSheet]].map(([n, put]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { put(i); ok(); }; i.onerror = () => no(new Error(n)); i.src = `flat/${n}.png?v=${v}`; })))); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
+  if (flat) { const set = new Promise((ok, no) => { const i = new Image(); i.onload = () => { FL.setImage(i); ok(); }; i.onerror = () => no(new Error('set')); i.src = `flat/set.png?v=${v}`; }); await Promise.all([...SHEETS, 'mask', 'props', 'kids'].map(get).concat(set, [['duck', setDuck], ['fx', setSheet], ['out', FL.setOut]].map(([n, put]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { put(i); ok(); }; i.onerror = () => no(new Error(n)); i.src = `flat/${n}.png?v=${v}`; })))); ({ INK, NAVY, TEAL, SUN, CORAL } = FL); ONMAIN = FL.CREAM; TOON.flat = TOON.on = true; return; }
   await Promise.all([...SHEETS, 'props', 'kids', 'hero', 'room', 'gym', 'arena'].map(get).concat(font('TkTitle', 'title'), font('TkBody', 'body'))); TOON.on = true;
 }
 
@@ -172,7 +172,7 @@ export function net(q, x, y, w, h, sway = 0) { if (TOON.flat) return FL.net(q, x
   for (const e of [-1, 1]) { q.fillStyle = INK; round(q, x + e * w - 1.7, y - h - 2.6, 3.4, h + 5, 1); q.fill(); q.fillStyle = '#8c9bb5'; round(q, x + e * w - 1, y - h - 1.9, 2, h + 3.6, 0.7); q.fill(); }
 }
 // 방 그림: [그림, 벽과 바닥이 만나는 줄(원본 화소), 화면에서 그 줄이 올 자리, 크기]
-const ROOM = { hall: ['gym', 700, 112, 0.3], gym: ['gym', 700, 112, 0.3], arena: ['arena', 553, 112, 0.3], world: ['arena', 553, 112, 0.3], brick: ['room', 726, 118, 0.27], room: ['room', 726, 142, 0.246] };
+const ROOM = { hall: ['gym', 700, 112, 0.3], gym: ['gym', 700, 112, 0.3], arena: ['arena', 553, 112, 0.3], world: ['arena', 553, 112, 0.3], shore: ['arena', 553, 112, 0.3], alley: ['arena', 553, 112, 0.3], beach: ['arena', 553, 112, 0.3], brick: ['room', 726, 118, 0.27], room: ['room', 726, 142, 0.246] };
 const DUSK = { night: ['#27346e', 'multiply'], dusk: ['#ffb27a', 'multiply'], half: ['#c9d3ea', 'multiply'], title: ['#dfe8f5', 'multiply'], off: ['#4a5788', 'multiply'] };
 /** hd.js 의 판과 같은 이름을 쓴다. 다만 셰이더 없이 바로 그린다 */
 export class ToonView {
@@ -186,7 +186,7 @@ export class ToonView {
     q.drawImage(I, 0, row, I.width, I.height - row, ox - w / 2, Y, w, (I.height - row) * fk); q.drawImage(I, 0, 0, I.width, row, ox - w / 2, Y - row * k, w, row * k + 0.3);
     if (table_) table(q, ox, oy + 122, 39.1, oy + 230, 60, 36, table_); this.rooms.set(id, c); return c;
   }
-  room(kind, table_ = null) { const c = this.bake(kind, table_), q = this.q; if (this.ink && TOON.flat) { q.fillStyle = FL.SUN; q.fillRect(-40, -40, this.W + 80, this.H + 80); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, y = this.oy + 130; FL.poly(q, [[this.ox, y], [this.ox + Math.cos(a) * 420, y + Math.sin(a) * 420], [this.ox + Math.cos(a + 0.16) * 420, y + Math.sin(a + 0.16) * 420]], FL.CREAM); } return; } if (this.ink) { q.fillStyle = '#ffe9a8'; q.fillRect(-40, -40, this.W + 80, this.H + 80); q.fillStyle = '#ffffff'; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + (i % 3) * 0.05, r = 500; q.beginPath(); q.moveTo(this.ox, this.oy + 130); q.lineTo(this.ox + Math.cos(a) * r, this.oy + 130 + Math.sin(a) * r); q.lineTo(this.ox + Math.cos(a + 0.1) * r, this.oy + 130 + Math.sin(a + 0.1) * r); q.fill(); } return; } q.drawImage(c, 0, 0, this.W, this.H); if (TOON.flat && !kind.startsWith('street') && kind !== 'room') FL.motes(q, performance.now() / 1000, this); }
+  room(kind, table_ = null) { const c = this.bake(kind, table_), q = this.q; if (this.ink && TOON.flat) { q.fillStyle = FL.SUN; q.fillRect(-40, -40, this.W + 80, this.H + 80); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, y = this.oy + 130; FL.poly(q, [[this.ox, y], [this.ox + Math.cos(a) * 420, y + Math.sin(a) * 420], [this.ox + Math.cos(a + 0.16) * 420, y + Math.sin(a + 0.16) * 420]], FL.CREAM); } return; } if (this.ink) { q.fillStyle = '#ffe9a8'; q.fillRect(-40, -40, this.W + 80, this.H + 80); q.fillStyle = '#ffffff'; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + (i % 3) * 0.05, r = 500; q.beginPath(); q.moveTo(this.ox, this.oy + 130); q.lineTo(this.ox + Math.cos(a) * r, this.oy + 130 + Math.sin(a) * r); q.lineTo(this.ox + Math.cos(a + 0.1) * r, this.oy + 130 + Math.sin(a + 0.1) * r); q.fill(); } return; } q.drawImage(c, 0, 0, this.W, this.H); if (TOON.flat && !kind.startsWith('street') && !['room', 'shore', 'alley', 'beach'].includes(kind)) FL.motes(q, performance.now() / 1000, this); }
   /** 납작한 화면의 카메라: 점을 다시 그리지 않고 다 그린 판을 통째로 키우고 민다. 그래야 점 크기가 고르다 */
   look_() { const c = this.cam, k = parseFloat(this.cv.style.width) / this.W; if (!c || !k) return; const z = c.z, x = this.W / 2 - (c.x + c.t / 1.2) * z + this.shift[0], y = this.H / 2 - c.y * z + this.shift[1], P = (v) => Math.round(v * k * devicePixelRatio) / devicePixelRatio, cut = (v) => `${Math.max(0, v * k)}px`, L = -x / z, T = -y / z; this.cv.style.transformOrigin = '0 0'; this.cv.style.transform = z === 1 && !x && !y ? 'none' : `translate(${P(x)}px, ${P(y)}px) scale(${z})`; this.cv.style.clipPath = z === 1 && !x && !y ? 'none' : `inset(${cut(T)} ${cut(this.W - L - this.W / z)} ${cut(this.H - T - this.H / z)} ${cut(L)})`; }
   draw() {
