@@ -1,20 +1,21 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=32';
-import { deal, nightTune, SLOTS } from './hands.js?v=32';
-import { LADDER } from './flow.js?v=32';
-import { DIVS, FOES, matchFor } from './foes.js?v=32';
-import * as CR from './career.js?v=32';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=33';
+import { deal, nightTune, oddOf, SLOTS } from './hands.js?v=33';
+import { LADDER } from './flow.js?v=33';
+import { DIVS, FOES, matchFor } from './foes.js?v=33';
+import * as CR from './career.js?v=33';
 
-export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null, gear = {} }) {
+/** style: 카드와 상관없이 정해 두고 치는 법('beat', 'float+beat' 따위). null 이면 adapt 가 끼운 카드에 맞춘다. serveErr: 서브를 떼는 시각의 오차(초) */
+export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null, gear = {}, style = null, serveErr = 0 }) {
   const m = createMatch({ rival, seed, techs, tune, base, to, cap, score, hands, ease, plus, gear });
   const r = rngOf(seed * 7919 + 13);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
   let plan = null, lastBall = null, need = [];
-  const want = (id) => adapt && hands.includes(id);
+  const want = (id) => (style != null ? style.split('+').includes(id) : adapt && hands.includes(id));
   while (!m.over && m.t < maxT) {
     const inp = {};
     if (!idle) {
-      if (m.phase === 'myServe') { inp.held = true; if (m.toss >= 0.55 + (plan?.serve ?? 0)) { inp.held = false; inp.release = 'wall'; } } else if (m.phase === 'in') {
+      if (m.phase === 'myServe') { inp.held = true; if (m.toss < 0.02) m.sv = gauss() * serveErr; if (m.toss >= 0.55 + (m.sv ?? 0)) { inp.held = false; inp.release = 'wall'; } } else if (m.phase === 'in') {
         if (m.ball !== lastBall) {
           lastBall = m.ball;
           need.push(Math.abs(m.ball.x1 - m.heroX) - 18 <= 0.75 * 220 * m.ball.T);
@@ -28,6 +29,7 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
           if (want('jab') && !['yuna', 'xeno'].includes(rival) && plan.lane === best) plan.lane = m.oppX < 32 ? 0 : m.oppX > 68 ? 2 : 1;
           if (want('feint') && !m.chance) { const [a, b] = m.mine.slice(-2); if (b != null) plan.lane = a === b ? (b === 0 ? 2 : 0) : b; }
           if (want('beat') && !m.bind.keep && m.last?.shot === plan.shot && !m.chance) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') && m.ball.kind !== 'cut' ? 'cut' : 'wall';
+          if (want('float') && !m.chance && m.techs.has('cut') && m.ball.kind !== 'cut') plan.shot = m.ball.floated ? 'wall' : 'cut';
           // 합체기를 노리고 치는 사람: 띄우고 때리기, 색이 있으면 색부터
           const k = m.ball.kind, T = m.techs; if (go && !m.chance) { if (go === 'bolt' && !m.ball.floated && k !== 'cut' && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow', 'wall', 'counter'].includes(go) && ['drive', 'kill'].includes(k) && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow'].includes(go) && k === 'cut' && T.has('drive')) plan.shot = 'drive'; if (m.ball.floated && plan.shot === 'cut') plan.shot = 'wall'; }
         }
@@ -63,12 +65,14 @@ export function nightRun(seed, o, pick = () => null) {
   return { win: i >= LADDER.length, i, balls, t, hits: hits / n, hands: st.hands };
 }
 
+/** 새로 배운 것부터 끼우되, 수첩이 안 맞는다고 적는 짝은 같이 안 끼운다 */
+const fit = (hands, n) => { const out = []; for (const h of hands) if (out.length < n && !oddOf([...out, h], 'wall').length) out.push(h); return out; };
 /** 커리어를 처음부터: 부마다 우승할 때까지의 판 수와 시즌 수, 상대마다의 승패. 기술은 배울 수 있는 부에서 두 판 만에 하나씩 베낀다고 친다. from, to: 도는 부 */
 export function careerRun(seed, o, { limit = 12, from = 0, to = CR.TOP } = {}) {
   const C = CR.newCareer(seed), tally = {}, hung = DIVS.slice(0, from).map((d) => d.host), hands = from ? Object.values(FOES).filter((f) => f.gives && f.div < from).map((f) => f.gives) : [], out = []; let n = 0; C.div = from; CR.openSeason(C);
   const fight = (id, final = false) => {
     const deep = CR.isDeep(C, id, final), techs = ['cut', ...(C.div || n > 1 ? ['drive'] : []), ...(C.div > 1 || (C.div === 1 && n > 3) ? ['jab'] : []), ...(C.div > 2 || (C.div === 2 && n > 3) ? ['read'] : [])], S = C.season;
-    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: hands.slice(0, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
+    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: fit(hands, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
     n += 1; const won = m.winner === 'me', b = (tally[`${C.div}${id}${final ? '*' : ''}`] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won, deep) && FOES[id].gives) hands.unshift(FOES[id].gives); if (won && final && FOES[id].deepGives) hands.unshift(FOES[id].deepGives); return won;
   };
   while (C.div <= to) {

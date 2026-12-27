@@ -1,11 +1,11 @@
 // 커리어의 이야기: 다음에 할 일 하나, 탁구장에 돌아왔을 때 나올 장면. 화면과 분리된 규칙. docs/career-design.md 8절
-import { formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=32';
-import { DIVS, FOES } from './foes.js?v=32';
-import { RIVALS } from './sim.js?v=32';
-import { BASE, levelOf } from './base.js?v=32';
-import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=32';
-import { found, nudge, toLearn } from './learn.js?v=32';
-import { FUSE } from './sim.js?v=32';
+import { backOf, formOf, known, place, ROUNDS, SHOW, TOP, yearOf } from './career.js?v=33';
+import { DIVS, FOES } from './foes.js?v=33';
+import { RIVALS } from './sim.js?v=33';
+import { BASE, levelOf } from './base.js?v=33';
+import { FUSES, HANDS, HAND_IDS, FUSE_IDS } from './hands.js?v=33';
+import { found, nudge, toLearn } from './learn.js?v=33';
+import { FUSE } from './sim.js?v=33';
 
 export const isCareer = (s) => s.mode === 'career';
 const cupWon = (s) => s.hung.includes('sunja'), shown = (s) => !!s.career?.show.length, at = (s) => (s.career?.season ? s.career.div : -1), inCup = (s, d) => at(s) === d && s.career.phase === 'cup' && s.career.cup.i === 0;
@@ -111,7 +111,7 @@ export function hintScene(s) {
 const name = (id) => FOES[id].name;
 /** 두 줄 단추의 둘째 줄: 왜 이 판을 치나. 17자까지 */
 function reason(C) {
-  const S = C.season; const cup = DIVS[C.div].cup; if (!S.r) return C.title ? '챔피언의 리그다' : `4위 안이면 ${cup}`; if (C.title) return S.rounds - S.r === 1 ? '이 판 뒤가 방어전이다' : `지금 ${place(S)}위. 1위가 도전한다`; const p = place(S), n = S.rounds - S.r, hot = S.offer.find((id) => formOf(S, id) > 0);
+  const S = C.season; const cup = DIVS[C.div].cup; if (S.back) { const n = S.rounds - S.r; return n === 1 ? `이 판 뒤가 ${ROUNDS[S.back.i]}이다` : `${n}판 뒤 ${ROUNDS[S.back.i]}. 순위가 공`; } if (!S.r) return C.title ? '챔피언의 리그다' : `4위 안이면 ${cup}`; if (C.title) return S.rounds - S.r === 1 ? '이 판 뒤가 방어전이다' : `지금 ${place(S)}위. 1위가 도전한다`; const p = place(S), n = S.rounds - S.r, hot = S.offer.find((id) => formOf(S, id) > 0);
   if (n === 1) return p <= 4 ? '마지막 판. 지키면 대회' : '마지막 판. 이겨야 산다'; if (hot && n % 2) return `${name(hot)}, 2연승 중이다`; return p <= 4 ? `지금 ${p}위. 네 자리뿐이다` : `지금 ${p}위. 4위까지 간다`;
 }
 /** 지금 할 일 하나. go = [종류, 인자] */
@@ -125,6 +125,7 @@ export function task(s, techName, need) {
   if (C.phase === 'cup' && C.title) return { label: '타이틀 방어전', why: '공 하나. 지면 지구가 넘어간다', go: ['cup'] };
   if (C.phase === 'cup') return { label: `${D.cup} ${ROUNDS[C.cup.i]}`, why: `공 ${C.cup.balls}개. 지면 하나 깨진다`, go: ['cup'] };
   if (C.phase === 'miss' && C.lost != null) return { label: '도전자로 다시 나간다', why: '타이틀을 찾아온다', go: ['reopen'] };
+  const back = backOf(C); if (back) return { label: '다시 붙으러 간다', why: `세 판 치면 바로 ${ROUNDS[back.i]}이다`, go: ['reopen'] };
   if (C.phase === 'miss') return { label: '다음 시즌에 나간다', why: '이번에는 다섯 판이다', go: ['reopen'] };
   if (C.phase === 'champ' && SHOW[C.div]) return { label: `제노와 ${SHOW[C.div][0]}점 시범전`, why: '지구에서 가장 강한 자', go: ['show'] };
   if (C.phase === 'champ') return { label: '최종 보고서를 쓴다', why: '마지막 줄은 내가 고른다', go: ['final'] };

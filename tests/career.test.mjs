@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as CR from '../proto/career.js';
 import { DIVS, FOES, HABITS, matchFor, TYPES } from '../proto/foes.js';
-import { HANDS } from '../proto/hands.js';
+import { HAND_IDS, HANDS } from '../proto/hands.js';
 import * as FLOW from '../proto/flow.js';
 import * as STORY from '../proto/story.js';
 import * as COMIC from '../proto/comic.js';
-import { divRun } from '../proto/bot.js';
+import { careerRun, divRun, playBot } from '../proto/bot.js';
 
 const league = (seed, win, C = CR.newCareer(seed)) => { if (!C.season) CR.openSeason(C); while (C.phase === 'league') { const id = C.season.offer.at(-1); assert.ok(CR.choose(C, id)); CR.note(C, id, win(C.season.r)); CR.record(C, win(C.season.r)); } return C; };
 
@@ -87,10 +87,27 @@ test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사
   for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
 });
 test('정찰 기지: 물건은 고를 것을 늘리고, 관원이 모이면 탁구장이 다섯 번 자란다', async () => {
-  const GYM = await import('../proto/gym.js?v=32'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=32');
+  const GYM = await import('../proto/gym.js?v=33'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=33');
   let moved = 0; for (let seed = 1; seed < 40; seed++) {
     const C = CR.newCareer(seed); C.div = 1; CR.openSeason(C); const old = [...C.season.offer]; assert.ok(CR.redraw(C)); assert.equal(C.season.offer.length, old.length); assert.equal(new Set(C.season.offer).size, old.length); assert.ok(C.season.offer.every((id) => !old.includes(id))); assert.ok(!CR.redraw(C)); moved++;
     const id = C.season.offer[0], other = C.season.offer[1]; CR.choose(C, id, true); if (!FOES[other].rival) assert.equal(CR.known(C, other), 2); CR.record(C, true); assert.ok(!CR.canRedraw(C)); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, true); } assert.equal(new Set(C.season.played.map((p) => p.id)).size, C.season.rounds);
   } assert.equal(moved, 39);
   assert.deepEqual([0, 3, 4, 9, 13, 18, 21, 22, 30].map(levelOf), [0, 0, 1, 2, 3, 4, 4, 5, 5]); assert.equal(nextBase(22), null); assert.ok(BASE.at(-1).need <= GYM.memCap({ own: GYM.ITEM_IDS }));
+});
+test('대회에서 떨어지면: 세 판만 치고 떨어진 그 라운드의 같은 상대로 돌아간다', () => {
+  const C = league(5, () => true); CR.beginCup(C); CR.recordCup(C, true); const id = CR.cupFoe(C); while (C.phase === 'cup') { CR.beginCup(C); CR.recordCup(C, false); }
+  assert.equal(C.phase, 'miss'); assert.deepEqual(CR.backOf(C), { i: 1, foes: CR.cupIds(C) }); const old = JSON.parse(JSON.stringify(C)); assert.equal(CR.backOf(old).i, 1); // 저장했다 켜도 같다
+  const S = CR.openSeason(C, true); assert.equal(S.ids.length, CR.RETRY); league(5, () => false, C); assert.equal(C.phase, 'cup', '꼴찌라도 나간다'); assert.equal(C.cup.balls, 1); assert.equal(C.cup.i, 1); assert.equal(CR.cupFoe(C), id);
+  CR.beginCup(C); assert.equal(CR.recordCup(C, true), 'next'); CR.beginCup(C); assert.equal(CR.recordCup(C, true), 'champ'); CR.promote(C); assert.equal(C.season.back, undefined); assert.equal(CR.backOf(C), null);
+});
+test('난이도 순서: 결승은 뒤로 갈수록 어렵고, 제노 결승이 가장 높은 고비다. 리그에는 벽이 없다', () => {
+  const o = { sigma: 0.08, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08 }, T = {}; for (let i = 1; i <= 50; i++) for (const [k, [w, l]] of Object.entries(careerRun(i, o).tally)) { (T[k] ??= [0, 0])[0] += w; T[k][1] += l; }
+  const p = (k) => T[k][0] / (T[k][0] + T[k][1]), F = DIVS.map((d, i) => p(`${i}${d.host}*`)); for (let i = 1; i < 5; i++) assert.ok(F[i] < F[i - 1] + 0.05, `결승 ${F.map((x) => x.toFixed(2))}`);
+  assert.ok(F[4] > 0.33 && F[4] < 0.53, `제노 ${F[4]}`); assert.ok(F[0] - F[4] > 0.25); for (const k in T) if (!k.endsWith('*') && T[k][0] + T[k][1] > 45) assert.ok(p(k) > F[4] - 0.04 && p(k) > 0.4, `${k} ${p(k)}`);
+});
+test('응용기: 하나만 끼웠을 때 늘 정답도, 늘 손해도 없다', () => { // 카드 없이도 타구를 바꿔 치고 띄워 칠 줄 아는 사람과 견준다
+  const o = { sigma: 0.08, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08, techs: ['cut', 'drive', 'jab', 'read'], useCut: true, useDrive: true, serveErr: 0.08 }, OWN = { float: 'float', jab: 'jab', feint: 'feint' }, L = ['ren', 'priya', 'nguyen', 'bat', 'arif', 'mei', 'ole'], best = new Set();
+  const rate = (id, hands) => { let w = 0; const own = OWN[hands[0]]; for (const style of new Set(['', 'beat', 'float', own ? `${own}+beat` : ''])) { let n = 0; for (let i = 1; i <= 60; i++) if (playBot({ ...o, ...matchFor(id, { div: FOES[id].div }), hands, style, seed: i * 31 + 7 }).winner === 'me') n++; w = Math.max(w, n); } return w / 60; }, base = L.map((id) => rate(id, [])), G = {};
+  for (const h of HAND_IDS) { G[h] = L.map((id, i) => rate(id, [h]) - base[i]); const a = G[h].reduce((x, y) => x + y, 0) / L.length; assert.ok(a > -0.06 && a < 0.12, `${HANDS[h].name} ${a.toFixed(2)}`); }
+  L.forEach((_, i) => best.add(HAND_IDS.reduce((a, b) => (G[b][i] > G[a][i] ? b : a)))); assert.ok(best.size >= 3, [...best].join());
 });
