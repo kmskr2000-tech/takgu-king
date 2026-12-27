@@ -1,6 +1,6 @@
 // 커리어: 부마다 리그 한 시즌, 4위 안이면 대회 세 판, 우승하면 윗부. 화면과 분리된 규칙. docs/career-design.md
-import { rngOf } from './sim.js?v=32';
-import { DIVS, FOES, powerOf } from './foes.js?v=32';
+import { rngOf } from './sim.js?v=33';
+import { DIVS, FOES, powerOf } from './foes.js?v=33';
 
 export const CUT = 4, ROUNDS = ['8강', '4강', '결승'], ME = 'me';
 export const BALLS = (rank, no = 1, div = 0) => Math.min(3, ((div > 2 ? { 1: 2 } : { 1: 3, 2: 2 })[rank] ?? 1) + (no > 2 ? 1 : 0)); // 리그 순위가 대회의 공(목숨) 수다. 세 번째 시즌부터는 하나를 더 준다. 위의 두 부는 1위만 둘이다
@@ -22,11 +22,15 @@ function crew(C) {
 
 export function newCareer(seed) { return { div: 0, no: 0, seed, phase: 'league', season: null, cup: null, cur: null, book: {}, trophies: [], show: [] }; }
 const row = () => ({ w: 0, l: 0, log: [] });
-/** 시즌을 연다. short: 승급에 실패한 뒤의 다섯 판짜리. 진 상대, 새 얼굴, 상위권 순으로 채운다 */
+/** 승급에 실패한 뒤의 시즌은 몇 판인가: 4위 밖이었으면 다섯 판, 대회에서 떨어졌으면 세 판만 치고 떨어진 그 라운드로 돌아간다 */
+export const SHORT = 5, RETRY = 3;
+/** 대회에서 떨어진 자리: 이미 이긴 라운드는 다시 안 친다. 대진도 그대로라 나를 떨어뜨린 사람과 다시 붙는다 */
+export const backOf = (C) => (C.phase === 'miss' && C.cup?.out && !C.cup.def ? { i: C.cup.i, foes: cupIds(C) } : null);
+/** 시즌을 연다. short: 승급에 실패한 뒤의 짧은 시즌. 진 상대, 새 얼굴, 상위권 순으로 채운다 */
 export function openSeason(C, short = false) {
-  const prev = C.season, all = ofDiv(C.div); short &&= !C.title; C.years = (C.years ?? C.no) + 1; C.no += 1; let ids = crew(C);
-  if (short && prev) { const lost = prev.played.filter((p) => !p.won).map((p) => p.id), top = rank(prev).filter((id) => id !== ME); ids = [...new Set([...lost.slice(0, 3), ...all.filter((f) => f.bench).map((f) => f.id), ...lost, ...top, ...ids])].filter((id) => FOES[id] && (C.div || !FOES[id].rival)); let n = 0; ids = ids.filter((id) => !FOES[id].rival || ++n < 3).slice(0, 5); }
-  C.season = { div: C.div, seed: (C.seed + C.no * 7919 + C.div * 104729) >>> 0, short, ids, rounds: ids.length, r: 0, rows: Object.fromEntries([ME, ...ids].map((id) => [id, row()])), met: {}, played: [], offer: [], last: null, before: null };
+  const prev = C.season, back = backOf(C), all = ofDiv(C.div); short &&= !C.title; C.years = (C.years ?? C.no) + 1; C.no += 1; let ids = crew(C);
+  if (short && prev) { const lost = prev.played.filter((p) => !p.won).map((p) => p.id), top = rank(prev).filter((id) => id !== ME); ids = [...new Set([...lost.slice(0, 3), ...all.filter((f) => f.bench).map((f) => f.id), ...lost, ...top, ...ids])].filter((id) => FOES[id] && (C.div || !FOES[id].rival)); let n = 0; ids = ids.filter((id) => !FOES[id].rival || ++n < 3).slice(0, back ? RETRY : SHORT); }
+  C.season = { div: C.div, seed: (C.seed + C.no * 7919 + C.div * 104729) >>> 0, short, ids, rounds: ids.length, r: 0, rows: Object.fromEntries([ME, ...ids].map((id) => [id, row()])), met: {}, played: [], offer: [], last: null, before: null, ...(short && back ? { back } : {}) };
   C.phase = 'league'; C.cup = null; C.cur = null; offer(C); return C.season;
 }
 /** 지구에 온 지 몇 해째인가. 벽만 친 열 해 다음이 11년차, 한 시즌이 한 해다 */
@@ -56,7 +60,7 @@ export function record(C, won) {
   for (let k = 0; k < 24; k++) { const a = [...rest]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } let n = 0; for (let i = 0; i + 1 < a.length; i += 2) n += S.met[key(a[i], a[i + 1])] != null ? 1 : 0; if (n < low) { low = n; best = a; } }
   const out = []; for (let i = 0; i + 1 < best.length; i += 2) { const [a, b] = [best[i], best[i + 1]], p = 1 / (1 + Math.exp(-0.42 * (powerOf(a, S.div) - powerOf(b, S.div)) - 0.3 * (formOf(S, a) - formOf(S, b)))), w = r() < p; put(S, a, b, w); out.push(w ? [a, b] : [b, a]); }
   S.last = { id, won, out }; S.r += 1; C.cur = null; const now = place(S);
-  if (S.r >= S.rounds) { S.end = now; const n = C.title ? 1 : BALLS(now, C.no, C.div); C.phase = C.title || now <= CUT ? 'cup' : 'miss'; if (C.phase === 'cup') C.cup = { balls: n, all: n, more: !C.title && C.no > 2, i: C.title ? 2 : 0, rank: now, out: false, foes: cupLine(C), ...(C.title ? { def: true } : {}) }; else close(C, false); } else offer(C);
+  if (S.r >= S.rounds) { S.end = now; const n = C.title ? 1 : BALLS(now, C.no, C.div); C.phase = C.title || now <= CUT ? 'cup' : 'miss'; if (C.phase === 'cup') C.cup = { balls: n, all: n, more: !C.title && C.no > 2, i: C.title ? 2 : S.back?.i ?? 0, rank: now, out: false, foes: S.back?.foes ?? cupLine(C), ...(C.title ? { def: true } : {}) }; else close(C, false); } else offer(C);
   return { from: S.before, to: now };
 }
 /** 남의 소식 두 줄까지: 순위가 바뀐 것, 연승, 이변 */

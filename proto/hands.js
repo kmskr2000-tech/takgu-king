@@ -1,19 +1,19 @@
 // 한 수: 밤에 한 명을 이길 때마다 셋 중 하나를 노트에 적는다. 그 밤에만 쓰고, 얻는 것과 잃는 것이 함께 있다.
-import { FUSE, NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=32';
+import { FUSE, NIGHTS, RIVALS, rngOf, SERIOUS } from './sim.js?v=33';
 
 const h = (name, from, plus, minus, pop) => ({ name, from, plus, minus, pop });
 export const HANDS = {
-  float: h('높이 띄우기', 'sunja', '띄운 공 피해 2.6배', '커트 자체 피해 없음', '떴다!'),
-  riposte: h('되받아치기', 'sunja', '강타를 딱 치면 반격', '강타가 더 빨리 온다', '되받았다!'),
+  float: h('높이 띄우기', 'sunja', '띄운 공 피해 2.7배', '커트 자체 피해 없음', '떴다!'),
+  riposte: h('되받아치기', 'sunja', '빠른 공을 딱 치면 반격', '강타가 더 빨리 온다', '되받았다!'),
   color: h('색 맞추기', 'sunja', '상성이 더 세진다', '틀리면 판정이 좁다', '딱 맞다!'),
-  chain: h('정타 사슬', 'haneul', '연속 정타 덤 2배', '조금 어긋나면 약하다', '사슬!'),
+  chain: h('정타 사슬', 'haneul', '정타 덤 3배, 덜 끊긴다', '둘을 잇기 전엔 약하다', '사슬!'),
   rush: h('빨리빨리', 'haneul', '내 공이 빨라진다', '오는 공도 빨라진다', null),
   corner: h('구석 찌르기', 'haneul', '좌우 공이 더 깊다', '구석은 판정이 좁다', null),
-  jab: h('몸쪽 찌르기', 'docheol', '몸쪽 정타 2.2배', '흔들림이 사라진다', '찔렀다!'),
-  beat: h('엇박', 'docheol', '타구 바꾸면 +20%', '같은 타구는 -40%', '엇박!'),
-  serve: h('박자 서브', 'docheol', '딱 맞은 서브 3배', '어긋난 서브는 위기', '서브!'),
-  shake: h('흔들기', 'yuna', '덜 뛰어도 흔들린다', '못 흔들면 피해 3/4', null),
-  feint: h('쌓고 반대로', 'yuna', '둘 쌓고 반대 2.2배', '같은 쪽 셋은 읽힌다', '속였다!'),
+  jab: h('몸쪽 찌르기', 'docheol', '몸쪽 공 2.6배', '흔들림이 사라진다', '찔렀다!'),
+  beat: h('엇박', 'docheol', '타구 바꾸면 +10%', '같은 타구는 절반', '엇박!'),
+  serve: h('박자 서브', 'docheol', '딱 맞은 서브 2.6배', '어긋난 서브는 위기', '서브!'),
+  shake: h('흔들기', 'yuna', '덜 뛰어도 흔들린다', '못 흔들면 피해 3/5', null),
+  feint: h('쌓고 반대로', 'yuna', '둘 쌓고 반대 3배', '같은 쪽 셋은 읽힌다', '속였다!'),
   finish: h('이른 끝', 'yuna', '찬스가 일찍 온다', '찬스는 정타만 끝낸다', '지금!'),
 };
 export const HAND_IDS = Object.keys(HANDS), SLOTS = 3;

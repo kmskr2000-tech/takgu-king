@@ -1,7 +1,7 @@
 // 응용기 배우기: 이긴 사람에게서 본 응용기를 벽에서 세 번 따라 쳐야 끼울 수 있다. 경기 중 순서 길잡이도 여기서 정한다. 화면과 분리된 규칙. docs/career-design.md 17절
-import { FOES } from './foes.js?v=32';
-import { FUSE_IDS, oddOf } from './hands.js?v=32';
-import { FUSE } from './sim.js?v=32';
+import { FOES } from './foes.js?v=33';
+import { FUSE_IDS, oddOf } from './hands.js?v=33';
+import { FUSE, HANDK } from './sim.js?v=33';
 
 export const MASTER = 10; // 이만큼 터뜨리면 손에 익는다. 붙는 것은 별과 효과 꾸미기뿐이다
 export const giver = (id) => Object.values(FOES).find((f) => f.gives === id || f.deepGives === id).id;
@@ -14,7 +14,7 @@ export const LEARN = {
   riposte: { say: '센 공일수록 딱 맞춰. 그럼 되돌아가.', done: '에누리 없이 돌려주네.', chips: () => [['in', '빨간 강타가 온다'], ['tap', '딱 맞춰 받는다']], at: (m) => (m.phase === 'in' ? 1 : 0), tune: () => ({ seq: ['kill'], balls: { kill: W(0.8, 32) } }), ok: fired('riposte') },
   float: { say: '띄웠으면 때려야지.', done: '그거야.', chips: (s) => [['down', '커트로 띄운다'], [drive(s) ? 'up' : 'tap', '뜬 공을 친다']], at: (m) => (m.ball?.from === 'opp' && m.ball.floated ? 1 : 0), ok: fired('float') },
   corner: { say: '막차는 구석까지 갑니다.', done: '종점입니다.', chips: () => [['side', '옆으로 튕긴다'], ['tap', '딱 맞게']], at: () => 0, ok: fired('corner') },
-  chain: { say: '하나, 둘, 셋. 끊지 마요.', done: '안 끊겼다!', need: 1, chips: () => [['tap', '딱'], ['tap', '딱'], ['tap', '딱']], at: (m) => Math.min(2, m.streak), ok: fired('chain') },
+  chain: { say: '하나, 둘, 셋. 끊지 마요.', done: '안 끊겼다!', need: 1, chips: () => [['tap', '딱'], ['tap', '딱'], ['tap', '딱']], at: (m) => Math.min(2, m.streak), ok: (e) => e.type === 'hit' && e.streak >= 3 },
   rush: { say: '빨라지죠? 다섯 개만 받아 봐요.', done: '…어, 되네요.', need: 5, chips: () => [['in', '빨라진 공을 받는다']], at: () => 0, ok: (e) => e.type === 'hit' && e.grade < 2 },
   beat: { say: '같은 걸 또 치면 읽혀요.', done: '박자를 섞었네요.', chips: (s) => [['tap', '친다'], ['down', '커트'], ...(drive(s) ? [['up', '드라이브']] : [])], note: '바로 앞과 다른 타구면 된다', at: (m, s) => ({ wall: 1, cut: drive(s) ? 2 : 0, drive: 0 }[m.last?.shot] ?? 0), ok: fired('beat') },
   jab: { say: '과녁이 상대 배다. 거길 쳐.', done: '산이 흔들렸다.', target: () => [50, 14, 86], chips: () => [['aim', '과녁으로 정타']], at: () => 0, ok: (e) => e.type === 'mark' && e.on && e.grade === 0 },
@@ -31,9 +31,9 @@ export function cue(m, id) {
   if (id === 'finish') return inn && m.chance ? ['tap', '딱 맞춰 끝낸다'] : null; if (inn && m.chance) return null;
   if (id === 'serve') return m.phase === 'myServe' && m.toss > 0 ? ['tap', '딱 맞춰 뗀다'] : null; if (!inn) return null;
   if (id === 'float') return b.floated ? [has('drive') && b.kind === 'cut' ? 'up' : 'tap', '뜬 공이다'] : null;
-  if (id === 'riposte') return b.kind === 'kill' ? ['tap', '강타다. 딱 맞춰'] : null;
+  if (id === 'riposte') return b.veil && !b.bounced ? null : b.kind === 'kill' ? ['tap', '강타다. 딱 맞춰'] : b.kind === 'drive' ? ['tap', '빠르다. 딱 맞춰'] : null;
   if (id === 'color') return b.veil && !b.bounced ? null : b.kind === 'cut' && has('drive') ? ['up', '보라 공이다'] : ['drive', 'kill'].includes(b.kind) && has('cut') ? ['down', '파란 공이다'] : null;
-  if (id === 'chain') return m.streak >= 2 ? ['tap', '정타를 잇는다'] : null;
+  if (id === 'chain') return m.streak >= HANDK.chainAt - 1 ? ['tap', '정타를 잇는다'] : null;
   if (id === 'beat') return last ? [last === 'cut' ? 'tap' : has('cut') ? 'down' : 'up', '타구를 바꾼다'] : null;
   if (id === 'feint') { const [a, c] = m.mine.slice(-2); return c != null && a === c && c !== 1 ? [c ? 'left' : 'right', '둘 쌓았다. 반대로'] : null; }
   if (id === 'shake') return Math.abs(m.oppX - 50) > 12 ? [m.oppX > 50 ? 'left' : 'right', '먼 쪽이 비었다'] : null;
@@ -60,4 +60,4 @@ export function clue(s, id) {
 }
 export const found = (s) => Object.keys(s.fuse ?? {}).length;
 /** 끼웠는데 한 번도 안 터진 까닭 한 줄 */
-export const MISSED = { float: '커트로 받은 공이 없다', riposte: '강타를 정타로 못 받았다', color: '색에 맞춘 타구가 없다', chain: '정타 셋이 안 이어졌다', corner: '구석 정타가 없다', rush: '긴 랠리가 없었다', beat: '같은 타구만 이어 쳤다', jab: '몸쪽 정타가 없다', serve: '서브를 딱 못 맞췄다', shake: '먼 쪽으로 뛰게 못 했다', feint: '같은 쪽 둘이 안 쌓였다', finish: '찬스까지 못 갔다' };
+export const MISSED = { float: '커트로 받은 공이 없다', riposte: '빠른 공을 정타로 못 받았다', color: '색에 맞춘 타구가 없다', chain: '정타 둘이 안 이어졌다', corner: '구석 정타가 없다', rush: '긴 랠리가 없었다', beat: '같은 타구만 이어 쳤다', jab: '몸쪽 정타가 없다', serve: '서브를 딱 못 맞췄다', shake: '먼 쪽으로 뛰게 못 했다', feint: '같은 쪽 둘이 안 쌓였다', finish: '찬스까지 못 갔다' };

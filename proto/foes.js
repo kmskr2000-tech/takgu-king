@@ -1,5 +1,5 @@
 // 상대 명단: 치는 방식(TYPES) × 버릇(HABITS) × 부의 체급(DIVS). 한 사람이 createMatch 의 rival 과 tune 한 덩어리가 된다. docs/career-design.md 6절
-import { RIVALS, SERIOUS } from './sim.js?v=32';
+import { RIVALS, SERIOUS } from './sim.js?v=33';
 
 /** 치는 방식. base 는 규칙과 몸놀림의 바탕, tech 는 잘 받아내면 베끼는 기술, rule 두 줄은 처음 만날 때, tip 은 진 뒤와 수첩에 */
 export const TYPES = {
@@ -28,8 +28,8 @@ export const DIVS = [
   { name: '구 리그', cup: '구청장배', host: 'sunja', place: 'gym', placeName: '구민 체육관', T: 1, poise: 1 },
   { name: '시 리그', cup: '시장기', host: 'haneul', place: 'gym', placeName: '시민 체육관', T: 0.985, poise: 1.05 },
   { name: '전국 리그', cup: '전국 선수권', host: 'docheol', place: 'arena', placeName: '전국 경기장', T: 0.97, poise: 1.1 },
-  { name: '아시아 투어', cup: '아시아 선수권', host: 'yuna', place: 'arena', placeName: '아시아 경기장', T: 0.955, poise: 1.15 },
-  { name: '세계 투어', cup: '세계 선수권', host: 'xeno', place: 'world', placeName: '세계 결승장', T: 0.94, poise: 1.2 },
+  { name: '아시아 투어', cup: '아시아 선수권', host: 'yuna', place: 'arena', placeName: '아시아 경기장', T: 0.955, poise: 1.22 },
+  { name: '세계 투어', cup: '세계 선수권', host: 'xeno', place: 'world', placeName: '세계 결승장', T: 0.94, poise: 1.3 },
 ];
 // 한 줄: [소속, 도트 화면의 옷 색, 얼굴 칸의 색]
 const TEAM = { y: ['은하수', 'yellow', 'y'], m: ['중앙시장', 'green', 'm'], l: ['시청', 'grey', 'l'], o: ['한빛', 'orange', 'O'],
@@ -59,33 +59,33 @@ export const FOES = Object.fromEntries([
   P('kwon', '권비서', 'hall', 'pace', 'yuna', 'red', 3, ['narrow'], '다음 일정이 있습니다.', { div: 1, bench: true, poise: 2, win: '일정을 바꾸겠습니다.', loss: '5분 남았네요.' }),
   P('tak', '탁배달', 'bike', 'fast', 'xeno', 'black', 4, ['wide'], '식기 전에 끝낼게요.', { div: 1, bench: true, poise: -22, win: '식었네요. 죄송합니다.', loss: '맛있게 드세요!' }),
   // ── 전국 리그 ──
-  P('gangto', '황강토', 'gw', 'body', 'docheol', 'black', 5, ['tough'], '산에서는 비켜 줘야 산다.', { div: 2, cast: true, poise: -46, gives: 'jab', win: '산이 졌다.', loss: '비키라고 했잖나.' }),
-  P('miso', '한미소', 'jeju', 'wide', 'haneul', 'brown', 6, ['quick', 'same'], '바람은 양쪽에서 불어요.', { div: 2, cast: true, poise: 60, gives: 'shake', win: '바람이 멎었네요.', loss: '아직 산들바람이에요.' }),
+  P('gangto', '황강토', 'gw', 'body', 'docheol', 'black', 5, ['tough'], '산에서는 비켜 줘야 산다.', { div: 2, cast: true, poise: -40, gives: 'jab', win: '산이 졌다.', loss: '비키라고 했잖나.' }),
+  P('miso', '한미소', 'jeju', 'wide', 'haneul', 'brown', 6, ['quick', 'same'], '바람은 양쪽에서 불어요.', { div: 2, cast: true, poise: 72, gives: 'shake', win: '바람이 멎었네요.', loss: '아직 산들바람이에요.' }),
   P('ryu', '류기록', 'dj', 'read', 'xeno', 'grey', 3, [], '제 표에 있는 분이네요.', { div: 2, guest: true, poise: -55, win: '표에 한 줄 더 적죠.', loss: '표대로입니다.' }),
-  P('oh', '오분식', 'bs', 'tempo', 'sunja', 'black', 2, ['same'], '면은 3분, 공은 1분.', { div: 2, poise: 0, win: '면이 불었네.', loss: '한 그릇 더?' }),
+  P('oh', '오분식', 'bs', 'tempo', 'sunja', 'black', 2, ['same'], '면은 3분, 공은 1분.', { div: 2, poise: 10, win: '면이 불었네.', loss: '한 그릇 더?' }),
   P('jang', '장군수', 'gb', 'cut', 'docheol', 'brown', 3, ['tough'], '우리 군 대표로 나왔소.', { div: 2, bench: true, poise: -6, win: '군민께 송구하오.', loss: '현수막 걸어야겠소.' }),
   P('seol', '설하나', 'gj', 'fast', 'xeno', 'black', 4, ['mixed'], '연습 때만 천재래요.', { div: 2, bench: true, poise: 16, win: '실전은 어렵네요.', loss: '오늘은 천재네요.' }),
   // ── 아시아 투어 ──
-  P('ren', '사토 렌', 'jp', 'fast', 'xeno', 'black', 6, ['mixed', 'quick'], '한 점은 짧을수록 좋아요.', { div: 3, cast: true, poise: 6, gives: 'finish', win: '짧고 좋은 경기였어요.', loss: '3초 남았네요.' }),
-  P('priya', '프리야', 'in', 'read', 'yuna', 'black', 5, ['quick'], '숨소리까지 세고 있어요.', { div: 3, cast: true, poise: 10, win: '세다가 놓쳤어요.', loss: '다 세어 뒀어요.' }),
+  P('ren', '사토 렌', 'jp', 'fast', 'xeno', 'black', 6, ['mixed', 'quick'], '한 점은 짧을수록 좋아요.', { div: 3, cast: true, poise: 2, gives: 'finish', win: '짧고 좋은 경기였어요.', loss: '3초 남았네요.' }),
+  P('priya', '프리야', 'in', 'read', 'yuna', 'black', 5, ['quick'], '숨소리까지 세고 있어요.', { div: 3, cast: true, poise: -88, win: '세다가 놓쳤어요.', loss: '다 세어 뒀어요.' }),
   P('mali', '말리', 'th', 'mirror', 'haneul', 'black', 3, [], '따라 하는 게 제일 쉬워요.', { div: 3, poise: -3, guest: true, win: '이건 못 따라 하겠어요.', loss: '똑같이 했는데요?' }),
-  P('nguyen', '응우옌 안', 'vn', 'pace', 'xeno', 'black', 2, ['wide'], '비 오는 날 공 같죠.', { div: 3, poise: 56, win: '날이 갰네요.', loss: '비가 더 오네요.' }),
-  P('bat', '바트', 'mn', 'body', 'docheol', 'black', 4, ['tough'], '초원에서는 다 크게 쳐요.', { div: 3, poise: -56, win: '초원보다 넓네요.', loss: '말보다 느려요.' }),
-  P('mei', '린 할머니', 'tw', 'cut', 'sunja', 'grey', 4, ['mixed', 'same'], '손주가 마흔이야.', { div: 3, bench: true, poise: 34, win: '손주한테 이를 거야.', loss: '밥은 먹고 왔어?' }),
+  P('nguyen', '응우옌 안', 'vn', 'pace', 'xeno', 'black', 2, ['wide'], '비 오는 날 공 같죠.', { div: 3, poise: 80, win: '날이 갰네요.', loss: '비가 더 오네요.' }),
+  P('bat', '바트', 'mn', 'body', 'docheol', 'black', 4, ['tough'], '초원에서는 다 크게 쳐요.', { div: 3, poise: -40, win: '초원보다 넓네요.', loss: '말보다 느려요.' }),
+  P('mei', '린 할머니', 'tw', 'cut', 'sunja', 'grey', 4, ['mixed', 'same'], '손주가 마흔이야.', { div: 3, bench: true, poise: 66, win: '손주한테 이를 거야.', loss: '밥은 먹고 왔어?' }),
   P('arif', '아리프', 'id', 'tempo', 'xeno', 'brown', 3, ['quick'], '북소리에 맞춰 쳐요.', { div: 3, bench: true, poise: -22, win: '박자가 새로웠어요.', loss: '둥, 둥, 탁.' }),
   // ── 세계 투어 ──
-  P('clara', '클라라', 'de', 'read', 'haneul', 'gold', 5, ['quick'], '오차는 2밀리미터예요.', { div: 4, cast: true, poise: -80, win: '오차가 아니었네요.', loss: '계산대로예요.' }),
+  P('clara', '클라라', 'de', 'read', 'haneul', 'gold', 5, ['quick'], '오차는 2밀리미터예요.', { div: 4, cast: true, poise: -100, win: '오차가 아니었네요.', loss: '계산대로예요.' }),
   P('amara', '아마라', 'ng', 'mirror', 'yuna', 'black', 6, ['quick'], '거울은 거짓말을 안 해요.', { div: 4, poise: -3, cast: true, win: '거울이 웃네요.', loss: '당신이 진 거예요.' }),
-  P('ole', '올레', 'se', 'wide', 'xeno', 'gold', 3, ['quick', 'same'], '겨울이 길면 탁구를 쳐요.', { div: 4, guest: true, poise: 20, win: '봄이 왔네요.', loss: '아직 겨울이에요.' }),
+  P('ole', '올레', 'se', 'wide', 'xeno', 'gold', 3, ['quick', 'same'], '겨울이 길면 탁구를 쳐요.', { div: 4, guest: true, poise: 34, win: '봄이 왔네요.', loss: '아직 겨울이에요.' }),
   P('pedro', '페드로', 'br', 'fast', 'xeno', 'brown', 4, ['mixed', 'same'], '리듬 없이는 못 쳐요.', { div: 4, poise: -4, win: '춤추고 싶어졌어요.', loss: '한 곡 더?' }),
-  P('marco', '마르코', 'it', 'pace', 'docheol', 'black', 3, ['mixed', 'quick'], '식사는 두 시간. 공도요.', { div: 4, bench: true, poise: -10, win: '후식까지 졌네요.', loss: '커피는 서서 마셔요.' }),
-  P('nina', '니나', 'fr', 'cut', 'haneul', 'gold', 4, ['quick', 'mixed', 'tough'], '깎는 건 조각이에요.', { div: 4, bench: true, poise: -40, win: '작품이 깨졌네요.', loss: '제목은 패배예요.' }),
+  P('marco', '마르코', 'it', 'pace', 'docheol', 'black', 3, ['mixed', 'quick'], '식사는 두 시간. 공도요.', { div: 4, bench: true, poise: 0, win: '후식까지 졌네요.', loss: '커피는 서서 마셔요.' }),
+  P('nina', '니나', 'fr', 'cut', 'haneul', 'gold', 4, ['quick', 'mixed', 'tough'], '깎는 건 조각이에요.', { div: 4, bench: true, poise: -26, win: '작품이 깨졌네요.', loss: '제목은 패배예요.' }),
 ].map((f) => [f.id, f]));
 /** 다섯 라이벌. 자기 대회의 결승에서는 진심(deep)이다 */
 const LINE = { sunja: ['삼십 년, 내 대회다.', '…그래. 이 맛이었지.', '네트에 다 걸리지?'], haneul: ['3초면 끝나요.', '아, 진짜! …또 해요.', '시장기는 제 대회예요.'], docheol: ['발소리를 들어 봐요.', '박자를 뺏겼군요.', '식기 전에 한 잔 하시죠.'], yuna: ['당신 데이터는 다 있어요.', '노트에 없는 공이었어요.', '예측대로네요.'], xeno: ['나도 벽이랑 쳤어요.', '…졌네요. 다시요.', '…다음엔 더 큰 데서요.'] };
 const HOME = { sunja: ['새마을', 'r', 'cut', 'float'], haneul: ['시 대표', 'u', 'fast', 'rush'], docheol: ['전국', 'R', 'tempo', 'serve'], yuna: ['국가대표', 'q', 'read', 'feint'], xeno: ['세계 1위', 'y', 'mirror', null] };
 for (const [id, [team, c, type, gives]] of Object.entries(HOME)) FOES[id] = { id, name: RIVALS[id].name, team, c, type, look: null, power: 8, habits: [], line: LINE[id][0], win: LINE[id][1], loss: LINE[id][2], gives, rival: id, div: DIVS.findIndex((d) => d.host === id) };
-Object.assign(FOES.haneul, { host: 8 }); Object.assign(FOES.docheol, { host: 2 }); Object.assign(FOES.yuna, { host: 40 }); Object.assign(FOES.xeno, { host: -3 }); // 결승에서 체급에 더하는 자세(없으면 60)
+Object.assign(FOES.sunja, { host: 105 }); Object.assign(FOES.haneul, { host: 8 }); Object.assign(FOES.docheol, { host: 24 }); Object.assign(FOES.yuna, { host: 48 }); Object.assign(FOES.xeno, { host: -2 }); // 결승에서 체급에 더하는 자세(없으면 60)
 FOES.haneul.deepGives = 'beat'; // 시장기의 하늘은 진심이다. 이기면 응용기를 하나 더 보여 준다
 /** 벽에 라켓을 건 라이벌은 윗부에 진심으로 같이 올라오고, 부가 오를 때마다 버릇이 하나씩 는다 */
 const GROW = { sunja: ['quick', 'same', 'tough'], haneul: ['same', 'quick'], docheol: ['quick'], yuna: [], xeno: [] };
