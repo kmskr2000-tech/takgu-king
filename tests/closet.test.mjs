@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playBot } from '../proto/bot.js?v=33';
-import { earn } from '../proto/gym.js?v=33';
-import { createMatch } from '../proto/sim.js?v=33';
+import { playBot } from '../proto/bot.js?v=34';
+import { earn } from '../proto/gym.js?v=34';
+import { createMatch } from '../proto/sim.js?v=34';
 import { BATS, buyWear, CLOTH, FX, GEAR, GOOD_IDS, GOODS, HATS, HEAD, KINDS, LEGS, owned, PAD } from '../proto/closet.js';
 
 const save = (dues) => ({ gym: { dues }, career: { book: {}, trophies: [] } });

@@ -1,29 +1,29 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=33';
-import { Cam } from './cam.js?v=33';
-import { HD } from './hd.js?v=33';
-import * as TN from './toon.js?v=33';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=33';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=33';
-import * as LG from './league.js?v=33';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=33';
-import { POSES } from './sprites.js?v=33';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=33';
-import * as FLOW from './flow.js?v=33';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=33';
-import * as GYM from './gym.js?v=33';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=33';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=33';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=33';
-import { LADDER, NEED } from './flow.js?v=33';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=33';
-import { FOES, TYPES } from './foes.js?v=33';
-import { lookOf as faceOf, makeSeason } from './season.js?v=33';
-import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=33';
-import * as COMIC from './comic.js?v=33';
-import * as CL from './closet.js?v=33';
-import { makeLobby } from './lobby.js?v=33';
-import { makeFlatLobby } from './flatlobby.js?v=33';
+import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=34';
+import { Cam } from './cam.js?v=34';
+import { HD } from './hd.js?v=34';
+import * as TN from './toon.js?v=34';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=34';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=34';
+import * as LG from './league.js?v=34';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=34';
+import { POSES } from './sprites.js?v=34';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=34';
+import * as FLOW from './flow.js?v=34';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=34';
+import * as GYM from './gym.js?v=34';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=34';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=34';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=34';
+import { LADDER, NEED } from './flow.js?v=34';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=34';
+import { FOES, TYPES } from './foes.js?v=34';
+import { lookOf as faceOf, makeSeason } from './season.js?v=34';
+import { endScene, mark as taughtNow, OLD, WEAR } from './story.js?v=34';
+import * as COMIC from './comic.js?v=34';
+import * as CL from './closet.js?v=34';
+import { makeLobby } from './lobby.js?v=34';
+import { makeFlatLobby } from './flatlobby.js?v=34';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
@@ -428,7 +428,7 @@ function update(dt) {
   flash = Math.max(0, flash - dt); shake = Math.max(0, shake - dt * 18); netSway = Math.max(0, netSway - dt * 2); sil = Math.max(0, sil - dt);
   for (const a of [parts, pops]) { for (const p of a) { p.t += dt; if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; } } for (let i = a.length - 1; i >= 0; i--) if (a[i].t >= a[i].len) a.splice(i, 1); }
   if (stopT > 0) { stopT -= dt; return; }
-  hero.t += dt; opp.t += dt; if (m.over) { overT += dt; if (mode.king && !mode.over && overT > (mode.got.length ? 5 : 2.6)) { go(() => kingNext()); } }
+  hero.t += dt; opp.t += dt; walk(dt); if (m.over) { overT += dt; if (mode.king && !mode.over && overT > (mode.got.length ? 5 : 2.6)) { go(() => kingNext()); } }
   if (drill?.done) { drill.done -= dt; if (drill.done <= 0) { drill.done = 9; onward().run(); } }
   acc = Math.min(acc + dt, 0.1); let i = input();
   while (acc >= DT) {
@@ -453,6 +453,11 @@ function animOf(who, moving, base) {
   if (who.len && who.t < who.len) { const n = POSES[who.a].length; return [who.a, Math.min(n - 1, Math.floor((who.t / Math.min(who.len, who.len > 1 ? 0.45 : who.len)) * n))]; }
   if (moving) return ['step', Math.floor(now * 14) % 4];
   return [base, Math.floor(now * (base === 'idle' ? 1.8 : 4)) % 2];
+}
+/** 민구의 걸음. 달린 만큼 다리가 나가고, 멈추면 벌린 자세까지 마저 걷는다. k: 8 토막이 한 걸음 */
+const stride = { k: 0, right: true }; let cock = null; // cock: 라켓을 뒤로 뺀 공. 닿을 자리에 섰을 때만 빼고, 뺀 뒤에는 그 공이 끝날 때까지 그대로 둔다
+function walk(dt) {
+  const v = m.heroV, on = !m.over && Math.abs(v) > 25; if (on) { if ((v > 0) !== stride.right) stride.right = v > 0; stride.k += dt * Math.min(34, 10 + Math.abs(v) * 0.24); } else if (stride.k % 8) { const end = Math.ceil(stride.k / 8) * 8; stride.k = Math.min(end, stride.k + dt * 34); }
 }
 function court() {
   const ink = sil > 0; if (hd) { room(m.R.wall ? 'brick' : hallKey(mode.rival)); hd.ink = ink; } else if (ink) rect(q, -20, -20, W + 40, H + 40, 'c'); else room('', m.R.wall ? brick : hallOf(mode.rival));
@@ -496,9 +501,9 @@ function court() {
   const lose = m.over && m.winner === 'opp', win = m.over && m.winner === 'me';
   let [ha, hf] = animOf(hero, Math.abs(m.heroV) > 25, m.phase === 'in' || ART.on && m.phase !== 'point' ? 'ready' : 'idle');
   if (lose && overT > 0.7) { ha = 'again'; hf = Math.min(3, Math.floor((overT - 0.7) * 3.2)); } if (win && overT > 0.4) { ha = 'fist'; hf = 1 + Math.floor(now * 3) % 2; }
-  if (ART.on && m.phase === 'in' && b && !(hero.t < hero.len) && b.T - b.t < 0.3) { ha = 'back'; hf = 0; }
+  if (ART.on && m.phase === 'in' && b && !(hero.t < hero.len) && b.T - b.t < 0.3 && (!TOON.flat || cock === b || Math.abs(b.x1 - m.heroX) <= REACH)) { cock = b; ha = 'back'; hf = 0; }
   if (m.phase === 'myServe') { ha = m.toss > 0.4 ? (ART.on ? 'back' : 'wall') : 'ready'; hf = 0; }
-  if (!gone) drawFigure(q, heroKey(), ha, hf, hx - (TOON.on ? (['drive', 'wall'].includes(ha) ? 30 : 22) : 13), fy, { variant: ink ? 'ink' : null, size: 98 });
+  if (!gone) drawFigure(q, heroKey(), ha, hf, hx - (TOON.on ? (['drive', 'wall'].includes(ha) ? 30 : 22) : 13), fy, { variant: ink ? 'ink' : null, size: 98, walk: stride.k % 8 ? { step: Math.floor(stride.k % 8), right: stride.right } : null });
   if (m.phase === 'myServe') { const k = Math.min(1, m.toss / 1.1), z = Math.sin(k * Math.PI) * 30, x = hx + 2, y = oy + 236 - z; if (ART.on) pingpong(q, x, y, 4); else { rect(q, x - 3, y - 2, 7, 5, 'k'); rect(q, x - 2, y - 3, 5, 7, 'k'); rect(q, x - 2, y - 2, 5, 5, 'O'); rect(q, x - 1, y - 2, 2, 2, 'y'); } if (m.toss > 0) ring(x, oy + 206, 4 + Math.abs(m.toss - 0.55) * 40, Math.abs(m.toss - 0.55) < 0.06); }
   // 떼는 순간 고리
   if (!ink && m.phase === 'in' && b) {
@@ -1380,7 +1385,9 @@ function introTick(dt) {
   if (pic === 0) for (const t of [0.6, 2.1, 3.6]) if (at(t)) { c.n += 1; sfx.hit(0, 0); } if (pic === 1 && (at(0.5) || at(0.8))) sfx.lamp(); if (pic === 3) for (const t of [0.5, 0.8, 1.1, 1.4, 1.7]) if (at(t)) sfx.ui(); if (pic === 4 && at(2.8)) sfx.hit(1);
   if (c.t >= P.len) introNext();
 }
-function introNext() { const P = FLOW.introOf(save)[introC.i]; if (P.comic) { const at = COMIC.tapTo(P.comic, introC.t); if (at < Infinity) { introC.t = at; sfx.page(); return; } }
+/** 인트로의 대화: 오순자가 걸어 들어온 뒤부터 한 줄씩 */
+const TALK0 = 2.6, talkAt = (P, t) => Math.min(P.say.length - 1, Math.floor((t - TALK0) / FLOW.TALK));
+function introNext() { const P = FLOW.introOf(save)[introC.i]; if (P.comic) { const at = COMIC.tapTo(P.comic, introC.t); if (at < Infinity) { introC.t = at; sfx.page(); return; } } else if (P.head && P.pic === 1) { const n = talkAt(P, introC.t) + 1; if (n < P.say.length) { introC.t = TALK0 + n * FLOW.TALK; sfx.ui(); return; } }
   if (introC.i + 1 < FLOW.introOf(save).length) introC = { i: introC.i + 1, t: 0, n: introC.n }; else if (!wipe) go(introEnd); }
 function introScreen() {
   const { t } = introC, P = FLOW.introOf(save)[introC.i], i = P.pic ?? introC.i, say = P.say.map((l) => l[1]), scout = P.pic != null, tapOn = () => { buttons.push({ id: 'tap', x: 0, y: 0, w: W, h: H, go: introNext }); btn('skip', W - 52, i === 'c' ? H - 34 : 12, 48, 28, '넘기기', () => go(introEnd)); };
@@ -1396,7 +1403,7 @@ function introScreen() {
     }
   }
   front(); if (i === 0) { const n = String(9998 + Math.min(2, Math.max(0, introC.n - 1))), last = introC.n >= 3; text(q, n, ox, Math.max(44, oy + 24), { font: 'b', k: 3, align: 0.5, line: 'k', color: last ? 'y' : 'c' }); if (t > (scout ? 0.5 : 1.2)) { const l = say[1] && t > 3.8 ? say[1] : say[0], w = textW(l, 'b') + 20; plate(ox - w / 2, H - 78, w, 20); text(q, l, ox, H - 74, { font: 'b', align: 0.5 }); } }
-  if (i === 1 && walk >= 1) { if (scout && t > 4.4) balloon(say[1], ox - 56, oy + 112); else balloon(say.slice(0, !scout && t > 4.5 ? 2 : 1), sx, sy - 60); } if (i === 2 && t > 1.4) balloon(say.slice(0, t > 3.4 ? 2 : 1), ox + 40, oy + 210); if (i === 3 && t > 0.4) balloon(say.slice(0, t > 3.2 ? 2 : 1), ox + 40, oy + 210); if (i === 3) { front(); ['구', '시', '전국', '아시아', '세계'].forEach((l, j) => { if (t > 0.5 + j * 0.3) text(q, l, ox + (j - 1.5) * (ART.on ? 27 : 30), oy + 152, { font: 's', align: 0.5, color: j === 4 ? 'y' : 'c', line: 'k' }); }); } if (last_) { if (t > 0.4) balloon(say[0], sx, sy - 60); if (t > 2.8) balloon(say[1], ox - 56, oy + (scout ? 116 : 126)); }
+  if (i === 1 && scout) { const n = talkAt(P, t); if (n >= 0) { const me = P.say[n][0] === 'minku'; balloon(say[n], me ? ox - 56 : sx, me ? oy + 112 : sy - 60); } else if (t > 0.9) { const w = textW(P.head, 'b') + 20; plate(ox - w / 2, H - 78, w, 20); text(q, P.head, ox, H - 74, { font: 'b', align: 0.5 }); } } else if (i === 1 && walk >= 1) { balloon(say.slice(0, !scout && t > 4.5 ? 2 : 1), sx, sy - 60); } if (i === 2 && t > 1.4) balloon(say.slice(0, t > 3.4 ? 2 : 1), ox + 40, oy + 210); if (i === 3 && t > 0.4) balloon(say.slice(0, t > 3.2 ? 2 : 1), ox + 40, oy + 210); if (i === 3) { front(); ['구', '시', '전국', '아시아', '세계'].forEach((l, j) => { if (t > 0.5 + j * 0.3) text(q, l, ox + (j - 1.5) * (ART.on ? 27 : 30), oy + 152, { font: 's', align: 0.5, color: j === 4 ? 'y' : 'c', line: 'k' }); }); } if (last_) { if (t > 0.4) balloon(say[0], sx, sy - 60); if (t > 2.8) balloon(say[1], ox - 56, oy + (scout ? 116 : 126)); }
   front(); rect(q, 0, 0, W, 10, 'k'); rect(q, 0, H - 30, W, 30, 'k'); tapOn();
 }
 function drawWipe() { if (!wipe) return; const k = wipe.to ? Math.min(1, wipe.t / WIPE) : Math.max(0, 2 - wipe.t / WIPE), n = 8, h = Math.ceil(H / n), w = Math.ceil(W * k); for (let i = 0; i < n; i++) rect(q, (i % 2) === (wipe.to ? 0 : 1) ? 0 : W - w, i * h, w, h, 'k'); }
