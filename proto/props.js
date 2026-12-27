@@ -1,5 +1,6 @@
 // 만화 칸에 나오는 물품. 물건마다 바탕색 하나를 주면 왼쪽 위에서 오는 빛, 오른쪽 아래 그늘, 짙은 테두리를 점으로 입힌다. docs/flat-design.md "만화 속 물품"
 // 좌표 한 칸이 점 하나다. 한 번 그린 것은 가지고 있다가, 놓을 때 점째 키운다.
+import { AT } from './flat/props.js?v=36';
 const INK = '#3a2540', hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), store = new Map();
 const mix = (c, d, k) => { const a = hex(c), b = hex(d); return `#${a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -81,6 +82,14 @@ const ART = {
   /** 고향 하늘의 이웃 별 */
   world: [80, 56, (S) => { const P = [['o', 40, 28, 21]]; S.put([['o', 40, 29, 38, 8]], '#e9bf62', { d: 2 }).dab([['o', 40, 28.5, 31, 5]], '#574274').put(P, '#7fa088', { d: 7 }).dab([['r', 18, 19, 44, 3], ['r', 18, 33, 44, 2]], '#9bb8a2', P).dab([['o', 32, 26, 4, 3], ['o', 47, 38, 5, 3], ['o', 45, 16, 3, 2]], '#5b8a6b', P).put([['p', [[2, 29], [78, 29], [70, 35], [40, 38], [10, 35]]]], '#e9bf62', { d: 2, cut: [['p', [[0, 30], [80, 30], [80, 40], [0, 40]]]] }).dab([['p', [[20, 29], [60, 29], [58, 32.4], [40, 33.6], [22, 32.4]]]], '#7fa088'); }],
 };
+/** 제미나이로 그린 물품(flat/props.png). 다 받으면 위의 코드 그림 대신 쓴다. 못 받으면 코드 그림이 그대로 나온다 */
+let SET = null;
+export const load = () => { const i = new Image(); i.onload = () => { SET = i; }; i.src = `flat/props.png${new URL(import.meta.url).search}`; };
+/** 코드 그림의 점 하나를 1로 볼 때 제미나이 그림의 점 하나 크기. 놓는 자리의 숫자를 그대로 쓰려고 맞춘 것이다 */
+const FIT = { meal: 4 / 3, broom: 2 / 3, bucket: 0.8, pan: 0.8, ship: 1.2, wreck: 1.2, hole: 0.75, ball: 0.65, stack: 2 / 3, report: 1.5, clock: 0.6, slab: 4 / 3, mask: 0.75 };
 /** 물품을 놓는다. n: 이름, x, y: 가운데와 바닥(mid 면 한가운데), s: 점 크기 */
-export const prop = (q, n, x, y, s = 0.5, o) => place(q, n, ...ART[n], x, y, s, o);
+export function prop(q, n, x, y, s = 0.5, o = {}) {
+  if (!SET) { place(q, n, ...ART[n], x, y, s, o); return; }
+  const [a, b, w, h] = AT[n], k = s * (FIT[n] ?? 1), W = w * k, H = h * k, h2 = (v) => Math.round(v * 2) / 2; q.save(); q.imageSmoothingEnabled = false; q.translate(h2(x), h2(y)); if (o.turn) q.rotate(o.turn); q.drawImage(SET, a, b, w, h, h2(-W / 2), h2(o.mid ? -H / 2 : -H), W, H); q.restore();
+}
 export const sizeOf = (n) => [ART[n][0], ART[n][1]], NAMES = Object.keys(ART);
