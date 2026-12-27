@@ -87,7 +87,7 @@ test('결말 넷: 접수는 늘 고를 수 있고, 나머지는 관찰과 조사
   for (const p of Object.values(COMIC.PAGES).flat()) assert.ok((p.cap ?? p.say[1]).length <= 26, p.cap); assert.equal(COMIC.tapTo('crash', 0), 2.6); assert.equal(COMIC.tapTo('crash', 99), Infinity);
 });
 test('정찰 기지: 물건은 고를 것을 늘리고, 관원이 모이면 탁구장이 다섯 번 자란다', async () => {
-  const GYM = await import('../proto/gym.js?v=36'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=36');
+  const GYM = await import('../proto/gym.js?v=37'), { BASE, levelOf, nextBase } = await import('../proto/base.js?v=37');
   let moved = 0; for (let seed = 1; seed < 40; seed++) {
     const C = CR.newCareer(seed); C.div = 1; CR.openSeason(C); const old = [...C.season.offer]; assert.ok(CR.redraw(C)); assert.equal(C.season.offer.length, old.length); assert.equal(new Set(C.season.offer).size, old.length); assert.ok(C.season.offer.every((id) => !old.includes(id))); assert.ok(!CR.redraw(C)); moved++;
     const id = C.season.offer[0], other = C.season.offer[1]; CR.choose(C, id, true); if (!FOES[other].rival) assert.equal(CR.known(C, other), 2); CR.record(C, true); assert.ok(!CR.canRedraw(C)); while (C.phase === 'league') { CR.choose(C, C.season.offer[0]); CR.record(C, true); } assert.equal(new Set(C.season.played.map((p) => p.id)).size, C.season.rounds);
@@ -100,10 +100,10 @@ test('대회에서 떨어지면: 세 판만 치고 떨어진 그 라운드의 �
   const S = CR.openSeason(C, true); assert.equal(S.ids.length, CR.RETRY); league(5, () => false, C); assert.equal(C.phase, 'cup', '꼴찌라도 나간다'); assert.equal(C.cup.balls, 1); assert.equal(C.cup.i, 1); assert.equal(CR.cupFoe(C), id);
   CR.beginCup(C); assert.equal(CR.recordCup(C, true), 'next'); CR.beginCup(C); assert.equal(CR.recordCup(C, true), 'champ'); CR.promote(C); assert.equal(C.season.back, undefined); assert.equal(CR.backOf(C), null);
 });
-test('난이도 순서: 결승은 뒤로 갈수록 어렵고, 제노 결승이 가장 높은 고비다. 리그에는 벽이 없다', () => {
-  const o = { sigma: 0.08, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08 }, T = {}; for (let i = 1; i <= 50; i++) for (const [k, [w, l]] of Object.entries(careerRun(i, o).tally)) { (T[k] ??= [0, 0])[0] += w; T[k][1] += l; }
+test('난이도 순서: 결승은 뒤로 갈수록 어렵고, 제노 결승이 가장 높은 고비다. 리그에는 벽이 없다', () => { // 결승은 한 번 돌 때 한두 판뿐이라 50번으로는 5%p 가 흔들린다. 400번 돌리면 89, 76, 62, 54, 44%
+  const o = { sigma: 0.08, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08 }, T = {}; for (let i = 1; i <= 150; i++) for (const [k, [w, l]] of Object.entries(careerRun(i, o).tally)) { (T[k] ??= [0, 0])[0] += w; T[k][1] += l; }
   const p = (k) => T[k][0] / (T[k][0] + T[k][1]), F = DIVS.map((d, i) => p(`${i}${d.host}*`)); for (let i = 1; i < 5; i++) assert.ok(F[i] < F[i - 1] + 0.05, `결승 ${F.map((x) => x.toFixed(2))}`);
-  assert.ok(F[4] > 0.33 && F[4] < 0.53, `제노 ${F[4]}`); assert.ok(F[0] - F[4] > 0.25); for (const k in T) if (!k.endsWith('*') && T[k][0] + T[k][1] > 45) assert.ok(p(k) > F[4] - 0.04 && p(k) > 0.4, `${k} ${p(k)}`);
+  assert.ok(F[4] > 0.33 && F[4] < 0.53, `제노 ${F[4]}`); assert.ok(F[0] - F[4] > 0.25); for (const k in T) if (!k.endsWith('*') && T[k][0] + T[k][1] > 135) assert.ok(p(k) > F[4] - 0.04 && p(k) > 0.4, `${k} ${p(k)}`);
 });
 test('응용기: 하나만 끼웠을 때 늘 정답도, 늘 손해도 없다', () => { // 카드 없이도 타구를 바꿔 치고 띄워 칠 줄 아는 사람과 견준다
   const o = { sigma: 0.08, posErr: 8, slip: 0.15, react: 0.28, ease: 1.08, techs: ['cut', 'drive', 'jab', 'read'], useCut: true, useDrive: true, serveErr: 0.08 }, OWN = { float: 'float', jab: 'jab', feint: 'feint' }, L = ['ren', 'priya', 'nguyen', 'bat', 'arif', 'mei', 'ole'], best = new Set();

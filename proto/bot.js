@@ -1,9 +1,9 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=36';
-import { deal, nightTune, oddOf, SLOTS } from './hands.js?v=36';
-import { LADDER } from './flow.js?v=36';
-import { DIVS, FOES, matchFor } from './foes.js?v=36';
-import * as CR from './career.js?v=36';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=37';
+import { deal, nightTune, oddOf, SLOTS } from './hands.js?v=37';
+import { LADDER } from './flow.js?v=37';
+import { DIVS, FOES, matchFor } from './foes.js?v=37';
+import * as CR from './career.js?v=37';
 
 /** style: 카드와 상관없이 정해 두고 치는 법('beat', 'float+beat' 따위). null 이면 adapt 가 끼운 카드에 맞춘다. serveErr: 서브를 떼는 시각의 오차(초) */
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null, gear = {}, style = null, serveErr = 0 }) {
@@ -13,7 +13,7 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
   let plan = null, lastBall = null, need = [];
   const want = (id) => (style != null ? style.split('+').includes(id) : adapt && hands.includes(id));
   while (!m.over && m.t < maxT) {
-    const inp = {};
+    const inp = {}, sky = m.sky;
     if (!idle) {
       if (m.phase === 'myServe') { inp.held = true; if (m.toss < 0.02) m.sv = gauss() * serveErr; if (m.toss >= 0.55 + (m.sv ?? 0)) { inp.held = false; inp.release = 'wall'; } } else if (m.phase === 'in') {
         if (m.ball !== lastBall) {
@@ -23,19 +23,21 @@ export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, ai
           const cut = useCut && m.techs.has('cut') && !m.chance && !m.ball.floated && (['drive', 'kill'].includes(m.ball.kind) || (rival === 'xeno' && m.ball.kind === 'push'));
           const drive = useDrive && m.techs.has('drive') && !m.chance && m.ball.kind === 'cut';
           const pr = rival === 'yuna' && r() < readBook ? m.predict() : null, best = pr != null && !(m.streak >= 4) ? (pr === 0 ? 2 : pr === 2 ? 0 : far > 0 ? 2 : 0) : rival === 'xeno' ? (m.last ? 2 - m.last.lane || 0 : 2) : far > 0 ? 2 : 0, any = Math.floor(r() * 3);
-          plan = { x: m.ball.x1 + (m.ball.kind === 'jam' ? (dodge ? (m.ball.x1 > 50 ? -11.5 : 11.5) + gauss() * posErr * 0.6 : 0) : gauss() * posErr), lane: aim && r() >= slip ? best : any, at: m.ball.T + gauss() * sigma * Math.max(0.85, Math.min(1.5, 0.9 / m.ball.T)), // 빠른 공일수록 사람의 오차도 커진다
+          const hard = m.ball.glare ? 1.3 : sky?.force && !m.chance ? 1 + sky.force * 0.1 : 1; // 해에 가린 공과 휘는 공은 사람도 더 틀린다
+          plan = { x: m.ball.x1 + (m.ball.kind === 'jam' ? (dodge ? (m.ball.x1 > 50 ? -11.5 : 11.5) + gauss() * posErr * 0.6 : 0) : gauss() * posErr * hard), lane: aim && r() >= slip ? best : any, at: m.ball.T + gauss() * sigma * (m.ball.glare ? hard : 1) * Math.max(0.85, Math.min(1.5, 0.9 / m.ball.T)), // 빠른 공일수록 사람의 오차도 커진다
             shot: cut ? 'cut' : drive ? 'drive' : 'wall' };
           // 고른 한 수에 맞춰 치는 사람: 몸쪽으로, 둘 쌓고 반대로, 타구를 바꿔 가며
           if (want('jab') && !['yuna', 'xeno'].includes(rival) && plan.lane === best) plan.lane = m.oppX < 32 ? 0 : m.oppX > 68 ? 2 : 1;
           if (want('feint') && !m.chance) { const [a, b] = m.mine.slice(-2); if (b != null) plan.lane = a === b ? (b === 0 ? 2 : 0) : b; }
           if (want('beat') && !m.bind.keep && m.last?.shot === plan.shot && !m.chance) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') && m.ball.kind !== 'cut' ? 'cut' : 'wall';
           if (want('float') && !m.chance && m.techs.has('cut') && m.ball.kind !== 'cut') plan.shot = m.ball.floated ? 'wall' : 'cut';
+          if (m.R.move === 'breath' && dodge && m.same.length > 1 && m.same.every((k) => k === plan.shot)) plan.shot = plan.shot !== 'wall' ? 'wall' : m.ball.kind === 'cut' && m.techs.has('drive') ? 'drive' : m.techs.has('cut') ? 'cut' : 'wall'; // 숨 세기: 셋째는 바꿔 친다
           // 합체기를 노리고 치는 사람: 띄우고 때리기, 색이 있으면 색부터
           const k = m.ball.kind, T = m.techs; if (go && !m.chance) { if (go === 'bolt' && !m.ball.floated && k !== 'cut' && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow', 'wall', 'counter'].includes(go) && ['drive', 'kill'].includes(k) && T.has('cut')) plan.shot = 'cut'; if (['clash', 'rainbow'].includes(go) && k === 'cut' && T.has('drive')) plan.shot = 'drive'; if (m.ball.floated && plan.shot === 'cut') plan.shot = 'wall'; }
         }
         inp.held = true; if (m.ball.t > react) inp.target = plan.x; inp.lane = plan.lane;
         if (m.ball.t >= plan.at) { inp.held = false; inp.release = plan.shot; }
-      } else { inp.held = true; inp.target = m.phase === 'out' ? 50 : m.heroX; }
+      } else { inp.held = true; inp.target = m.phase === 'out' ? (dodge && ['third', 'edge'].includes(m.next?.move) && m.ball.t > react ? Math.max(20, Math.min(80, m.next.x)) : 50) : m.heroX; }
     }
     m.step(inp); if (onEvents) onEvents(m.drain());
   }
@@ -72,7 +74,7 @@ export function careerRun(seed, o, { limit = 12, from = 0, to = CR.TOP } = {}) {
   const C = CR.newCareer(seed), tally = {}, hung = DIVS.slice(0, from).map((d) => d.host), hands = from ? Object.values(FOES).filter((f) => f.gives && f.div < from).map((f) => f.gives) : [], out = []; let n = 0; C.div = from; CR.openSeason(C);
   const fight = (id, final = false) => {
     const deep = CR.isDeep(C, id, final), techs = ['cut', ...(C.div || n > 1 ? ['drive'] : []), ...(C.div > 1 || (C.div === 1 && n > 3) ? ['jab'] : []), ...(C.div > 2 || (C.div === 2 && n > 3) ? ['read'] : [])], S = C.season;
-    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: fit(hands, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
+    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, away: !C.cup && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: fit(hands, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
     n += 1; const won = m.winner === 'me', b = (tally[`${C.div}${id}${final ? '*' : ''}`] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won, deep) && FOES[id].gives) hands.unshift(FOES[id].gives); if (won && final && FOES[id].deepGives) hands.unshift(FOES[id].deepGives); return won;
   };
   while (C.div <= to) {
