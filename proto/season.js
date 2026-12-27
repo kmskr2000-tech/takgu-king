@@ -1,10 +1,10 @@
 // 커리어의 화면: 상대 고르기, 순위표, 대회, 라켓과 응용기, 수첩, 기술, 길, 결과. 규칙은 career.js, 그리는 도구는 main.js 가 X 로 넘긴다. docs/career-design.md 9절
-import * as CR from './career.js?v=30';
-import { DIVS, FOES, HABITS, habitsOf, matchFor, TYPES } from './foes.js?v=30';
-import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=30';
-import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=30';
-import { COMICS, ENDS, HINT, OLD, OLD_AT, PAGES, progress } from './story.js?v=30';
-import { ball as celBall, tri as celTri, TOON } from './toon.js?v=30';
+import * as CR from './career.js?v=31';
+import { DIVS, FOES, HABITS, habitsOf, matchFor, TYPES } from './foes.js?v=31';
+import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=31';
+import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=31';
+import { COMICS, ENDS, HINT, OLD, OLD_AT, PAGES, progress } from './story.js?v=31';
+import { ball as celBall, tri as celTri, TOON } from './toon.js?v=31';
 
 const RED = '#ff8f78'; // 남색 판 위에서 읽히는 붉은 글자
 const JOSA = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
@@ -23,7 +23,7 @@ export function makeSeason(X) {
   const arrow = (q, x, y, f) => { if (!f) return; if (TOON.on) { celTri(q, x, y + 3, 3, f > 0, f > 0 ? '#5fd6a4' : RED); return; } for (let i = 0; i < 4; i++) rect(q, x - i, f > 0 ? y + i : y + 6 - i, i * 2 + 1, 1, f > 0 ? 'M' : 'r'); };
   const frame = (q, x, y, w, h, c = '#ffd65a') => { for (const [a, b, W, H] of [[0, 0, w, 1], [0, h - 1, w, 1], [0, 0, 1, h], [w - 1, 0, 1, h]]) rect(q, x + a, y + b, W, H, c); };
   const met = (id) => !!Cn()?.book[id];
-  const know = (id) => (Cn() ? CR.known(Cn(), id) : 0);
+  const know = (id) => (Cn() ? Math.max(CR.known(Cn(), id), !FOES[id].rival && X.gearOf('band')?.scout ? 1 : 0) : 0), knew = (id) => CR.known(Cn(), id); // 벙거지를 쓰면 처음 볼 상대도 반은 안다. 적히는 것은 겪은 것뿐이다
   /** 최종 보고서에 새로 고를 수 있는 마지막 줄이 있나 */
   const fresh = () => ENDS.some((e) => e.ok(save) && !save.ends?.includes(e.id));
   /** 버릇 한 줄. 반쯤 알면 순서와 횟수가 비어 있다. 겪어야 채워진다 */
@@ -42,7 +42,7 @@ export function makeSeason(X) {
 
   /** 경기를 적는다. main.js 의 settle 이 부른다. 돌려주는 것은 회비 계산에 쓸 값 */
   function settle(win, score) {
-    const C = Cn(), M = X.mode(), id = M.foe.id, f = M.foe; M.wasTitle = !!C.title; M.fresh = !met(id); M.knew = know(id); const first = CR.note(C, id, win, M.deep); M.got = []; M.learned = know(id) > M.knew ? know(id) : 0;
+    const C = Cn(), M = X.mode(), id = M.foe.id, f = M.foe; M.wasTitle = !!C.title; M.fresh = !met(id); M.knew = knew(id); const first = CR.note(C, id, win, M.deep); M.got = []; M.learned = knew(id) > M.knew ? knew(id) : 0;
     const gain = (h) => { save.saw ??= []; if (!h || save.kit.includes(h) || save.saw.includes(h)) return; save.saw.push(h); M.got.push(h); }; // 본 것은 벽에서 따라 쳐야 내 것이 된다
     if (win && (M.kind === 'league' || (M.kind === 'cup' && f.rival)) && f.gives) gain(f.gives); if (win && M.deep) gain(f.deepGives);
     if (M.kind === 'league') { M.move = CR.record(C, win); if (C.phase === 'cup' && C.season.end === 1 && !save.firsts.includes('top')) save.firsts.push('top'); return { kind: 'league' }; }
@@ -118,6 +118,7 @@ export function makeSeason(X) {
   function aimRow({ q, ox }, Y) {
     const R = RACKET[save.racket], on = [...new Set([...save.slot, ...(R.hand ? [R.hand] : [])])], L = aims(on), bad = oddOf(on, R.base).find((i) => save.odd?.includes(i));
     if (L.length) { text(q, `합체기: ${L.map((id) => (save.fuse?.[id] ? FUSES[id].name : '?')).join(', ')}`, ox - 86, Y, { font: 's', color: 'y' }); if (L.some((id) => !save.fuse?.[id])) text(q, '이어 치면 찾는다', ox + 86, Y, { font: 's', align: 1, color: 'l' }); Y += 15; }
+    const G = X.gearOf('rubber'); if (G) { text(q, `${X.batName()}: ${G.tell}`, ox - 86, Y, { font: 's', color: 'M' }); Y += 15; }
     if (bad != null) { text(q, ODD[bad][2], ox - 86, Y, { font: 's', color: RED }); Y += 15; } return Y;
   }
   function kit() {

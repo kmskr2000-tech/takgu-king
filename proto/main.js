@@ -1,29 +1,29 @@
 // 벽치기 시제품: 화면·입력·연출. 규칙은 전부 sim.js 에 있다.
-import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=30';
-import { Cam } from './cam.js?v=30';
-import { HD } from './hd.js?v=30';
-import * as TN from './toon.js?v=30';
-import { ART, child, loadArt, prop, propSize } from './art.js?v=30';
-import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=30';
-import * as LG from './league.js?v=30';
-import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=30';
-import { POSES } from './sprites.js?v=30';
-import { setSound, sfx, unlock, useSamples } from './audio.js?v=30';
-import * as FLOW from './flow.js?v=30';
-import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=30';
-import * as GYM from './gym.js?v=30';
-import { BASE as CAMP, levelOf, nextBase } from './base.js?v=30';
-import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=30';
-import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=30';
-import { LADDER, NEED } from './flow.js?v=30';
-import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=30';
-import { FOES, TYPES } from './foes.js?v=30';
-import { lookOf as faceOf, makeSeason } from './season.js?v=30';
-import { endScene, OLD, WEAR } from './story.js?v=30';
-import * as COMIC from './comic.js?v=30';
-import * as CL from './closet.js?v=30';
-import { makeLobby } from './lobby.js?v=30';
-import { makeFlatLobby } from './flatlobby.js?v=30';
+import { COUNTER, createMatch, DT, FUSE, KING, kingMatch, LANES, NIGHTS, REACH, RIVALS, SERIOUS, SHOTS, stageOf, STOP_BEFORE } from './sim.js?v=31';
+import { Cam } from './cam.js?v=31';
+import { HD } from './hd.js?v=31';
+import * as TN from './toon.js?v=31';
+import { ART, child, loadArt, prop, propSize } from './art.js?v=31';
+import { canvasOf, col, drawFigure, HDS, panel, rect, text, textW } from './gfx.js?v=31';
+import * as LG from './league.js?v=31';
+import { bakeHall, drawNet, NEAR, project, setNear } from './scene.js?v=31';
+import { POSES } from './sprites.js?v=31';
+import { setSound, sfx, unlock, useSamples } from './audio.js?v=31';
+import * as FLOW from './flow.js?v=31';
+import { backdrop, board, howto, icon as uiIcon, pingpong, racket, RUG, signed, swatch, table } from './ui.js?v=31';
+import * as GYM from './gym.js?v=31';
+import { BASE as CAMP, levelOf, nextBase } from './base.js?v=31';
+import { deal, FUSES, HANDS, ICON, nameOf, nightTune, SLOTS } from './hands.js?v=31';
+import { cue, giver, LEARN, MASTER, mastered, record } from './learn.js?v=31';
+import { LADDER, NEED } from './flow.js?v=31';
+import { newCareer, openSeason, slotsOf, thaw, yearOf } from './career.js?v=31';
+import { FOES, TYPES } from './foes.js?v=31';
+import { lookOf as faceOf, makeSeason } from './season.js?v=31';
+import { endScene, OLD, WEAR } from './story.js?v=31';
+import * as COMIC from './comic.js?v=31';
+import * as CL from './closet.js?v=31';
+import { makeLobby } from './lobby.js?v=31';
+import { makeFlatLobby } from './flatlobby.js?v=31';
 
 const cv = document.getElementById('c'), ui = cv.getContext('2d'); let q = ui;
 // 입체 도트 화면(?hd=1). 배경과 인물은 뒤의 WebGL 판이, 글자와 단추는 앞의 판이 그린다. 못 켜는 기기는 원래 화면으로 간다
@@ -156,6 +156,8 @@ const BALLS = {
 const BALL_IDS = FULL ? Object.keys(WEAR).filter((id) => id !== 'mask' || TOON.flat) : Object.keys(BALLS), has = (b) => (FULL ? !!WEAR[b]?.[0](save) : save.balls.includes(b));
 const plain = (v) => (v && (TOON.flat || !CL.GOODS[v]) ? v : ''); // 새 옷은 납작한 도트에만 있다. 나머지 화풍은 예전 것만 입는다
 const heroKey = (w = save.wear) => ['minku', plain(w.top), plain(w.band), plain(w.rubber), ...(TOON.flat && (w.face || w.pants) ? [w.face ?? '', w.pants ?? ''] : [])].join(':');
+/** 지금 쓴 것의 효과. 새 물건은 납작한 도트에만 있으니 나머지 화풍에서는 없다 */
+const gearOf = (slot) => (FULL && TOON.flat && CL.GEAR[save.wear[slot]]) || null;
 const hitFx = () => (TOON.flat && CL.FX[save.wear.fx] ? save.wear.fx : null);
 
 // ── 상태 ─────────────────────────────────────────────
@@ -226,7 +228,7 @@ const afterBoard = () => { m = null; screen = save.league.tie ? 'board' : 'tie';
 function start(rival, opt = {}) {
   drill = null; scene = null;
   why = learn = null; mode = { rival, ...opt, got: [], why: {}, feat: { tech: 0, drive: 0, jam: 0, stuck: 0, read: 0 } }; const wall = rival === 'wall';
-  m = createMatch({ rival, ease: PACES[paceNow()][1], tune: opt.tune, base: opt.base, score: opt.score, hands: opt.hands ?? [], seed: (Date.now() ^ (save.marks * 2654435761)) >>> 0, techs: opt.techs ?? save.tech, first: wall ? 'opp' : 'me', ...(wall ? { to: 1e9, cap: 1e9 } : opt.to ? { to: opt.to, cap: opt.cap } : {}), ...(opt.seed ? { seed: opt.seed } : {}) });
+  m = createMatch({ rival, ease: PACES[paceNow()][1], tune: opt.tune, base: opt.base, score: opt.score, hands: opt.hands ?? [], gear: wall ? {} : { ...gearOf('rubber'), ...(save.career?.cur?.lid && !opt.spar ? { lid: false } : {}) }, seed: (Date.now() ^ (save.marks * 2654435761)) >>> 0, techs: opt.techs ?? save.tech, first: wall ? 'opp' : 'me', ...(wall ? { to: 1e9, cap: 1e9 } : opt.to ? { to: opt.to, cap: opt.cap } : {}), ...(opt.seed ? { seed: opt.seed } : {}) });
   mode.serial = serial += 1; screen = 'match'; overT = 0; introT = wall || opt.quick ? 0 : opt.foe ? (opt.first ? 3.4 : 1.8) : introLen(rival); parts = []; pops = []; trail = []; paused = false; stopT = 0; sil = 0; lastPoise = 1;
   play(hero, 'idle', 0); play(opp, 'idle', 0); opp.face = null; ptr.id = null; ptr.release = null; ptr.fresh = true;
 }
@@ -370,7 +372,9 @@ function onEvent(e) {
   } else if (e.type === 'hand') { mode.lit = { id: e.id, t: now }; (mode.rally ??= {})[e.id] = 1; if (HANDS[e.id].pop) tell(HANDS[e.id].pop, 'y', () => pop(HANDS[e.id].pop, ox + project(m.oppX, 1.08)[0], oy + 40, { color: 'y', font: 'b', len: 0.9 }));
   } else if (e.type === 'burst') bursts(e.ids);
   else if (e.type === 'fuse') fused(e);
-  else if (e.type === 'guard') { tell('버텼다!', 'M', () => pop('버텼다!', HX, HY - 46, { color: 'M', font: 'b', len: 0.9 }));
+  else if (e.type === 'dizzy') pop('어질어질', ox + project(m.oppX, 1.08)[0], oy + 104, { color: 'M', font: 'b', len: 0.8 });
+  else if (e.type === 'guard' && e.gear) { sfx.knock(); shake = Math.max(shake, 1.5); if (mode.foe && !mode.spar && save.career.cur) { save.career.cur.lid = true; store(); } pop('막았다!', HX, HY - 62, { color: 'y', font: 'b', len: 1 });
+  } else if (e.type === 'guard') { tell('버텼다!', 'M', () => pop('버텼다!', HX, HY - 46, { color: 'M', font: 'b', len: 0.9 }));
   } else if (e.type === 'jab') { tell('찔렀다!', 'M', () => pop('찔렀다!', ox + project(m.oppX, 1.08)[0], oy + (hd ? 128 : 56), { color: 'M', font: 'b', len: 0.8 }));
   } else if (e.type === 'tempo') { if (e.gain > 0) pop(e.gain > 1 ? '템포 +2' : '템포 +1', ox + project(m.oppX, 1.08)[0], oy + 56, { color: 'y', font: 'b' }); if (e.v >= 4) opp.face = 'hurt';
   } else if (e.type === 'bounce') { sfx.bounce(); const p = project(e.x, e.from === 'opp' ? 0.24 : 0.76); parts.push({ ring: true, x: ox + p[0], y: oy + p[1], t: 0, len: 0.25, f: p[2] }); } else if (e.type === 'poise') { if (e.run && mode.hands?.includes('shake')) (mode.rally ??= {}).shake = 1; opp.face = null; shaken(e); if (e.dmg > 14) { play(opp, 'shake', 0.25); opp.face = 'hurt'; } } else if (e.type === 'chance') { sfx.chance(); stopT = 0.05; } else if (e.type === 'whiff') { sfx.whiff(); play(hero, 'whiff', 0.5); } else if (e.type === 'retoss') pop('다시 토스', HX, HY - 40, { color: 'l' });
@@ -392,7 +396,7 @@ function endMatch() {
   if (mode.spar) { overT = 0.001; setTimeout(win ? sfx.win : sfx.lose, 350); return; }
   if (mode.foe) {
     overT = 0.001; setTimeout(win ? sfx.win : sfx.lose, 350); const sg = techNow(); if (win && sg && !save.tech.includes(sg)) save.note[sg] = NEED; if (!win) save.marks += 1; save.best = Math.max(save.best, m.best);
-    const k = SEASON.settle(win, [m.score.me, m.score.opp]); if (win) setTimeout(() => sfx.clap(k.clear), 350); mode.pay = GYM.earn(save, { win, my: m.score.me, ...k }); store(); return;
+    const k = SEASON.settle(win, [m.score.me, m.score.opp]); if (win) setTimeout(() => sfx.clap(k.clear), 350); mode.pay = GYM.earn(save, { win, my: m.score.me, ...k }, gearOf('pants')?.dues); store(); return;
   }
   settle(); if (!save.gym) return;
   const L = save.league, tie = mode.league && !L.tie && L.last.us > L.last.them;
@@ -800,7 +804,7 @@ function tieScreen() {
 let peek = null; // 선반에서 보고 있는 사인볼
 /** 전체판의 옷장: 종류별로 나누고, 누르면 위에서 입어 본다 */
 let rack = 'bat'; const pics = new Map(), OLD_KIND = { rubber: 'bat', top: 'top', band: 'head', face: 'head' };
-const RACK = !FULL ? [] : [...BALL_IDS.map((id) => ({ id, kind: OLD_KIND[BALLS[id].wear[0]], slot: BALLS[id].wear[0], val: BALLS[id].wear[1], name: BALLS[id].gift, say: '', cost: 0, how: WEAR[id][1], has: () => has(id) })), ...(TOON.flat ? CL.GOOD_IDS.map((id) => { const g = CL.GOODS[id]; return { id, kind: g.kind, slot: g.slot, val: id, name: g.name, say: g.say, cost: g.cost, how: g.when?.[1], has: () => CL.owned(save, id) }; }) : [])];
+const RACK = !FULL ? [] : [...BALL_IDS.map((id) => ({ id, kind: OLD_KIND[BALLS[id].wear[0]], slot: BALLS[id].wear[0], val: BALLS[id].wear[1], name: BALLS[id].gift, say: '', cost: 0, how: WEAR[id][1], has: () => has(id) })), ...(TOON.flat ? CL.GOOD_IDS.map((id) => { const g = CL.GOODS[id]; return { id, kind: g.kind, slot: g.slot, val: id, name: g.name, say: g.say, cost: g.cost, tell: CL.GEAR[id]?.tell, how: g.when?.[1], has: () => CL.owned(save, id) }; }) : [])];
 const RACKS = CL.KINDS.filter(([k]) => RACK.some((g) => g.kind === k));
 /** 탁구채와 바지 그림 한 칸. 큰 그림을 게임과 같은 도트로 굳힌다 */
 function goodsPic(g, got) { const k = `${g.id}${got}`; let c = pics.get(k); if (!c) { const b = canvasOf(100, 100), p = b.getContext('2d'); p.translate(50, 46); p.scale(1.5, 1.5); if (g.kind === 'bat') { p.rotate(0.5); CL.BATS[g.val](p); } c = TN.dots(b, 0.62, got ? null : 'ink'); pics.set(k, c); } return c; }
@@ -821,19 +825,20 @@ function closet() {
   const fx = TOON.flat && CL.FX[try_.fx] ? try_.fx : null; if (fx && act && T > 0.35) { const t = T - 0.35, X = ox - 20, Y = P + PH * 0.36; if (t < 0.5) CL.flare(q, fx, X, Y, 0.8 + Math.floor(t * 8) * 0.25, t > 0.35 ? 0.5 : 1); if (t < 0.8) for (let i = 0; i < 12; i++) CL.bit(q, fx, X + Math.cos(i * 0.53) * (6 + t * (40 + i * 3)), Y + Math.sin(i * 0.53) * (6 + t * (40 + i * 3)) + t * t * 40, t < 0.4 ? 1.7 : 1, i); }
   q.restore();
   const tx = ox + 11, state = own ? (on ? '쓰는 중' : '있음') : g.how ? '잠김' : `${g.cost}`; text(q, g.name, tx, P + 7, { font: 'b', color: TOON.flat ? 'k' : 'c' }); if (!own && !g.how) { uiIcon(q, 'coin', tx + 5, P + 26); text(q, state, tx + 13, P + 21, { font: 'b', color: 'y' }); } else text(q, state, tx, P + 22, { font: 's', color: own ? 'M' : 'l' });
-  const lines = wrap(own || !g.how ? g.say || g.how : g.how, 70, 's'), short = !own && !g.how && (money ?? 0) < g.cost; lines.slice(0, 2).forEach((l, i) => text(q, l, tx, P + 37 + i * 11, { font: 's' }));
+  const lines = g.tell && PH < 126 && (own || !g.how) ? [] : wrap(own || !g.how ? g.say || g.how : g.how, 70, 's'), short = !own && !g.how && (money ?? 0) < g.cost; lines.slice(0, 2).forEach((l, i) => text(q, l, tx, P + 37 + i * 11, { font: 's', color: g.tell && (own || !g.how) ? 'l' : 'c' }));
+  if (g.tell) { const E = wrap(g.tell, 70, 's'), low = !own && g.how ? 8 : 34; E.forEach((l, i) => text(q, l, tx, P + PH - low - (E.length - i) * 11, { font: 's' })); }
   if (own) btn('wear', tx - 2, P + PH - 30, 72, 25, on ? '벗는다' : g.kind === 'fx' || g.kind === 'bat' ? '쓴다' : '입는다', () => { save.wear = { ...save.wear, [g.slot]: on ? undefined : g.val }; store(); }, { main: true });
   else if (!g.how && !short) btn('buy', tx - 2, P + PH - 30, 72, 25, '산다', () => { if (CL.buyWear(save, g.id)) { save.wear = { ...save.wear, [g.slot]: g.val }; store(); sfx.win(); } }, { main: true });
   else if (short) text(q, money == null ? '회비가 모이면 산다' : `${g.cost - money} 더 필요하다`, tx, P + PH - 21, { font: 's', color: 'l' });
   const CELL_H = H > 372 ? 48 : 40, Q = P + PH + 4, tw = 168 / RACKS.length; RACKS.forEach(([k, name], i) => { const a = rack === k, x = Math.round(ox - 84 + i * tw), w = Math.round(ox - 84 + (i + 1) * tw) - x - 1; buttons.push({ id: `k_${k}`, x, y: Q - 1, w, h: 23, go: () => { rack = k; peek = null; } }); board(q, x, Q, w, 20, a ? 'red' : 'dark', { depth: 1, plain: true }); text(q, name, x + w / 2, Q + 4, { font: 'b', align: 0.5, color: a ? 'c' : 'l' }); });
   list.forEach((v, i) => {
-    const got = v.has(), X = ox - 84 + (i % 5) * 34, Y = Q + 25 + Math.floor(i / 5) * (CELL_H + 3), w = 32, h = CELL_H, worn = got && save.wear[v.slot] === v.val, sel = v.id === g.id; buttons.push({ id: `b_${v.id}`, x: X, y: Y, w: 34, h: h + 3, go: () => { peek = v.id; } }); board(q, X, Y, w, h, sel ? 'card' : 'dark', { plain: true }); rackIcon(v, X, Y, w, h, got || !v.how);
+    const got = v.has(), X = ox - 84 + (i % 5) * 34, Y = Q + 25 + Math.floor(i / 5) * (CELL_H + 3), w = 32, h = CELL_H, worn = got && save.wear[v.slot] === v.val, sel = v.id === g.id; buttons.push({ id: `b_${v.id}`, x: X, y: Y, w: 34, h: h + 3, go: () => { peek = v.id; } }); board(q, X, Y, w, h, sel ? 'card' : 'dark', { plain: true }); rackIcon(v, X, Y, w, h, got || !v.how); if (v.tell) { rect(q, X + 2, Y + 2, 9, 9, PERK); rect(q, X + 4, Y + 6, 5, 1, 'c'); rect(q, X + 6, Y + 4, 1, 5, 'c'); } // 효과가 있는 것
     if (sel) for (const [a, c, W_, H_] of [[0, 0, w, 1.5], [0, h - 1.5, w, 1.5], [0, 0, 1.5, h], [w - 1.5, 0, 1.5, h]]) rect(q, X + a, Y + c, W_, H_, '#ffd65a');
     if (worn) { rect(q, X + w - 10, Y + 1, 9, 9, '#3f9a5a'); for (const [a, c] of [[2, 4], [3, 5], [4, 4], [5, 3], [6, 2]]) rect(q, X + w - 10 + a, Y + 1 + c, 1, 2, 'c'); } else if (!got && !v.how) { const s = `${v.cost}`, W_ = Math.max(18, textW(s, 's') + 5); rect(q, X + w - W_ - 1, Y + h - 11, W_, 10, INKY); text(q, s, X + w - 1 - W_ / 2 - textW(s, 's') / 2, Y + h - 10, { font: 's', color: 'y' }); }
   });
   btn('back', ox - 50, H - 38, 100, 30, '다 됐다', toGym);
 }
-const INKY = '#3a2540';
+const INKY = '#3a2540'; const PERK = '#2f7d55'; // 효과가 있는 옷의 표시
 function shelfScreen() {
   if (FULL) { closet(); return; }
   if (save.gym && save.sawBalls !== save.balls.length) { save.sawBalls = save.balls.length; store(); }
@@ -1448,7 +1453,7 @@ function draw() {
   if (paused) { buttons = []; dimmer(); text(q, '쉬는 중', ox, oy + 90, { font: 'b', k: 2, align: 0.5, line: 'k' }); btn('go', ox - 60, oy + 136, 120, 32, '계속', () => { paused = false; }, { main: true }); btn('quit', ox - 60, oy + 176, 120, 28, save.tut ? '탁구장으로' : '처음 화면으로', () => (save.tut ? toGym() : go(() => { paused = false; drill = null; screen = 'title'; m = null; }))); }
 }
 
-const SEASON = FULL ? makeSeason({ save, own, store, go, btn, push: (b) => buttons.push(b), text, textW, rect, col, board, gold, big, bust, drawFigure, handIcon: (id, x, y, c, k) => icon(id, x, y, c, k), ballIcon, racketIcon, RACKET, PEG, sfx, heroKey, toGym, enterGym, whyLine, dim: dimmer, strokeIcon, lesson: (id) => go(() => startLesson(id)), know: () => { notePage = 1; go('note'); }, TECH, NEED, fx: { list: () => (TOON.flat ? Object.keys(CL.FX).filter((id) => CL.owned(save, id)) : []), name: (id) => CL.GOODS[id].name, draw: (...a) => CL.flare(q, ...a) },
+const SEASON = FULL ? makeSeason({ save, own, store, go, btn, push: (b) => buttons.push(b), text, textW, rect, col, board, gold, big, bust, drawFigure, handIcon: (id, x, y, c, k) => icon(id, x, y, c, k), ballIcon, racketIcon, RACKET, PEG, sfx, heroKey, gearOf, batName: () => CL.GOODS[save.wear.rubber]?.name, toGym, enterGym, whyLine, dim: dimmer, strokeIcon, lesson: (id) => go(() => startLesson(id)), know: () => { notePage = 1; go('note'); }, TECH, NEED, fx: { list: () => (TOON.flat ? Object.keys(CL.FX).filter((id) => CL.owned(save, id)) : []), name: (id) => CL.GOODS[id].name, draw: (...a) => CL.flare(q, ...a) },
   view: () => ({ q, W, H, ox, oy, now }), back: () => { room('room', alley); dimmer(); }, screen: () => screen, show: (id) => { screen = id; m = null; }, start, mode: () => mode, m: () => m, overT: () => overT, visit: () => { visitT = 0; screen = 'visit'; m = null; },
   replay, ending: showEnding, next: () => (FLOW.nextScene(save) ? { label: '탁구장으로', run: toGym } : onward()) }) : null;
 const LOBBY = TOON.on ? (TOON.flat ? makeFlatLobby : makeLobby)({ save, sfx, text, textW, btn, push: (b) => buttons.push(b), col, go, front, heroKey, balloon, guests, view: () => ({ q, W, H, ox, oy, now }), m: () => m, mode: () => mode, down: (id) => ptr.btn?.id === id,
