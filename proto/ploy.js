@@ -1,6 +1,6 @@
 // 상대의 한 수와 야외 날씨를 그린다. 규칙은 sim.js 의 MOVE 와 SKY, 글은 foes.js 의 PLOY 와 AIR. docs/career-design.md 21절
 // X: { q, m, ox, oy, W, H, now, project, rect, text, textW, board, stroke, flat } 를 화면마다 넘겨받는다. 좌표는 모두 칸이다
-import * as S from './sign.js?v=40';
+import * as S from './sign.js?v=41';
 const INK = '#3a2540', CREAM = '#f3ead6', SEA = '#647598', WET = '#6f93c4', MAUVE = '#9d6680';
 const poly = (q, p, c) => { q.fillStyle = c; q.beginPath(); for (const [x, y] of p) q.lineTo(x, y); q.closePath(); q.fill(); };
 const disc = (q, x, y, r, c) => { q.fillStyle = c; for (let j = -r; j < r; j += 0.5) { const w = Math.round(Math.sqrt(Math.max(0, r * r - (j + 0.25) ** 2)) * 2) / 2; q.fillRect(x - w, y + j, w * 2, 0.5); } };

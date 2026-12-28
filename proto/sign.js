@@ -1,6 +1,6 @@
 // 경기 중 표시 한 벌: 테두리 없는 얇은 띠, 작은 아이콘, 작은 글자. 전조와 날씨, 예고, 흔들림이 모두 이 모양을 쓴다. docs/flat-design.md
 // 아이콘은 제미나이 그림(flat/signs.png, 묶는 도구 tools/pack_signs.py). 못 받으면 아이콘 없이 띠와 글자만 나온다
-import { AT } from './flat/signs.js?v=40';
+import { AT } from './flat/signs.js?v=41';
 export const DARK = '#3a2540', INK = '#3a2540', CREAM = '#f3ead6', DIM = '#d8cdbd', OFF = '#8f7c97', HOT = '#f0705f', SUN = '#f4d38e', BLUE = '#a9c6e6', MINT = '#b5d3ba';
 export const H = 12; // 띠의 높이(칸)
 const half = (v) => Math.round(v * 2) / 2; let SET = null;

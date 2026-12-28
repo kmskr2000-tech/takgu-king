@@ -1,7 +1,7 @@
 // 납작한 도트 화면(?full). 색 몇 가지, 짙은 자두색 테두리, 그늘 없는 면. 화면을 가로 360점쯤으로 그려 점째 키운다. docs/flat-design.md
 // toon.js 의 그리기 도구와 이름과 쓰는 법이 같다. toon.js 가 납작한 화면일 때 이쪽으로 넘긴다. 좌표 한 칸은 점 두 개다.
-import { PATHS } from './cel/icons.js?v=40';
-import { AT } from './flat/set.js?v=40';
+import { PATHS } from './cel/icons.js?v=41';
+import { AT } from './flat/set.js?v=41';
 export const PAL = { plum: '#3a2540', black: '#241a2e', gray: '#8d8c9c', gray2: '#74738a', navy: '#454a6d', navy2: '#383b59', cream: '#f3ead6', cream2: '#d8cdbd', skin: '#f6c9a6', skin2: '#dc9f86', red: '#d8434a', red2: '#a8364a', peach: '#f2b189', mauve: '#9d6680', mauve2: '#7c4c69', lav: '#a596bd', purple: '#6e5490', purple2: '#574274', slate: '#647598', slate2: '#4f5d7e', sage: '#7fa088', green: '#5b8a6b', green2: '#46705a', brown: '#7d5a52', brown2: '#5f4348', tan: '#c69a6e', yellow: '#e9bf62', yellow2: '#c79547', orange: '#e08a52', orange2: '#b86a48', blue: '#5b80b8', blue2: '#47659a', pink: '#e093a8' };
 export const INK = PAL.plum, NAVY = '#5a678a', TEAL = PAL.green, SUN = '#f4d38e', CORAL = '#a8506a', PAPER = '#e2dfdb', CREAM = PAL.cream, MAUVE = PAL.mauve;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -121,7 +121,7 @@ export const HIPS = { 1: [206, 148], 2: [210, 144, 222, 250], 3: [196, 152], 4: 
 export const CREW = { sunja: [232, 165], haneul: [226, 170], docheol: [204, 180], yuna: [212, 173], xeno: [190, 165], jo: [192, 180], lee: [198, 158], byeol: [244, 175], malja: [240, 172], han: [205, 172], jihun: [222, 165], gyesan: [216, 180], eunha: [200, 175], bae: [262, 182], yuseong: [202, 165] };
 /** 한 걸음을 8 토막으로. 앞의 넷은 뒷발이 들려 모이고, 뒤의 넷은 앞발이 들려 벌어진다. 바닥에 닿은 발은 몸이 가는 만큼 뒤로 밀린다. step: 0~7, right: 오른쪽으로 간다 */
 function gait(c, key, at, s, step, right) {
-  const id = `${key}|${s.toFixed(3)}|w${step}${right}`; let o = cells.get(id); if (o) return o; const [hip, mid, bx, by] = at, w = c.width, H = c.height, foot = Math.round(FOOT * s) + 1, top = Math.round(hip * s) + 1, cut = Math.round(mid * s) + 1, shoe = Math.round(34 * s), a = step / WALK * 2, shut = a < 1 ? a : 2 - a, up = Math.round(Math.sin((a % 1) * Math.PI) * 26 * s), rise = Math.round(shut * 5 * s), near = shut * 46 * s;
+  const id = `${key}|${s.toFixed(3)}|w${step}${right}`; let o = cells.get(id); if (o) return o; const [hip, mid, bx, by] = at, w = c.width, H = c.height, foot = Math.round(FOOT * s) + 1, top = Math.round(hip * s) + 1, cut = Math.round(mid * s) + 1, shoe = Math.round(34 * s), a = step / WALK * 2, shut = a < 1 ? a : 2 - a, up = Math.round(Math.sin((a % 1) * Math.PI) * 15 * s), rise = Math.round(shut * 3 * s), near = shut * 46 * s;
   o = canvas(w, H); const q = o.getContext('2d'); q.imageSmoothingEnabled = false; const X = Math.round((bx ?? 999) * s), Y = Math.round((by ?? 0) * s) - top; let from = c;
   if (bx) { from = canvas(w, H); const g = from.getContext('2d'); g.drawImage(c, 0, 0); g.clearRect(X, top, w - X, Y); } // 라켓은 윗몸을 따라간다
   const leg = (left) => { const x0 = left ? 0 : cut, lw = left ? cut : w - cut, lift = (a < 1) === (left === right) ? up : 0, y0 = top - rise, end = foot - lift - shoe, src = foot - shoe - top; for (let y = y0; y < end; y++) { const t = (y - y0) / (end - y0), dx = Math.round(near * t) * (left ? 1 : -1); q.drawImage(from, x0, top + Math.floor(t * src), lw, 1, x0 + dx, y, lw, 1); } q.drawImage(from, x0, foot - shoe, lw, H - foot + shoe, x0 + Math.round(near) * (left ? 1 : -1), end, lw, H - foot + shoe); };

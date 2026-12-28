@@ -1,7 +1,7 @@
 // 응용기 배우기: 이긴 사람에게서 본 응용기를 벽에서 세 번 따라 쳐야 끼울 수 있다. 경기 중 순서 길잡이도 여기서 정한다. 화면과 분리된 규칙. docs/career-design.md 17절
-import { FOES } from './foes.js?v=40';
-import { FUSE_IDS, oddOf } from './hands.js?v=40';
-import { FUSE, HANDK } from './sim.js?v=40';
+import { FOES } from './foes.js?v=41';
+import { FUSE_IDS, oddOf } from './hands.js?v=41';
+import { FUSE, HANDK } from './sim.js?v=41';
 
 export const MASTER = 10; // 이만큼 터뜨리면 손에 익는다. 붙는 것은 별과 효과 꾸미기뿐이다
 export const giver = (id) => Object.values(FOES).find((f) => f.gives === id || f.deepGives === id).id;
