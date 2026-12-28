@@ -1,13 +1,14 @@
 // 커리어의 화면: 상대 고르기, 순위표, 대회, 라켓과 응용기, 수첩, 기술, 길, 결과. 규칙은 career.js, 그리는 도구는 main.js 가 X 로 넘긴다. docs/career-design.md 9절
-import * as CR from './career.js?v=41';
-import { DIVS, FOES, HABITS, habitsOf, matchFor, trickOf, TYPES } from './foes.js?v=41';
-import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=41';
-import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=41';
-import { COMICS, ENDS, HINT, mark, OLD, OLD_AT, PAGES, progress } from './story.js?v=41';
-import * as PZ from './prize.js?v=41';
-import { GOODS, present } from './closet.js?v=41';
-import { pic } from './sign.js?v=41';
-import { ball as celBall, tri as celTri, TOON } from './toon.js?v=41';
+import { levelOf, soften } from './warm.js?v=42';
+import * as CR from './career.js?v=42';
+import { DIVS, FOES, HABITS, habitsOf, matchFor, trickOf, TYPES } from './foes.js?v=42';
+import { aims, FUSE_IDS, FUSES, HAND_IDS, HANDS, nameOf, ODD, oddOf, SHORT } from './hands.js?v=42';
+import { clue, found, giver, MASTER, mastered, MISSED } from './learn.js?v=42';
+import { COMICS, ENDS, HINT, mark, OLD, OLD_AT, PAGES, progress } from './story.js?v=42';
+import * as PZ from './prize.js?v=42';
+import { GOODS, present } from './closet.js?v=42';
+import { pic } from './sign.js?v=42';
+import { ball as celBall, tri as celTri, TOON } from './toon.js?v=42';
 
 const RED = '#ff8f78'; // 남색 판 위에서 읽히는 붉은 글자
 const JOSA = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
@@ -52,7 +53,7 @@ export function makeSeason(X) {
   // ── 경기 시작 ──
   function play(id, kind, quick = false, hard = false) {
     const C = Cn(), f = FOES[id], final = kind === 'cup' && C.cup.i === 2, deep = kind === 'spar' ? hard : kind !== 'show' && CR.isDeep(C, id, final), k = matchFor(f, { div: C.div, form: kind === 'league' ? CR.formOf(C.season, id) : 0, deep, host: final && f.div === C.div, k: kind === 'spar' ? 1 : CR.fastOf(C), ...ground(id, kind) }), R = RACKET[save.racket], own = save.slot.slice(0, slots()), S = CR.SHOW[C.div], G = trick(id, kind);
-    X.start(k.rival, { foe: f, kind, deep, div: C.div, won: {}, quick, look: (TOON.on ? id : k.look) ?? undefined, tune: k.tune, base: R.base, hands: R.hand && !own.includes(R.hand) ? [...own, R.hand] : own, place: G?.place && TOON.flat ? G.place : kind === 'show' || kind === 'spar' ? 'gym' : DIVS[C.div].place, trick: G, score: kind === 'spar' ? null : C.cur?.score ?? null, first: !met(id) || !!G && !C.book[id].k, ...(kind === 'show' ? { to: S[0], cap: S[1] } : {}), ...(kind === 'spar' ? { spar: true } : {}) });
+    X.start(k.rival, { foe: f, kind, deep, div: C.div, won: {}, quick, look: (TOON.on ? id : k.look) ?? undefined, tune: ['show', 'spar'].includes(kind) ? k.tune : soften(k.tune, levelOf(save)), base: R.base, hands: R.hand && !own.includes(R.hand) ? [...own, R.hand] : own, place: G?.place && TOON.flat ? G.place : kind === 'show' || kind === 'spar' ? 'gym' : DIVS[C.div].place, trick: G, score: kind === 'spar' ? null : C.cur?.score ?? null, first: !met(id) || !!G && !C.book[id].k, ...(kind === 'show' ? { to: S[0], cap: S[1] } : {}), ...(kind === 'spar' ? { spar: true } : {}) });
   }
   const resume = () => { const C = Cn(); play(C.cur.id, C.phase === 'cup' ? 'cup' : 'league', true); };
   function reopen() { const C = Cn(); CR.openSeason(C, C.phase === 'miss'); store(); open('table'); }
@@ -242,7 +243,7 @@ export function makeSeason(X) {
     (w ? gold : big)(champ ? (C.title && M.wasTitle ? '방어 성공' : `${DIVS[M.div].cup} 우승`) : w ? '이겼다' : M.end === 'out' ? (M.wasTitle ? '타이틀 상실' : '탈락') : '졌다', ox, y, champ ? 2 : 3, 0.5);
     drawFigure(q, X.heroKey(), w ? 'fist' : 'again', w ? 1 + Math.floor(now * 3) % 2 : Math.min(3, Math.floor((X.overT() - 0.7) * 3.2)), ox - (TOON.on ? 42 : 38), y + 106 + D, { size: BIG }); drawFigure(q, lookOf(f.id), w ? 'kneel' : 'fist', w ? 2 : 1 + Math.floor(now * 3) % 2, ox + 42, y + 106 + D, { flip: true, face: w ? 'down' : 'happy', size: BIG });
     const Y = y + 114 + D, L = []; if (M.move) { const { from, to } = M.move; L.push([C.season.r === 1 ? `${to}위로 출발` : from === to ? `순위 그대로 ${to}위` : `${from}위에서 ${to}위로`, to < from ? 'M' : to > from ? RED : 'c']); } if (M.kind === 'show') L.push([w ? '세계 1위를 이겼다' : m.score.me ? `세계 1위에게 ${m.score.me}점` : '한 점도 못 땄다. 아직은', 'y']);
-    if (M.end === 'out' && !M.wasTitle) L.push(['세 판 치면 다시 붙는다', 'y']); const T = triedLine(M, w), PR = (M.prize ?? []).filter((p) => p.k !== 'peg'), slim = low && w && PR.length; if (T && !slim) L.push(T); if (slim) L.push([PR[0].k === 'goods' ? `${GOODS[PR[0].id].name}, 옷장에 넣었다` : PR[0].k === 'clue' ? `“${PZ.CLUES[PR[0].d].say[PR[0].n]}”` : `「${prizeName(PR[0])}」 봤다. 벽에서 베낀다`, 'y']); if (low && !w && PR.length) L.splice(1, 9, [`이겼으면 ${PZ.tease(PR[0], prizeName)}`, 'y']); if (!w) L.push([(C.book[f.id]?.l ?? 0) > 2 && !low ? `오순자: ${HINT[f.type]}` : TYPES[f.type].tip, 'M']); if (M.learned && !M.fresh && !f.rival && !low) L.push(['버릇을 수첩에 다 적었다', 'c']); if (M.fresh && !f.rival && !low) L.push([`버릇: ${f.habits.length ? (w ? HABITS[f.habits[0]].name : '반만 적었다') : '없다'}`, 'c']); if (!w && PR.length) L.length = Math.min(L.length, 3); const rowsH = L.length * 15 + 23; board(q, ox - 84, Y, 168, rowsH, 'card'); text(q, `${f.name}: ${w ? f.win : f.loss}`, ox, Y + 6, { font: 's', align: 0.5, color: 'l' }); L.forEach(([s, c], i) => text(q, s, ox, Y + 21 + i * 15, { font: i || M.kind === 'spar' ? 's' : 'b', align: 0.5, color: c }));
+    if (M.end === 'out' && !M.wasTitle) L.push(['세 판 치면 다시 붙는다', 'y']); const T = triedLine(M, w), PR = (M.prize ?? []).filter((p) => p.k !== 'peg'), slim = low && w && PR.length; if (T && !slim) L.push(T); if (slim) L.push([PR[0].k === 'goods' ? `${GOODS[PR[0].id].name}, 옷장에 넣었다` : PR[0].k === 'clue' ? `“${PZ.CLUES[PR[0].d].say[PR[0].n]}”` : `「${prizeName(PR[0])}」 봤다. 벽에서 베낀다`, 'y']); if (low && !w && PR.length) L.splice(1, 9, [`이겼으면 ${PZ.tease(PR[0], prizeName)}`, 'y']); if (M.eased) L.push(['다음 판은 공이 더 느리다', 'M']); if (!w) L.push([(C.book[f.id]?.l ?? 0) > 2 && !low ? `오순자: ${HINT[f.type]}` : TYPES[f.type].tip, 'M']); if (M.learned && !M.fresh && !f.rival && !low) L.push(['버릇을 수첩에 다 적었다', 'c']); if (M.fresh && !f.rival && !low) L.push([`버릇: ${f.habits.length ? (w ? HABITS[f.habits[0]].name : '반만 적었다') : '없다'}`, 'c']); if (!w && PR.length) L.length = Math.min(L.length, 3); const rowsH = L.length * 15 + 23; board(q, ox - 84, Y, 168, rowsH, 'card'); text(q, `${f.name}: ${w ? f.win : f.loss}`, ox, Y + 6, { font: 's', align: 0.5, color: 'l' }); L.forEach(([s, c], i) => text(q, s, ox, Y + 21 + i * 15, { font: i || M.kind === 'spar' ? 's' : 'b', align: 0.5, color: c }));
     let Z = Y + rowsH + 4; if (!low) for (const p of w ? PR : PR.slice(0, 1)) { const G = p.k === 'goods' ? GOODS[p.id] : null, K = p.k === 'clue' ? PZ.CLUES[p.d] : null, x = ox - 84; board(q, x, Z, 168, w ? 32 : 24, w ? 'red' : 'dark', { plain: !w });
       if (!w) { prizeIcon(q, p, x + 17, Z + 12); text(q, `이겼으면 ${PZ.tease(p, prizeName)}`, x + 33, Z + 7, { font: 's', color: 'y' }); Z += 27; continue; }
       if (p.k === 'hand') handIcon(p.id, x + 7, Z + 6, 'y', 2); else prizeIcon(q, p, x + 17, Z + 16, true); text(q, G ? G.name : K ? K.ask : `「${prizeName(p)}」`, x + 33, Z + 4, { font: 'b', color: 'y' }); text(q, G ? `“${PZ.HAND_OVER[p.id]}”` : K ? `“${K.say[p.n]}”` : '봤다. 벽에서 베낄 수 있다', x + 33, Z + 18, { font: 's' }); if (K) text(q, `${p.n + 1}/${K.say.length}`, x + 162, Z + 5, { font: 's', align: 1 });
