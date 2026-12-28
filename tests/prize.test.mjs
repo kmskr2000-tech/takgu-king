@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FOES } from '../proto/foes.js?v=41';
-import { GOODS } from '../proto/closet.js?v=41';
-import { backfill, CLUES, DROP, grant, HAND_OVER, nextClue, prizes, took } from '../proto/prize.js?v=41';
+import { FOES } from '../proto/foes.js?v=42';
+import { GOODS } from '../proto/closet.js?v=42';
+import { backfill, CLUES, DROP, grant, HAND_OVER, nextClue, prizes, took } from '../proto/prize.js?v=42';
 
 const save = () => ({ kit: [], saw: [], tech: [], hung: [], loot: [], career: { book: {}, trophies: [] } });
 const lines = CLUES.reduce((n, c) => n + c.say.length, 0);

@@ -1,7 +1,7 @@
 // 만화 칸: 이야기가 꺾이는 일곱 곳과 결말 넷에서 세로 한 쪽이 열린다. 누를 때마다 한 칸씩, 한 칸에 글은 한 줄.
 // 따로 그린 삽화는 쓰지 않는다. 인물은 경기의 동작표를 크게 쓰고 배경은 색 면으로 그린다. docs/career-design.md 16절
-import { prop } from './props.js?v=41';
-import { globe } from './road.js?v=41';
+import { prop } from './props.js?v=42';
+import { globe } from './road.js?v=42';
 const INK = '#3a2540', CREAM = '#f3ead6', PAPER = '#e2dfdb', NIGHT = '#383b59', SKY = '#454a6d', SUN = '#f4d38e', SAGE = '#7fa088', LAV = '#b4a7bd', WALL = '#d8bfb0', FLOOR = '#d5d0cf', ROSE = '#9d6680';
 const rnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, h2 = (v) => Math.round(v * 2) / 2;
 /** 앞사람과 색만 다른 외계 정찰병 */

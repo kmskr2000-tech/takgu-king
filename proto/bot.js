@@ -1,9 +1,10 @@
 // 시험용 봇: 사람처럼 반응 지연·위치 오차·방향 실수·타이밍 오차를 갖고 같은 입력 통로로만 친다.
-import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=41';
-import { deal, nightTune, oddOf, SLOTS } from './hands.js?v=41';
-import { LADDER } from './flow.js?v=41';
-import { DIVS, FOES, matchFor } from './foes.js?v=41';
-import * as CR from './career.js?v=41';
+import { createMatch, KING, kingMatch, NIGHTS, rngOf } from './sim.js?v=42';
+import { deal, nightTune, oddOf, SLOTS } from './hands.js?v=42';
+import { LADDER } from './flow.js?v=42';
+import { DIVS, FOES, matchFor } from './foes.js?v=42';
+import { after, LIMIT, soften } from './warm.js?v=42';
+import * as CR from './career.js?v=42';
 
 /** style: 카드와 상관없이 정해 두고 치는 법('beat', 'float+beat' 따위). null 이면 adapt 가 끼운 카드에 맞춘다. serveErr: 서브를 떼는 시각의 오차(초) */
 export function playBot({ rival, seed, sigma = 0.05, slip = 0.05, posErr = 3, aim = true, useCut = false, useDrive = false, idle = false, dodge = true, readBook = 0.6, react = 0.2, techs = [], tune = null, base = 'wall', maxT = 900, to, cap, score, onEvents = null, hands = [], adapt = false, ease = 1, plus = true, go = null, gear = {}, style = null, serveErr = 0 }) {
@@ -71,11 +72,11 @@ export function nightRun(seed, o, pick = () => null) {
 const fit = (hands, n) => { const out = []; for (const h of hands) if (out.length < n && !oddOf([...out, h], 'wall').length) out.push(h); return out; };
 /** 커리어를 처음부터: 부마다 우승할 때까지의 판 수와 시즌 수, 상대마다의 승패. 기술은 배울 수 있는 부에서 두 판 만에 하나씩 베낀다고 친다. from, to: 도는 부 */
 export function careerRun(seed, o, { limit = 12, from = 0, to = CR.TOP } = {}) {
-  const C = CR.newCareer(seed), tally = {}, hung = DIVS.slice(0, from).map((d) => d.host), hands = from ? Object.values(FOES).filter((f) => f.gives && f.div < from).map((f) => f.gives) : [], out = []; let n = 0; C.div = from; CR.openSeason(C);
+  let g = o.warm ?? 0; const C = CR.newCareer(seed), tally = {}, hung = DIVS.slice(0, from).map((d) => d.host), hands = from ? Object.values(FOES).filter((f) => f.gives && f.div < from).map((f) => f.gives) : [], out = []; let n = 0; C.div = from; CR.openSeason(C);
   const fight = (id, final = false) => {
     const deep = CR.isDeep(C, id, final), techs = ['cut', ...(C.div || n > 1 ? ['drive'] : []), ...(C.div > 1 || (C.div === 1 && n > 3) ? ['jab'] : []), ...(C.div > 2 || (C.div === 2 && n > 3) ? ['read'] : [])], S = C.season;
-    const m = playBot({ ...o, ...matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, away: !C.cup && FOES[id].div === C.div, k: CR.fastOf(C) }), techs, useCut: true, useDrive: techs.includes('drive'), hands: fit(hands, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
-    n += 1; const won = m.winner === 'me', b = (tally[`${C.div}${id}${final ? '*' : ''}`] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won, deep) && FOES[id].gives) hands.unshift(FOES[id].gives); if (won && final && FOES[id].deepGives) hands.unshift(FOES[id].deepGives); return won;
+    const K = matchFor(id, { div: C.div, form: C.cup ? 0 : CR.formOf(S, id), deep, host: final && FOES[id].div === C.div, away: !C.cup && FOES[id].div === C.div, k: CR.fastOf(C) }), m = playBot({ ...o, ...K, tune: soften(K.tune, Math.min(g, LIMIT[C.div] ?? 0)), techs, useCut: true, useDrive: techs.includes('drive'), hands: fit(hands, CR.slotsOf(hung)), adapt: C.div > 0, seed: seed * 1000 + n + C.div * 131 });
+    n += 1; const won = m.winner === 'me'; if (o.warm != null) g = after(Math.min(g, LIMIT[C.div] ?? 0), won, m.score.opp); const b = (tally[`${C.div}${id}${final ? '*' : ''}`] ??= [0, 0]); b[won ? 0 : 1] += 1; if (CR.note(C, id, won, deep) && FOES[id].gives) hands.unshift(FOES[id].gives); if (won && final && FOES[id].deepGives) hands.unshift(FOES[id].deepGives); return won;
   };
   while (C.div <= to) {
     const d = C.div; let seasons = 1; n = 0; const ranks = [];
